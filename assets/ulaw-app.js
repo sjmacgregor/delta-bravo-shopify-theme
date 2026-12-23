@@ -192,7 +192,6 @@
     },
     catalogCategory: 'holsters',
     catalogQuery: '',
-    catalogSort: 'featured',
     activeItemId: '',
     itemOption: '',
     productReturnView: 'home',
@@ -743,7 +742,6 @@
     const subEl = document.getElementById('db-catalog-subtitle');
     const tabsEl = document.getElementById('db-catalog-tabs');
     const searchEl = document.getElementById('db-catalog-search');
-    const sortEl = document.getElementById('db-catalog-sort');
     const countEl = document.getElementById('db-catalog-count');
     const gridEl = document.getElementById('db-catalog-grid');
 
@@ -751,9 +749,6 @@
     if (subEl) subEl.textContent = catInfo.subtitle || '';
     if (searchEl && document.activeElement !== searchEl) {
       searchEl.value = state.catalogQuery;
-    }
-    if (sortEl) {
-      sortEl.value = state.catalogSort;
     }
 
     if (tabsEl) {
@@ -786,12 +781,6 @@
       return q.split(/\s+/).every(tok => hay.includes(tok));
     });
 
-    if (state.catalogSort === 'price_asc') {
-      list = [...list].sort((a, b) => a.price - b.price);
-    } else if (state.catalogSort === 'price_desc') {
-      list = [...list].sort((a, b) => b.price - a.price);
-    }
-
     if (countEl) {
       countEl.textContent = `${list.length} ${list.length === 1 ? 'product' : 'products'}`;
     }
@@ -808,7 +797,6 @@
       gridEl.querySelector('#db-catalog-reset-btn')?.addEventListener('click', () => {
         state.catalogCategory = 'all';
         state.catalogQuery = '';
-        state.catalogSort = 'featured';
         renderCatalogPage();
       });
       return;
@@ -1390,11 +1378,6 @@
 
     document.getElementById('db-catalog-search')?.addEventListener('input', (e) => {
       state.catalogQuery = e.target.value;
-      renderCatalogPage();
-    });
-
-    document.getElementById('db-catalog-sort')?.addEventListener('change', (e) => {
-      state.catalogSort = e.target.value || 'featured';
       renderCatalogPage();
     });
 

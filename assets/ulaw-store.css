@@ -1909,11 +1909,6 @@ button, input, select {
   white-space: nowrap;
 }
 
-.db-catalog-sort {
-  width: auto;
-  min-width: 180px;
-}
-
 .db-catalog-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -2194,9 +2189,6 @@ button, input, select {
   }
   .db-catalog-grid {
     grid-template-columns: 1fr;
-  }
-  .db-catalog-sort {
-    width: 100%;
   }
   .db-item-page,
   .db-info-page {
