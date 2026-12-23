@@ -1944,13 +1944,6 @@ button, input, select {
   min-width: 220px;
 }
 
-.db-catalog-count {
-  font-family: var(--db-font-mono);
-  font-size: 0.8rem;
-  color: var(--db-muted);
-  white-space: nowrap;
-}
-
 .db-catalog-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));

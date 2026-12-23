@@ -753,7 +753,6 @@
     const subEl = document.getElementById('db-catalog-subtitle');
     const tabsEl = document.getElementById('db-catalog-tabs');
     const searchEl = document.getElementById('db-catalog-search');
-    const countEl = document.getElementById('db-catalog-count');
     const gridEl = document.getElementById('db-catalog-grid');
 
     if (titleEl) titleEl.textContent = catInfo.name;
@@ -791,10 +790,6 @@
       ].join(' ').toLowerCase();
       return q.split(/\s+/).every(tok => hay.includes(tok));
     });
-
-    if (countEl) {
-      countEl.textContent = `${list.length} ${list.length === 1 ? 'product' : 'products'}`;
-    }
 
     if (!gridEl) return;
 
