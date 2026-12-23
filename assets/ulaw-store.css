@@ -1218,6 +1218,34 @@ button, input, select {
   background: var(--db-accent);
 }
 
+/* ==========================================================================
+   NO-IMAGES MODE (when "Show product & holster images" is disabled)
+   ========================================================================== */
+.db-shopify-wrapper.db-no-images {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.db-shopify-wrapper.db-no-images .db-home {
+  overflow: visible;
+  padding: 24px 20px 14vh;
+}
+
+.db-shopify-wrapper.db-no-images .db-product {
+  max-width: 560px;
+}
+
+.db-shopify-wrapper.db-no-images .db-product-grid {
+  grid-template-columns: 1fr;
+}
+
+.db-shopify-wrapper.db-no-images .db-stream,
+.db-shopify-wrapper.db-no-images .db-media-col,
+.db-shopify-wrapper.db-no-images .db-cart-row__img {
+  display: none;
+}
+
 @media (max-width: 820px) {
   .db-product-grid {
     grid-template-columns: 1fr;

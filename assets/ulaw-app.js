@@ -15,6 +15,10 @@
     searchTools
   } = window.ULAW_CATALOG;
 
+  function isProductImagesEnabled() {
+    return window.ULAW_SHOW_IMAGES === true;
+  }
+
   // Simple Tool Names for Home & Product Search Autofill (e.g. "Screwdriver")
   const TOOL_TYPES = [
     {
@@ -444,28 +448,30 @@
     const { tool } = cfg;
     const activeImgSrc = state.customImage || tool.image;
 
-    // Image
-    const imgEl = document.getElementById('db-product-img');
-    if (imgEl) {
-      imgEl.src = activeImgSrc;
-      imgEl.alt = `${tool.brand} ${tool.model} in ULAW Holster`;
-    }
+    if (isProductImagesEnabled()) {
+      // Image
+      const imgEl = document.getElementById('db-product-img');
+      if (imgEl) {
+        imgEl.src = activeImgSrc;
+        imgEl.alt = `${tool.brand} ${tool.model} in ULAW Holster`;
+      }
 
-    // 5 Real Photo Thumbnails
-    const thumbsEl = document.getElementById('db-thumbs');
-    if (thumbsEl && PRODUCT_GALLERY) {
-      thumbsEl.innerHTML = PRODUCT_GALLERY.map(photo => `
-        <button type="button" class="db-thumb ${photo.src === activeImgSrc ? 'is-active' : ''}" data-photo-src="${photo.src}" aria-label="${escapeHtml(photo.alt)}">
-          <img src="${photo.src}" alt="${escapeHtml(photo.alt)}" />
-        </button>
-      `).join('');
+      // 5 Real Photo Thumbnails
+      const thumbsEl = document.getElementById('db-thumbs');
+      if (thumbsEl && PRODUCT_GALLERY) {
+        thumbsEl.innerHTML = PRODUCT_GALLERY.map(photo => `
+          <button type="button" class="db-thumb ${photo.src === activeImgSrc ? 'is-active' : ''}" data-photo-src="${photo.src}" aria-label="${escapeHtml(photo.alt)}">
+            <img src="${photo.src}" alt="${escapeHtml(photo.alt)}" />
+          </button>
+        `).join('');
 
-      thumbsEl.querySelectorAll('.db-thumb').forEach(btn => {
-        btn.addEventListener('click', () => {
-          state.customImage = btn.getAttribute('data-photo-src');
-          renderProductPage();
+        thumbsEl.querySelectorAll('.db-thumb').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.customImage = btn.getAttribute('data-photo-src');
+            renderProductPage();
+          });
         });
-      });
+      }
     }
 
     // Price
@@ -727,7 +733,9 @@
 
     listEl.innerHTML = state.cart.map((item, idx) => {
       const rb = promo.rowBreakdown[idx];
-      const resolvedImg = resolveCartItemImage(item);
+      const imgHtml = isProductImagesEnabled()
+        ? `<img class="db-cart-row__img" src="${resolveCartItemImage(item)}" alt="${escapeHtml(item.model)}">`
+        : '';
       const priceHtml = rb.rowFreeQty > 0
         ? `<span class="db-cart-row__strike">${formatPrice(rb.rowSubtotal)}</span> <span class="db-cart-row__final">${rb.rowTotal === 0 ? 'FREE' : formatPrice(rb.rowTotal)}</span>`
         : `${formatPrice(rb.rowSubtotal)}`;
@@ -737,7 +745,7 @@
 
       return `
         <div class="db-cart-row">
-          <img class="db-cart-row__img" src="${resolvedImg}" alt="${escapeHtml(item.model)}">
+          ${imgHtml}
           <div class="db-cart-row__info">
             <div class="db-cart-row__title">
               <span>${escapeHtml(item.title)} — ${priceHtml}</span>
@@ -806,6 +814,7 @@
   // HOME PAGE MOVING STREAM (ONLY THE TWO FLOATING TOOLS, NO BACKGROUND)
   // ==========================================================================
   function renderHomeStream() {
+    if (!isProductImagesEnabled()) return;
     const trackEl = document.getElementById('db-stream-track');
     const items = STREAM_ITEMS || [];
     if (!trackEl || !items.length) return;

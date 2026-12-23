@@ -7,9 +7,13 @@
     assign active_product = collections.all.products.first
   endif
   assign active_variant_id = active_product.selected_or_first_available_variant.id | default: 0
+  assign show_product_images = false
+  if section.settings.show_product_images == true
+    assign show_product_images = true
+  endif
 %}
 
-<div class="db-shopify-wrapper" data-shopify-variant-id="{{ active_variant_id }}">
+<div class="db-shopify-wrapper{% unless show_product_images %} db-no-images{% endunless %}" data-shopify-variant-id="{{ active_variant_id }}" data-show-images="{{ show_product_images }}">
   <!-- TOP CORNER LOGO + CART -->
   <header class="db-header">
     <a class="db-logo" id="db-logo" href="#home" aria-label="DELTA BRAVO Home">
@@ -81,6 +85,7 @@
         <div class="db-autocomplete" id="db-autocomplete" role="listbox"></div>
       </div>
 
+      {% if show_product_images %}
       <!-- Moving Stream Images below the search bar -->
       <div class="db-stream" id="db-stream" aria-label="ULAW Holster stream">
         <div class="db-stream__track" id="db-stream-track">
@@ -88,6 +93,7 @@
           <div class="db-stream__item" data-tool-id="knipex-cobra-180"><img class="db-stream__img" src="{{ 'stream-pliers-100x60.png' | asset_url }}" alt="Knipex Pliers in 100X60 ULAW Holster" /></div>
         </div>
       </div>
+      {% endif %}
     </div>
   </main>
 
@@ -99,12 +105,14 @@
       </button>
 
       <div class="db-product-grid">
+        {% if show_product_images %}
         <div class="db-media-col">
           <div class="db-image-card">
             <img id="db-product-img" class="db-image-card__img" src="{{ 'milwaukee-pliers-ulaw.jpg' | asset_url }}" alt="Tool in ULAW Holster" />
           </div>
           <div class="db-thumbs" id="db-thumbs" aria-label="Product photos"></div>
         </div>
+        {% endif %}
 
         <div class="db-config-card">
           <div class="db-product-header">
@@ -171,6 +179,7 @@
 
 <script>
   window.SHOPIFY_VARIANT_ID = {{ active_variant_id | json }};
+  window.ULAW_SHOW_IMAGES = {{ show_product_images | json }};
   window.ULAW_ASSET_URLS = {
     "delta-bravo-logo-sm.png": {{ "delta-bravo-logo-sm.png" | asset_url | json }},
     "delta-bravo-logo.png": {{ "delta-bravo-logo.png" | asset_url | json }},
@@ -204,6 +213,13 @@
       "type": "product",
       "id": "base_product",
       "label": "ULAW Holster Product"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_product_images",
+      "label": "Show product & holster images",
+      "default": false,
+      "info": "Toggle product photos on the home stream, product page, and cart drawer. All image files remain safely stored in assets/."
     }
   ],
   "presets": [
