@@ -3171,18 +3171,22 @@ body.db-rig-dragging {
   cursor: pointer;
 }
 
-.db-rig-size-row {
+.db-rig-base-options {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
+  flex-direction: column;
+  gap: 8px;
 }
 
-.db-rig-size-select {
-  width: auto;
-  flex: 1;
-  padding: 7px 10px;
-  font-size: 0.82rem;
+.db-rig-base-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.db-rig-base-select {
+  width: 100%;
+  padding: 8px 10px;
+  font-size: 0.8rem;
 }
 
 .db-rig-pricing {

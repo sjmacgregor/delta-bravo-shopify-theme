@@ -62,6 +62,44 @@ window.ULAW_RIG_BUILDER = (function () {
 
   const PRESETS_STORAGE_KEY = 'db_ulaw_rig_presets_v1';
 
+  const FALLBACK_BELT_MODELS = [
+    { id: 'belt-operator-molle', name: 'Operator 2-Piece MOLLE Tool Belt', price: 68 },
+    { id: 'belt-edc-work', name: 'Compact 1.5" EDC Trades Belt', price: 42 },
+    { id: 'belt-inner-loop', name: 'Low-Profile Inner Loop Belt', price: 24 }
+  ];
+
+  const CARRIER_MODELS = [
+    { id: 'carrier-tactical-molle', name: 'Tactical MOLLE Plate Carrier', price: 129 },
+    { id: 'carrier-low-profile-slick', name: 'Low-Profile Slick Plate Carrier', price: 98 },
+    { id: 'carrier-trades-chest-rig', name: 'Heavy-Duty Trades Chest Rig', price: 89 }
+  ];
+
+  const BASE_SIZES = {
+    belt: ['Small (28–32")', 'Medium (32–36")', 'Large (36–40")', 'XL (40–44")'],
+    carrier: ['Small / Medium (SAPI M)', 'Large (SAPI L)', 'XL (SAPI XL)']
+  };
+
+  function getBaseModels(platformId) {
+    if (platformId === 'belt') {
+      const cat = window.ULAW_CATALOG;
+      if (cat && Array.isArray(cat.CATALOG_PRODUCTS)) {
+        const belts = cat.CATALOG_PRODUCTS
+          .filter(p => p && p.category === 'belts')
+          .map(p => ({ id: p.id, name: p.name, price: Number(p.price) || 0 }));
+        if (belts.length) return belts;
+      }
+      return FALLBACK_BELT_MODELS;
+    }
+    return CARRIER_MODELS;
+  }
+
+  function getSelectedBaseModel(platformId) {
+    const pid = platformId || state.platform;
+    const id = state.baseModelId[pid];
+    if (!id) return null;
+    return getBaseModels(pid).find(m => m.id === id) || null;
+  }
+
   // --------------------------------------------------------------------------
   // STATE
   // --------------------------------------------------------------------------
@@ -69,7 +107,14 @@ window.ULAW_RIG_BUILDER = (function () {
     platform: 'belt',
     rigColor: 'black',
     includeBase: false,
-    baseSize: 'Medium (32–36")',
+    baseModelId: {
+      belt: '',
+      carrier: ''
+    },
+    baseSize: {
+      belt: 'Medium (32–36")',
+      carrier: 'Small / Medium (SAPI M)'
+    },
     paletteQuery: '',
     presets: [],
     nextUid: 1,
@@ -1143,20 +1188,24 @@ window.ULAW_RIG_BUILDER = (function () {
     });
 
     if (state.includeBase) {
-      const rc = (RIG_COLORS[state.rigColor] || RIG_COLORS.black).label;
-      items.push({
-        key: `rig-base-${state.platform}-${state.rigColor}-${state.baseSize.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`,
-        toolId: null,
-        title: plat.name,
-        brand: state.platform === 'belt' ? 'Belts' : 'Carriers',
-        model: `· ${rc} · ${state.baseSize}`,
-        mpn: '',
-        pouch: `${rc} · ${state.baseSize}`,
-        stamp: `${plat.name} (${rc}, ${state.baseSize})`,
-        price: plat.price,
-        qty: 1,
-        isUlawHolster: false
-      });
+      const baseModel = getSelectedBaseModel(state.platform);
+      if (baseModel) {
+        const rc = (RIG_COLORS[state.rigColor] || RIG_COLORS.black).label;
+        const sizeVal = state.baseSize[state.platform] || BASE_SIZES[state.platform][0];
+        items.push({
+          key: `rig-base-${state.platform}-${baseModel.id}-${state.rigColor}-${sizeVal.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`,
+          toolId: null,
+          title: baseModel.name,
+          brand: state.platform === 'belt' ? 'Belts' : 'Carriers',
+          model: `· ${rc} · ${sizeVal}`,
+          mpn: '',
+          pouch: `${rc} · ${sizeVal}`,
+          stamp: `${baseModel.name} (${rc}, ${sizeVal})`,
+          price: baseModel.price,
+          qty: 1,
+          isUlawHolster: false
+        });
+      }
     }
     return items;
   }
@@ -1242,12 +1291,53 @@ window.ULAW_RIG_BUILDER = (function () {
     const baseLabel = document.getElementById('db-rig-base-label');
     const baseSub = document.getElementById('db-rig-base-sub');
     const baseCheck = document.getElementById('db-rig-include-base');
-    const sizeRow = document.getElementById('db-rig-size-row');
+    const baseOpts = document.getElementById('db-rig-base-options');
+    const baseModelLabel = document.getElementById('db-rig-base-model-label');
+    const baseModelSelect = document.getElementById('db-rig-base-model');
+    const baseSizeSelect = document.getElementById('db-rig-base-size');
 
-    if (baseLabel) baseLabel.textContent = `Include ${plat.shortName} (+${api.formatPrice(plat.price)})`;
-    if (baseSub) baseSub.textContent = plat.name;
+    const isBelt = state.platform === 'belt';
+    const baseTypeLabel = isBelt ? 'Belt' : 'Plate Carrier';
+    const selectedBase = getSelectedBaseModel(state.platform);
+    const models = getBaseModels(state.platform);
+    const sizes = BASE_SIZES[state.platform] || BASE_SIZES.belt;
+    if (!sizes.includes(state.baseSize[state.platform])) {
+      state.baseSize[state.platform] = sizes[0];
+    }
+
+    if (baseLabel) {
+      baseLabel.textContent = selectedBase
+        ? `Include ${baseTypeLabel} (+${api.formatPrice(selectedBase.price)})`
+        : `Include ${baseTypeLabel}`;
+    }
+    if (baseSub) {
+      baseSub.textContent = selectedBase
+        ? selectedBase.name
+        : `Choose a ${isBelt ? 'belt' : 'plate carrier'} & size to add to your build`;
+    }
     if (baseCheck) baseCheck.checked = state.includeBase;
-    if (sizeRow) sizeRow.style.display = state.includeBase ? 'flex' : 'none';
+    if (baseOpts) baseOpts.style.display = state.includeBase ? 'flex' : 'none';
+    if (baseModelLabel) baseModelLabel.textContent = baseTypeLabel;
+
+    if (baseModelSelect) {
+      baseModelSelect.innerHTML = `
+        <option value="" disabled ${!selectedBase ? 'selected' : ''}>Select ${baseTypeLabel}</option>
+        ${models.map(m => `
+          <option value="${escapeHtml(m.id)}" ${selectedBase && m.id === selectedBase.id ? 'selected' : ''}>
+            ${escapeHtml(m.name)} — ${api.formatPrice(m.price)}
+          </option>
+        `).join('')}
+      `;
+      baseModelSelect.classList.toggle('is-placeholder', !selectedBase);
+    }
+
+    if (baseSizeSelect) {
+      baseSizeSelect.innerHTML = sizes.map(sz => `
+        <option value="${escapeHtml(sz)}" ${sz === state.baseSize[state.platform] ? 'selected' : ''}>
+          ${escapeHtml(sz)}
+        </option>
+      `).join('');
+    }
 
     if (listEl) {
       if (!mounted.length) {
@@ -1320,8 +1410,13 @@ window.ULAW_RIG_BUILDER = (function () {
     }
 
     if (addBtn) {
-      addBtn.disabled = cartItems.length === 0;
-      addBtn.textContent = cartItems.length ? `Add Build to Cart · ${api.formatPrice(promo.total)}` : 'Add Build to Cart';
+      const needsBaseSelection = state.includeBase && !selectedBase;
+      addBtn.disabled = needsBaseSelection || cartItems.length === 0;
+      if (needsBaseSelection) {
+        addBtn.textContent = `Select a ${baseTypeLabel}`;
+      } else {
+        addBtn.textContent = cartItems.length ? `Add Build to Cart · ${api.formatPrice(promo.total)}` : 'Add Build to Cart';
+      }
     }
   }
 
@@ -1495,7 +1590,8 @@ window.ULAW_RIG_BUILDER = (function () {
       platform: state.platform,
       rigColor: state.rigColor,
       includeBase: !!state.includeBase,
-      baseSize: state.baseSize,
+      baseModelId: state.baseModelId[state.platform] || '',
+      baseSize: state.baseSize[state.platform] || BASE_SIZES[state.platform][0],
       holsters
     };
 
@@ -1516,10 +1612,15 @@ window.ULAW_RIG_BUILDER = (function () {
     state.platform = targetPlatform;
     state.rigColor = RIG_COLORS[preset.rigColor] ? preset.rigColor : 'black';
     state.includeBase = !!preset.includeBase;
-    if (preset.baseSize) {
-      state.baseSize = preset.baseSize;
-      const sizeEl = document.getElementById('db-rig-base-size');
-      if (sizeEl) sizeEl.value = preset.baseSize;
+    if (typeof preset.baseModelId === 'string') {
+      const validModel = getBaseModels(targetPlatform).some(m => m.id === preset.baseModelId);
+      state.baseModelId[targetPlatform] = validModel ? preset.baseModelId : '';
+    }
+    if (typeof preset.baseSize === 'string' && preset.baseSize) {
+      const sizes = BASE_SIZES[targetPlatform] || BASE_SIZES.belt;
+      if (sizes.includes(preset.baseSize)) {
+        state.baseSize[targetPlatform] = preset.baseSize;
+      }
     }
 
     state.mounted[targetPlatform] = [];
@@ -1818,13 +1919,17 @@ window.ULAW_RIG_BUILDER = (function () {
       renderPaletteList();
     });
 
-    // Base platform add-on checkbox & size
+    // Base platform add-on checkbox, model & size
     document.getElementById('db-rig-include-base')?.addEventListener('change', (e) => {
       state.includeBase = !!e.target.checked;
       renderSummary();
     });
+    document.getElementById('db-rig-base-model')?.addEventListener('change', (e) => {
+      state.baseModelId[state.platform] = e.target.value;
+      renderSummary();
+    });
     document.getElementById('db-rig-base-size')?.addEventListener('change', (e) => {
-      state.baseSize = e.target.value;
+      state.baseSize[state.platform] = e.target.value;
     });
 
     // Custom presets

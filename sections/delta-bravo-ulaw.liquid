@@ -536,19 +536,20 @@
           <label class="db-rig-base-card" for="db-rig-include-base">
             <input type="checkbox" id="db-rig-include-base" class="db-checkbox-card__input" />
             <span class="db-checkbox-card__body">
-              <span class="db-checkbox-card__title" id="db-rig-base-label">Include MOLLE Tool Belt (+$68)</span>
-              <span class="db-checkbox-card__sub" id="db-rig-base-sub">Operator 2-Piece MOLLE Tool Belt</span>
+              <span class="db-checkbox-card__title" id="db-rig-base-label">Include Belt</span>
+              <span class="db-checkbox-card__sub" id="db-rig-base-sub">Choose a belt &amp; size to add to your build</span>
             </span>
           </label>
 
-          <div class="db-rig-size-row" id="db-rig-size-row" style="display:none;">
-            <label class="db-label" for="db-rig-base-size">Size</label>
-            <select id="db-rig-base-size" class="db-select db-rig-size-select">
-              <option value="Small (28–32&quot;)">Small (28–32")</option>
-              <option value="Medium (32–36&quot;)" selected>Medium (32–36")</option>
-              <option value="Large (36–40&quot;)">Large (36–40")</option>
-              <option value="XL (40–44&quot;)">XL (40–44")</option>
-            </select>
+          <div class="db-rig-base-options" id="db-rig-base-options" style="display:none;">
+            <div class="db-rig-base-field">
+              <label class="db-label" for="db-rig-base-model" id="db-rig-base-model-label">Belt</label>
+              <select id="db-rig-base-model" class="db-select db-rig-base-select"></select>
+            </div>
+            <div class="db-rig-base-field">
+              <label class="db-label" for="db-rig-base-size">Size</label>
+              <select id="db-rig-base-size" class="db-select db-rig-base-select"></select>
+            </div>
           </div>
 
           <div class="db-rig-pricing" id="db-rig-pricing"></div>
