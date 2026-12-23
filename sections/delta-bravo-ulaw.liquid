@@ -55,7 +55,7 @@
         </div>
 
         <button type="button" class="db-nav-link" id="db-nav-rig-btn">
-          <span class="db-nav-label-full">Build a Belt</span>
+          <span class="db-nav-label-full">Build a Rig</span>
           <span class="db-nav-label-short">Build</span>
         </button>
         <button type="button" class="db-nav-link" id="db-nav-about-btn">About</button>
@@ -490,6 +490,15 @@
             <button type="button" class="db-rig-switch__btn is-active" data-rig-platform="belt" aria-pressed="true">MOLLE Belt</button>
             <button type="button" class="db-rig-switch__btn" data-rig-platform="carrier" aria-pressed="false">Plate Carrier</button>
           </div>
+          <div class="db-rig-dropleg-group" id="db-rig-dropleg-group" role="group" aria-label="Drop leg panel">
+            <span class="db-rig-color-label">Drop Leg</span>
+            <div class="db-rig-dropleg-pills">
+              <button type="button" class="db-rig-dropleg-btn is-active" data-rig-dropleg="none" aria-pressed="true">Off</button>
+              <button type="button" class="db-rig-dropleg-btn" data-rig-dropleg="right" aria-pressed="false">Right</button>
+              <button type="button" class="db-rig-dropleg-btn" data-rig-dropleg="left" aria-pressed="false">Left</button>
+              <button type="button" class="db-rig-dropleg-btn" data-rig-dropleg="both" aria-pressed="false">Both</button>
+            </div>
+          </div>
           <div class="db-rig-color-group" role="group" aria-label="Rig color">
             <span class="db-rig-color-label">Color</span>
             <div class="db-rig-swatches">
@@ -570,6 +579,14 @@
               <select id="db-rig-base-size" class="db-select db-rig-base-select"></select>
             </div>
           </div>
+
+          <label class="db-rig-base-card db-rig-dropleg-card" id="db-rig-dropleg-addon-card" for="db-rig-include-dropleg" style="display:none;">
+            <input type="checkbox" id="db-rig-include-dropleg" class="db-checkbox-card__input" />
+            <span class="db-checkbox-card__body">
+              <span class="db-checkbox-card__title" id="db-rig-dropleg-addon-label">Include Drop-Leg Panel (+$34)</span>
+              <span class="db-checkbox-card__sub" id="db-rig-dropleg-addon-sub">Right Thigh MOLLE Panel</span>
+            </span>
+          </label>
 
           <div class="db-rig-pricing" id="db-rig-pricing"></div>
 

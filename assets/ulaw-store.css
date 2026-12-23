@@ -2610,6 +2610,44 @@ body.db-rig-dragging {
   color: #FFFFFF;
 }
 
+.db-rig-dropleg-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--db-surface);
+  border: 1px solid var(--db-border);
+  border-radius: 999px;
+  padding: 4px 6px 4px 12px;
+}
+
+.db-rig-dropleg-pills {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.db-rig-dropleg-btn {
+  border: none;
+  background: transparent;
+  color: var(--db-slate);
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 5px 10px;
+  border-radius: 999px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.14s ease, color 0.14s ease;
+}
+
+.db-rig-dropleg-btn:hover {
+  color: var(--db-dark);
+}
+
+.db-rig-dropleg-btn.is-active {
+  background: var(--db-dark);
+  color: #FFFFFF;
+}
+
 .db-rig-color-group {
   display: inline-flex;
   align-items: center;

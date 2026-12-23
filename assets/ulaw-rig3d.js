@@ -52,6 +52,12 @@ window.ULAW_RIG_BUILDER = (function () {
     }
   };
 
+  const DROP_LEG_ZONES = {
+    right: { id: 'drop-right', name: 'Right Drop Leg', startCol: 20, count: 4, side: 1 },
+    left: { id: 'drop-left', name: 'Left Drop Leg', startCol: 24, count: 4, side: -1 }
+  };
+  const DROP_LEG_UNIT_PRICE = 34;
+
   const CAMERA_PRESETS = {
     iso: { yaw: 0.56, pitch: 0.30, dist: 6.45 },
     front: { yaw: 0.0, pitch: 0.18, dist: 6.30 },
@@ -108,6 +114,8 @@ window.ULAW_RIG_BUILDER = (function () {
   const state = {
     platform: 'belt',
     rigColor: 'black',
+    dropLeg: 'none',
+    includeDropLeg: false,
     includeBase: false,
     baseModelId: {
       belt: '',
@@ -351,10 +359,35 @@ window.ULAW_RIG_BUILDER = (function () {
   // --------------------------------------------------------------------------
   // PLATFORM SLOT FRAMES & COLLISION MATH
   // --------------------------------------------------------------------------
-  function getZoneForCol(platformId, col) {
+  function hasDropLegSide(side) {
+    return state.platform === 'belt' && (state.dropLeg === side || state.dropLeg === 'both');
+  }
+
+  function isDropLegActive() {
+    return state.platform === 'belt' && state.dropLeg !== 'none';
+  }
+
+  function getActiveZones(platformId) {
     const plat = BASE_PLATFORMS[platformId];
-    for (let i = 0; i < plat.zones.length; i++) {
-      const z = plat.zones[i];
+    if (platformId !== 'belt') return plat.zones;
+    const zones = plat.zones.slice();
+    if (hasDropLegSide('right')) zones.push(DROP_LEG_ZONES.right);
+    if (hasDropLegSide('left')) zones.push(DROP_LEG_ZONES.left);
+    return zones;
+  }
+
+  function formatSlotLabel(zone, startCol, cols) {
+    if (zone && (zone.id === 'drop-right' || zone.id === 'drop-left')) {
+      const localStart = startCol - zone.startCol + 1;
+      return `Slot ${localStart}${cols > 1 ? '–' + (localStart + cols - 1) : ''}`;
+    }
+    return `Slot ${startCol + 1}${cols > 1 ? '–' + (startCol + cols) : ''}`;
+  }
+
+  function getZoneForCol(platformId, col) {
+    const zones = getActiveZones(platformId);
+    for (let i = 0; i < zones.length; i++) {
+      const z = zones[i];
       if (col >= z.startCol && col < z.startCol + z.count) return z;
     }
     return null;
@@ -379,6 +412,11 @@ window.ULAW_RIG_BUILDER = (function () {
     const frac = zone.count > 1 ? (localIdx / (zone.count - 1)) : 0.5;
 
     if (platformId === 'belt') {
+      if (zone.id === 'drop-right' || zone.id === 'drop-left') {
+        const side = zone.side;
+        const z = side > 0 ? (0.42 - frac * 0.84) : (-0.42 + frac * 0.84);
+        return { o: [side * 1.615, -1.22, z], t: [0, 0, -side], u: [0, 1, 0], n: [side, 0, 0], zone };
+      }
       const pad = 0.08;
       const tVal = pad + frac * (1 - pad * 2);
       const theta = zone.thetaStart + tVal * (zone.thetaEnd - zone.thetaStart);
@@ -431,13 +469,13 @@ window.ULAW_RIG_BUILDER = (function () {
         return { valid: false, reason: `Slot overlaps ${m.name}` };
       }
     }
-    return { valid: true, reason: `${startZone.name} · Slot ${startCol + 1}${cols > 1 ? '–' + (startCol + cols) : ''}` };
+    return { valid: true, reason: `${startZone.name} · ${formatSlotLabel(startZone, startCol, cols)}` };
   }
 
   function findFirstOpenSlot(platformId, cols) {
-    const plat = BASE_PLATFORMS[platformId];
-    for (let z = 0; z < plat.zones.length; z++) {
-      const zone = plat.zones[z];
+    const zones = getActiveZones(platformId);
+    for (let z = 0; z < zones.length; z++) {
+      const zone = zones[z];
       for (let c = zone.startCol; c <= zone.startCol + zone.count - cols; c++) {
         if (validatePlacement(platformId, c, cols, null).valid) {
           return { startCol: c, zone };
@@ -449,7 +487,9 @@ window.ULAW_RIG_BUILDER = (function () {
 
   function aimCameraAtZone(platformId, zoneId) {
     if (platformId === 'belt') {
-      if (zoneId === 'right') { state.cam.targetYaw = 1.15; state.activePreset = 'right'; }
+      if (zoneId === 'drop-right') { state.cam.targetYaw = 1.28; state.activePreset = 'right'; }
+      else if (zoneId === 'drop-left') { state.cam.targetYaw = -1.28; state.activePreset = 'left'; }
+      else if (zoneId === 'right') { state.cam.targetYaw = 1.15; state.activePreset = 'right'; }
       else if (zoneId === 'back') { state.cam.targetYaw = Math.PI; state.activePreset = 'back'; }
       else if (zoneId === 'left') { state.cam.targetYaw = -1.15; state.activePreset = 'left'; }
       else { state.cam.targetYaw = 0.56; state.activePreset = 'iso'; }
@@ -547,6 +587,81 @@ window.ULAW_RIG_BUILDER = (function () {
     pushBox(faces, buckleFrame, 0.27, -0.28, 0.04, 0.16, 0.09, 0.07, '#C49A45', { metal: true });
     // Center tactical buckle bar
     pushBox(faces, buckleFrame, 0, 0, 0.095, 0.08, 0.48, 0.03, '#4B5563', { metal: true });
+  }
+
+  function buildDropLegGeometry(faces, side, rigColorObj) {
+    // Vertical hanger strap & belt loop from belt down to drop-leg yoke
+    const strapFrame = { o: [side * 1.56, -0.49, 0], t: [0, 0, -side], u: [0, 1, 0], n: [side, 0, 0] };
+    pushBox(faces, strapFrame, 0, 0, 0, 0.26, 0.66, 0.045, rigColorObj.web, { stroke: 'rgba(0,0,0,0.16)' });
+    pushBox(faces, strapFrame, 0, 0.49, 0.055, 0.28, 0.36, 0.05, rigColorObj.web, { stroke: 'rgba(0,0,0,0.14)' });
+
+    // Quick-release swivel drop buckle
+    const dropBuckleFrame = { o: [side * 1.585, -0.52, 0], t: [0, 0, -side], u: [0, 1, 0], n: [side, 0, 0] };
+    pushBox(faces, dropBuckleFrame, 0, 0, 0, 0.32, 0.20, 0.075, '#1C2026', { metal: true, stroke: 'rgba(255,255,255,0.14)' });
+    pushBox(faces, dropBuckleFrame, 0, 0, 0.042, 0.16, 0.07, 0.025, '#C49A45', { metal: true });
+
+    // Rigid MOLLE thigh backing panel
+    const panelFrame = { o: [side * 1.57, -1.22, 0], t: [0, 0, -side], u: [0, 1, 0], n: [side, 0, 0] };
+    pushBox(faces, panelFrame, 0, 0, 0, 1.18, 0.84, 0.07, rigColorObj.hex, { stroke: 'rgba(0,0,0,0.14)' });
+    pushBox(faces, panelFrame, 0, 0.44, 0, 0.56, 0.12, 0.06, rigColorObj.trim, { stroke: 'rgba(0,0,0,0.12)' });
+    [0.24, 0, -0.24].forEach(wy => {
+      pushBox(faces, panelFrame, 0, wy, 0.045, 1.10, 0.12, 0.03, rigColorObj.web, { stroke: 'rgba(255,255,255,0.06)' });
+    });
+
+    // Twin thigh retention straps wrapping around thigh cylinder centered at [side * 0.96, yStrap, 0]
+    const cx = side * 0.96;
+    const outerR = 0.56;
+    const innerR = 0.522;
+    const segs = 18;
+    const halfH = 0.07;
+
+    [-0.96, -1.48].forEach(yStrap => {
+      const yTop = yStrap + halfH;
+      const yBot = yStrap - halfH;
+      for (let i = 0; i < segs; i++) {
+        const a0 = (i / segs) * Math.PI * 2;
+        const a1 = ((i + 1) / segs) * Math.PI * 2;
+        const c0 = Math.cos(a0), s0 = Math.sin(a0);
+        const c1 = Math.cos(a1), s1 = Math.sin(a1);
+
+        const ox0 = cx + outerR * s0, oz0 = outerR * c0;
+        const ox1 = cx + outerR * s1, oz1 = outerR * c1;
+        const ix0 = cx + innerR * s0, iz0 = innerR * c0;
+        const ix1 = cx + innerR * s1, iz1 = innerR * c1;
+
+        // Outer strap face
+        faces.push({
+          verts: [[ox0, yBot, oz0], [ox1, yBot, oz1], [ox1, yTop, oz1], [ox0, yTop, oz0]],
+          color: rigColorObj.web,
+          stroke: 'rgba(0,0,0,0.12)',
+          strokeWidth: 0.35,
+          alpha: 1
+        });
+        // Inner strap face
+        faces.push({
+          verts: [[ix1, yBot, iz1], [ix0, yBot, iz0], [ix0, yTop, iz0], [ix1, yTop, iz1]],
+          color: rigColorObj.inside,
+          alpha: 1
+        });
+        // Top edge
+        faces.push({
+          verts: [[ox0, yTop, oz0], [ox1, yTop, oz1], [ix1, yTop, iz1], [ix0, yTop, iz0]],
+          color: rigColorObj.trim,
+          alpha: 1
+        });
+        // Bottom edge
+        faces.push({
+          verts: [[ix0, yBot, iz0], [ix1, yBot, iz1], [ox1, yBot, oz1], [ox0, yBot, oz0]],
+          color: rigColorObj.inside,
+          alpha: 1
+        });
+      }
+
+      // Front side-release matte-black buckle on each thigh strap
+      const buckleF = { o: [cx, yStrap, 0.57], t: [1, 0, 0], u: [0, 1, 0], n: [0, 0, 1] };
+      pushBox(faces, buckleF, 0, 0, 0, 0.24, 0.16, 0.06, '#1C2026', { metal: true, stroke: 'rgba(255,255,255,0.14)' });
+      pushBox(faces, buckleF, 0, 0, 0.032, 0.08, 0.12, 0.02, '#3D4652', { metal: true });
+    });
   }
 
   function buildSapiBag(faces, zDir, rigColorObj) {
@@ -822,10 +937,11 @@ window.ULAW_RIG_BUILDER = (function () {
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, cw, ch);
 
+    const dropActive = isDropLegActive();
     const cx = cw * 0.5;
-    const cy = ch * (state.platform === 'carrier' ? 0.54 : 0.55);
-    const focal = Math.min(cw, ch) * (state.platform === 'carrier' ? 1.04 : 1.24);
-    const targetY = state.platform === 'carrier' ? 0.14 : 0.08;
+    const cy = ch * (state.platform === 'carrier' ? 0.54 : (dropActive ? 0.50 : 0.55));
+    const focal = Math.min(cw, ch) * (state.platform === 'carrier' ? 1.04 : (dropActive ? 0.98 : 1.24));
+    const targetY = state.platform === 'carrier' ? 0.14 : (dropActive ? -0.50 : 0.08);
 
     const camPos = [
       state.cam.dist * Math.cos(state.cam.pitch) * Math.sin(state.cam.yaw),
@@ -847,7 +963,7 @@ window.ULAW_RIG_BUILDER = (function () {
     }
 
     // Soft studio floor ring & elliptical contact shadow
-    const shadowY = state.platform === 'carrier' ? -1.04 : -0.64;
+    const shadowY = state.platform === 'carrier' ? -1.04 : (dropActive ? -1.84 : -0.64);
     const shadowCenter = project([0, shadowY, 0]);
     if (shadowCenter) {
       const sScale = focal / shadowCenter[2];
@@ -876,21 +992,27 @@ window.ULAW_RIG_BUILDER = (function () {
 
     if (state.platform === 'belt') {
       buildBeltGeometry(faces, rigColorObj);
+      if (hasDropLegSide('right')) buildDropLegGeometry(faces, 1, rigColorObj);
+      if (hasDropLegSide('left')) buildDropLegGeometry(faces, -1, rigColorObj);
     } else {
       buildPlateCarrierGeometry(faces, rigColorObj);
     }
 
     // Collect projected MOLLE slot anchors (used for snapping + slot indicator dots)
     const plat = BASE_PLATFORMS[state.platform];
+    const activeZones = getActiveZones(state.platform);
     slotScreenPts = [];
-    for (let c = 0; c < plat.cols; c++) {
-      const f = getSlotFrame(state.platform, c, 1);
-      if (!f) continue;
-      const viewDir = norm(sub(camPos, f.o));
-      const facing = dot(f.n, viewDir);
-      const sp = project(add(f.o, mul(f.n, 0.04)));
-      if (sp) {
-        slotScreenPts.push({ col: c, zoneId: f.zone.id, x: sp[0], y: sp[1], z: sp[2], facing, frame: f });
+    for (let z = 0; z < activeZones.length; z++) {
+      const zone = activeZones[z];
+      for (let c = zone.startCol; c < zone.startCol + zone.count; c++) {
+        const f = getSlotFrame(state.platform, c, 1);
+        if (!f) continue;
+        const viewDir = norm(sub(camPos, f.o));
+        const facing = dot(f.n, viewDir);
+        const sp = project(add(f.o, mul(f.n, 0.04)));
+        if (sp) {
+          slotScreenPts.push({ col: c, zoneId: f.zone.id, x: sp[0], y: sp[1], z: sp[2], facing, frame: f });
+        }
       }
     }
 
@@ -1016,11 +1138,14 @@ window.ULAW_RIG_BUILDER = (function () {
     }
 
     // Subtle platform caption top-left on canvas
+    const dropLabel = dropActive
+      ? (state.dropLeg === 'both' ? ' + DUAL DROP LEGS' : (state.dropLeg === 'right' ? ' + RIGHT DROP LEG' : ' + LEFT DROP LEG'))
+      : '';
     ctx.save();
     ctx.fillStyle = 'rgba(30, 43, 64, 0.62)';
     ctx.font = '600 11px ui-monospace, SFMono-Regular, Menlo, monospace';
     ctx.fillText(
-      `${plat.shortName.toUpperCase()} · ${mountedList.length} MOUNTED · ${Math.round(state.cam.yaw * 180 / Math.PI)}°`,
+      `${plat.shortName.toUpperCase()}${dropLabel} · ${mountedList.length} MOUNTED · ${Math.round(state.cam.yaw * 180 / Math.PI)}°`,
       16,
       24
     );
@@ -1116,6 +1241,16 @@ window.ULAW_RIG_BUILDER = (function () {
       btn.classList.toggle('is-active', active);
       btn.setAttribute('aria-pressed', active ? 'true' : 'false');
     });
+    const dropGroup = document.getElementById('db-rig-dropleg-group');
+    if (dropGroup) {
+      dropGroup.style.display = state.platform === 'belt' ? 'inline-flex' : 'none';
+    }
+    document.querySelectorAll('[data-rig-dropleg]').forEach(btn => {
+      const d = btn.getAttribute('data-rig-dropleg');
+      const active = d === state.dropLeg;
+      btn.classList.toggle('is-active', active);
+      btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+    });
   }
 
   function renderPaletteList() {
@@ -1191,7 +1326,7 @@ window.ULAW_RIG_BUILDER = (function () {
     const plat = BASE_PLATFORMS[state.platform];
     const items = state.mounted[state.platform].map(m => {
       const zone = getZoneForCol(state.platform, m.startCol);
-      const colLabel = `Slot ${m.startCol + 1}${m.cols > 1 ? '–' + (m.startCol + m.cols) : ''}`;
+      const colLabel = formatSlotLabel(zone, m.startCol, m.cols);
       const colColor = (HOLSTER_COLORS[m.color] || HOLSTER_COLORS.black).label;
       return {
         key: `rig-${state.platform}-${m.id}-${m.color}-${m.clampOnly ? 'c' : 'f'}-${m.startCol}`,
@@ -1230,6 +1365,26 @@ window.ULAW_RIG_BUILDER = (function () {
         });
       }
     }
+
+    if (isDropLegActive() && state.includeDropLeg) {
+      const isBoth = state.dropLeg === 'both';
+      const rc = (RIG_COLORS[state.rigColor] || RIG_COLORS.black).label;
+      const sideLabel = isBoth ? 'Left & Right' : (state.dropLeg === 'right' ? 'Right Thigh' : 'Left Thigh');
+      items.push({
+        key: `rig-dropleg-${state.dropLeg}-${state.rigColor}`,
+        toolId: null,
+        title: isBoth ? 'Drop-Leg MOLLE Panels (Pair)' : 'Drop-Leg MOLLE Panel',
+        brand: 'Accessories',
+        model: `· ${sideLabel} · ${rc}`,
+        mpn: '',
+        pouch: `${sideLabel} · ${rc}`,
+        stamp: `${sideLabel} Drop-Leg MOLLE Panel (${rc})`,
+        price: isBoth ? DROP_LEG_UNIT_PRICE * 2 : DROP_LEG_UNIT_PRICE,
+        qty: 1,
+        isUlawHolster: false,
+        image: rigAsset('ulaw-belt-hero-studio-dark.jpg')
+      });
+    }
     return items;
   }
 
@@ -1253,7 +1408,7 @@ window.ULAW_RIG_BUILDER = (function () {
         <div>
           <div class="db-rig-inspector__kicker">SELECTED HOLSTER</div>
           <div class="db-rig-inspector__title">${escapeHtml(sel.name)}</div>
-          <div class="db-rig-inspector__sub">${escapeHtml(zone ? zone.name : '')} · Slot ${sel.startCol + 1}${sel.cols > 1 ? '–' + (sel.startCol + sel.cols) : ''} (${sel.widthMm} mm)</div>
+          <div class="db-rig-inspector__sub">${escapeHtml(zone ? zone.name : '')} · ${formatSlotLabel(zone, sel.startCol, sel.cols)} (${sel.widthMm} mm)</div>
         </div>
         <button type="button" class="db-rig-inspector__remove" id="db-rig-remove-sel" aria-label="Remove selected holster">Remove</button>
       </div>
@@ -1417,6 +1572,30 @@ window.ULAW_RIG_BUILDER = (function () {
       `).join('');
     }
 
+    const dropCard = document.getElementById('db-rig-dropleg-addon-card');
+    const dropCheck = document.getElementById('db-rig-include-dropleg');
+    const dropAddonLabel = document.getElementById('db-rig-dropleg-addon-label');
+    const dropAddonSub = document.getElementById('db-rig-dropleg-addon-sub');
+    if (dropCard) {
+      const showDrop = isDropLegActive();
+      dropCard.style.display = showDrop ? 'flex' : 'none';
+      if (showDrop) {
+        const isBoth = state.dropLeg === 'both';
+        const rc = (RIG_COLORS[state.rigColor] || RIG_COLORS.black).label;
+        if (dropAddonLabel) {
+          dropAddonLabel.textContent = isBoth
+            ? `Include Drop-Leg Panels (+${api.formatPrice(DROP_LEG_UNIT_PRICE * 2)})`
+            : `Include Drop-Leg Panel (+${api.formatPrice(DROP_LEG_UNIT_PRICE)})`;
+        }
+        if (dropAddonSub) {
+          dropAddonSub.textContent = isBoth
+            ? `Left & Right Thigh MOLLE Panels (2×) · ${rc}`
+            : `${state.dropLeg === 'right' ? 'Right' : 'Left'} Thigh MOLLE Panel · ${rc}`;
+        }
+        if (dropCheck) dropCheck.checked = state.includeDropLeg;
+      }
+    }
+
     if (listEl) {
       if (!mounted.length) {
         listEl.innerHTML = `
@@ -1433,7 +1612,7 @@ window.ULAW_RIG_BUILDER = (function () {
               <span class="db-rig-dot" style="background:${col.hex};"></span>
               <div class="db-rig-mounted-item__meta">
                 <div class="db-rig-mounted-item__title">${escapeHtml(m.name)}</div>
-                <div class="db-rig-mounted-item__sub">${escapeHtml(zone ? zone.name : '')} · Slot ${m.startCol + 1}${m.cols > 1 ? '–' + (m.startCol + m.cols) : ''}${m.clampOnly ? ' · Clamp Only' : ''}</div>
+                <div class="db-rig-mounted-item__sub">${escapeHtml(zone ? zone.name : '')} · ${formatSlotLabel(zone, m.startCol, m.cols)}${m.clampOnly ? ' · Clamp Only' : ''}</div>
               </div>
               <span class="db-rig-mounted-item__price">${api.formatPrice(m.price)}</span>
               <button type="button" class="db-rig-mounted-item__del" data-rig-del="${m.uid}" aria-label="Remove ${escapeHtml(m.name)}">&times;</button>
@@ -1553,7 +1732,7 @@ window.ULAW_RIG_BUILDER = (function () {
       return;
     }
     placeHolster({ ...item, color: 'black', clampOnly: false }, slot.startCol, null);
-    setDropStatus(`Added ${item.name} → ${slot.zone.name} Slot ${slot.startCol + 1}`, 'valid');
+    setDropStatus(`Added ${item.name} → ${slot.zone.name} ${formatSlotLabel(slot.zone, slot.startCol, item.cols)}`, 'valid');
   }
 
   function removeMounted(uid) {
@@ -1776,6 +1955,30 @@ window.ULAW_RIG_BUILDER = (function () {
       });
     });
 
+    // Drop leg panel selector (MOLLE Belt only)
+    document.querySelectorAll('[data-rig-dropleg]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const next = btn.getAttribute('data-rig-dropleg') || 'none';
+        if (!['none', 'right', 'left', 'both'].includes(next) || next === state.dropLeg) return;
+        state.dropLeg = next;
+        const validZones = getActiveZones('belt');
+        state.mounted.belt = state.mounted.belt.filter(m => validZones.some(z => m.startCol >= z.startCol && m.startCol < z.startCol + z.count));
+        if (state.selectedUid != null && !state.mounted.belt.some(m => m.uid === state.selectedUid)) {
+          state.selectedUid = null;
+        }
+        if (next === 'right') {
+          aimCameraAtZone('belt', 'drop-right');
+        } else if (next === 'left') {
+          aimCameraAtZone('belt', 'drop-left');
+        } else {
+          state.cam.targetYaw = CAMERA_PRESETS.iso.yaw;
+          state.activePreset = 'iso';
+          syncCameraPresetButtons();
+        }
+        updateAll();
+      });
+    });
+
     // Camera presets
     document.querySelectorAll('[data-rig-cam]').forEach(btn => {
       btn.addEventListener('click', () => {
@@ -1821,6 +2024,10 @@ window.ULAW_RIG_BUILDER = (function () {
       if (!state.includeBase) {
         state.baseDropdownOpen = false;
       }
+      renderSummary();
+    });
+    document.getElementById('db-rig-include-dropleg')?.addEventListener('change', (e) => {
+      state.includeDropLeg = !!e.target.checked;
       renderSummary();
     });
     const baseSearchInput = document.getElementById('db-rig-base-search');
