@@ -424,7 +424,7 @@ button, input, select {
 .db-product {
   flex: 1;
   width: 100%;
-  max-width: 1020px;
+  max-width: 1160px;
   margin: 0 auto;
   padding: 12px 28px 56px;
   display: flex;
@@ -453,9 +453,9 @@ button, input, select {
 
 .db-product-grid {
   display: grid;
-  grid-template-columns: 1.05fr 0.95fr;
-  gap: 40px;
-  align-items: center;
+  grid-template-columns: minmax(0, 1.3fr) minmax(360px, 440px);
+  gap: 36px;
+  align-items: stretch;
 }
 
 .db-media-col {
@@ -483,6 +483,51 @@ button, input, select {
   height: 100%;
   object-fit: contain;
   display: block;
+}
+
+.db-image-card--placeholder {
+  flex: 1;
+  height: auto;
+  min-height: 460px;
+  padding: 18px;
+  background: var(--db-surface);
+}
+
+.db-photo-placeholder {
+  width: 100%;
+  height: 100%;
+  min-height: 420px;
+  border: 1.5px dashed var(--db-border-strong);
+  border-radius: 12px;
+  background: var(--db-bg);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 24px;
+  text-align: center;
+  color: var(--db-muted);
+}
+
+.db-photo-placeholder__icon {
+  opacity: 0.55;
+  flex-shrink: 0;
+}
+
+.db-photo-placeholder__label {
+  font-family: var(--db-font-mono);
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--db-slate);
+}
+
+.db-photo-placeholder__sub {
+  font-size: 0.86rem;
+  color: var(--db-muted);
+  max-width: 280px;
 }
 
 /* Real Photo Thumbnails (Whole Tool Visible) */
@@ -1613,7 +1658,7 @@ button, input, select {
 .db-build {
   flex: 1;
   width: 100%;
-  max-width: 560px;
+  max-width: 1160px;
   margin: 0 auto;
   padding: 12px 28px 56px;
   display: flex;
@@ -1648,24 +1693,21 @@ button, input, select {
   padding: 24px 20px 14vh;
 }
 
-.db-shopify-wrapper.db-no-images .db-product {
-  max-width: 560px;
-}
-
-.db-shopify-wrapper.db-no-images .db-product-grid {
-  grid-template-columns: 1fr;
-}
-
 .db-shopify-wrapper.db-no-images .db-stream,
-.db-shopify-wrapper.db-no-images .db-media-col,
 .db-shopify-wrapper.db-no-images .db-cart-row__img {
   display: none;
 }
 
-@media (max-width: 820px) {
+@media (max-width: 860px) {
   .db-product-grid {
     grid-template-columns: 1fr;
     gap: 24px;
+  }
+  .db-image-card--placeholder {
+    min-height: 240px;
+  }
+  .db-photo-placeholder {
+    min-height: 204px;
   }
   .db-bogo-header-pill__text {
     display: none;
@@ -2047,12 +2089,19 @@ button, input, select {
 .db-info-page {
   flex: 1;
   width: 100%;
-  max-width: 600px;
   margin: 0 auto;
   padding: 12px 28px 64px;
   display: flex;
   flex-direction: column;
   justify-content: center;
+}
+
+.db-item-page {
+  max-width: 1160px;
+}
+
+.db-info-page {
+  max-width: 600px;
 }
 
 .db-item-category {
@@ -2190,9 +2239,14 @@ button, input, select {
   .db-catalog-grid {
     grid-template-columns: 1fr;
   }
+  .db-product,
+  .db-build,
   .db-item-page,
   .db-info-page {
     padding: 12px 16px 48px;
+  }
+  .db-config-card {
+    padding: 22px;
   }
 }
 

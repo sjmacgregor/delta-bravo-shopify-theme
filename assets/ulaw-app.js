@@ -510,6 +510,17 @@
       }
     }
 
+    const photoSubEl = document.getElementById('db-product-photo-sub');
+    if (photoSubEl) {
+      if (cfg) {
+        photoSubEl.textContent = `${cfg.tool.brand} ${cfg.tool.model}${state.clampOnly ? ' · Clamp Only' : ''}`;
+      } else if (state.toolTypeName) {
+        photoSubEl.textContent = `ULAW ${state.toolTypeName} Holster`;
+      } else {
+        photoSubEl.textContent = 'ULAW Holster';
+      }
+    }
+
     // Price
     const priceEl = document.getElementById('db-product-price');
     if (priceEl) {
@@ -883,6 +894,8 @@
     if (backBtn) backBtn.innerHTML = `&larr; Back to ${escapeHtml(catInfo.name)}`;
     if (catEl) catEl.textContent = catInfo.name;
     if (titleEl) titleEl.textContent = item.name;
+    const itemPhotoSubEl = document.getElementById('db-item-photo-sub');
+    if (itemPhotoSubEl) itemPhotoSubEl.textContent = item.name;
     if (priceEl) priceEl.textContent = item.priceDisplay || formatPrice(item.price);
     if (descEl) descEl.textContent = item.description || item.summary || '';
     if (specsEl) {
