@@ -185,9 +185,6 @@
     clampOnly: false,
     byo: {
       config: '',
-      width: '',
-      customWidthMm: 45,
-      height: '',
       mount: '',
       notes: ''
     },
@@ -591,22 +588,11 @@
   // BUILD YOUR OWN STARTER CONFIGURATOR
   // ==========================================================================
   function getByoUnitPrice() {
-    const { width, height } = state.byo;
-    if (!width) return null;
-    if (width === 'custom') return 15;
-    if (width === '60_div') return 11;
-    if (!height) return null;
-    if (width === '60') return height === '100' ? 10 : 11;
-    if (width === '30') return height === '100' ? 8 : 9;
-    return null;
+    return 15;
   }
 
   function renderBuildPage() {
     const configEl = document.getElementById('db-byo-config');
-    const widthEl = document.getElementById('db-byo-width');
-    const customFieldEl = document.getElementById('db-byo-custom-width-field');
-    const customWidthEl = document.getElementById('db-byo-custom-width');
-    const heightEl = document.getElementById('db-byo-height');
     const mountEl = document.getElementById('db-byo-mount');
     const notesEl = document.getElementById('db-byo-notes');
     const priceEl = document.getElementById('db-byo-price');
@@ -616,20 +602,6 @@
       configEl.value = state.byo.config;
       configEl.classList.toggle('is-placeholder', !state.byo.config);
     }
-    if (widthEl) {
-      widthEl.value = state.byo.width;
-      widthEl.classList.toggle('is-placeholder', !state.byo.width);
-    }
-    if (customFieldEl) {
-      customFieldEl.style.display = state.byo.width === 'custom' ? 'block' : 'none';
-    }
-    if (customWidthEl && document.activeElement !== customWidthEl) {
-      customWidthEl.value = state.byo.customWidthMm;
-    }
-    if (heightEl) {
-      heightEl.value = state.byo.height;
-      heightEl.classList.toggle('is-placeholder', !state.byo.height);
-    }
     if (mountEl) {
       mountEl.value = state.byo.mount;
       mountEl.classList.toggle('is-placeholder', !state.byo.mount);
@@ -637,38 +609,27 @@
     if (notesEl && document.activeElement !== notesEl) {
       notesEl.value = state.byo.notes;
     }
-    const price = getByoUnitPrice();
     if (priceEl) {
-      priceEl.textContent = price !== null ? formatPrice(price) : '$8–$15';
+      priceEl.textContent = formatPrice(getByoUnitPrice());
     }
-    const isReady = Boolean(state.byo.config && state.byo.width && state.byo.height && state.byo.mount);
+    const isReady = Boolean(state.byo.config && state.byo.mount && String(state.byo.notes || '').trim());
     if (addBtn) {
       addBtn.disabled = !isReady;
     }
   }
 
   function addByoToCart() {
-    const { config, width, customWidthMm, height, mount, notes } = state.byo;
-    if (!config || !width || !height || !mount) return;
+    const { config, mount, notes } = state.byo;
     const cleanNotes = String(notes || '').trim();
-    const clampedCustomW = Math.max(15, Math.min(120, parseInt(customWidthMm, 10) || 45));
+    if (!config || !mount || !cleanNotes) return;
     const configLabels = {
       full: 'Full Holster',
       clamp_only: 'Clamp Only',
       channel_only: 'Channel Only'
     };
-    const widthLabels = {
-      '30': '30 mm',
-      '60': '60 mm',
-      '60_div': '60 mm (30/30 Divided)',
-      custom: `${clampedCustomW} mm (Custom)`
-    };
     const configLabel = configLabels[config] || 'Full Holster';
-    const widthLabel = widthLabels[width] || '30 mm';
     const price = getByoUnitPrice();
-    if (price === null) return;
-    const key = `byo-${config}-${width}-${width === 'custom' ? clampedCustomW : 'std'}-${height}-${mount}-${cleanNotes.toLowerCase()}`;
-    const modelDesc = `${configLabel} · ${widthLabel} × ${height} mm${cleanNotes ? ' · ' + cleanNotes : ''}`;
+    const key = `byo-${config}-${mount}-${cleanNotes.toLowerCase()}`;
     const existing = state.cart.find(i => i.key === key);
 
     if (existing) {
@@ -678,11 +639,11 @@
         key,
         toolId: null,
         title: 'Custom ULAW Build',
-        brand: 'Custom',
-        model: modelDesc,
+        brand: configLabel,
+        model: `· ${cleanNotes}`,
         mpn: '',
         pouch: mount,
-        stamp: `BYO · ${configLabel} · ${height}×${width === 'custom' ? clampedCustomW : width}`,
+        stamp: `BYO · ${configLabel} · ${mount}`,
         price,
         qty: 1,
         image: TOOLS[0].image
@@ -706,10 +667,8 @@
             properties: {
               'Build Type': 'Build Your Own',
               'Configuration': configLabel,
-              'Channel Width': widthLabel,
-              'Channel Height': `${height} mm`,
               'Mount Style': mount,
-              'Tool / Dimensions': cleanNotes || 'Not specified',
+              'Tool (Brand / Model / Part #)': cleanNotes,
               'Promo Deal': `Huge Deal: Buy 1 Get 1 Free (${promo.freeCount}/1 Free ULAW Applied)`
             }
           }]
@@ -1086,27 +1045,6 @@
       renderBuildPage();
     });
 
-    document.getElementById('db-byo-width')?.addEventListener('change', (e) => {
-      state.byo.width = e.target.value;
-      renderBuildPage();
-      if (state.byo.width === 'custom') {
-        document.getElementById('db-byo-custom-width')?.focus();
-      }
-    });
-
-    document.getElementById('db-byo-custom-width')?.addEventListener('input', (e) => {
-      const val = parseInt(e.target.value, 10);
-      if (!isNaN(val)) {
-        state.byo.customWidthMm = Math.max(15, Math.min(120, val));
-        renderBuildPage();
-      }
-    });
-
-    document.getElementById('db-byo-height')?.addEventListener('change', (e) => {
-      state.byo.height = e.target.value;
-      renderBuildPage();
-    });
-
     document.getElementById('db-byo-mount')?.addEventListener('change', (e) => {
       state.byo.mount = e.target.value;
       renderBuildPage();
@@ -1114,6 +1052,7 @@
 
     document.getElementById('db-byo-notes')?.addEventListener('input', (e) => {
       state.byo.notes = e.target.value;
+      renderBuildPage();
     });
 
     document.getElementById('db-byo-add-btn')?.addEventListener('click', addByoToCart);

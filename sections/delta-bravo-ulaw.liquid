@@ -145,7 +145,7 @@
             <h1 class="db-product-title">Build Your Own</h1>
             <p class="db-build-subtitle">Configure a custom ULAW holster from scratch.</p>
           </div>
-          <span class="db-product-price" id="db-byo-price">$8–$15</span>
+          <span class="db-product-price" id="db-byo-price">$15</span>
         </div>
 
         <div class="db-field">
@@ -155,32 +155,6 @@
             <option value="full">Full Holster (Clamp + Channel)</option>
             <option value="clamp_only">Clamp Only (No Outer Channel)</option>
             <option value="channel_only">Channel Only</option>
-          </select>
-        </div>
-
-        <div class="db-field">
-          <label class="db-label" for="db-byo-width">Channel Width</label>
-          <select id="db-byo-width" class="db-select">
-            <option value="" disabled selected>Select Channel Width</option>
-            <option value="30">30 mm — Pistol Mag Pouch</option>
-            <option value="60">60 mm — Rifle Mag Pouch</option>
-            <option value="60_div">60 mm — 30/30 Divided</option>
-            <option value="custom">Custom Width (mm)</option>
-          </select>
-        </div>
-
-        <div class="db-field" id="db-byo-custom-width-field" style="display:none;">
-          <label class="db-label" for="db-byo-custom-width">Custom Width (mm)</label>
-          <input type="number" id="db-byo-custom-width" class="db-input" min="15" max="120" value="45" />
-        </div>
-
-        <div class="db-field">
-          <label class="db-label" for="db-byo-height">Channel Height</label>
-          <select id="db-byo-height" class="db-select">
-            <option value="" disabled selected>Select Channel Height</option>
-            <option value="100">100 mm</option>
-            <option value="125">125 mm</option>
-            <option value="150">150 mm</option>
           </select>
         </div>
 
@@ -195,8 +169,8 @@
         </div>
 
         <div class="db-field">
-          <label class="db-label" for="db-byo-notes">Tool / Dimensions <span class="db-label__opt">Optional</span></label>
-          <input type="text" id="db-byo-notes" class="db-input" placeholder="e.g. Tool name, width, depth..." />
+          <label class="db-label" for="db-byo-notes">Tool (Brand, Model, Part #)</label>
+          <input type="text" id="db-byo-notes" class="db-input" placeholder="e.g. Klein 11-in-1 Screwdriver, Milwaukee Fastback, part #..." />
         </div>
 
         <button type="button" class="db-add-btn" id="db-byo-add-btn" disabled>
