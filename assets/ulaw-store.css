@@ -1581,6 +1581,7 @@ button, input, select {
 .db-byo-btn {
   width: 100%;
   height: 50px;
+  margin-top: 10px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
