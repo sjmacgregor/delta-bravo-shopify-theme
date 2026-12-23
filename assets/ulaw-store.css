@@ -2732,11 +2732,6 @@ body.db-rig-dragging {
   top: 40px;
 }
 
-.db-rig-hud--bottom {
-  bottom: 12px;
-  justify-content: center;
-}
-
 .db-rig-cam-pills,
 .db-rig-zoom-pills {
   display: inline-flex;
@@ -2770,18 +2765,6 @@ body.db-rig-dragging {
 .db-rig-cam-btn.is-active {
   background: var(--db-dark);
   color: #FFFFFF;
-}
-
-.db-rig-hint {
-  font-size: 0.74rem;
-  font-weight: 600;
-  color: var(--db-slate);
-  background: rgba(255, 255, 255, 0.88);
-  border: 1px solid rgba(30, 43, 64, 0.12);
-  border-radius: 999px;
-  padding: 5px 12px;
-  text-align: center;
-  backdrop-filter: blur(6px);
 }
 
 .db-rig-drop-status {
