@@ -188,16 +188,16 @@ window.ULAW_RIG_BUILDER = (function () {
 
   function buildPalette() {
     const coreFamilies = [
-      { id: 'fam-screwdriver', name: 'ULAW Screwdriver Holster', sub: '30 mm · Standard Driver', filter: 'Drivers', shape: 'screwdriver', widthMm: 30, cols: 1, price: 9, toolColor: '#E1B227', family: true },
-      { id: 'fam-pliers', name: 'ULAW Pliers & Wrench Holster', sub: '60 mm · Cobra / Linesman / Strippers', filter: 'Pliers', shape: 'pliers', widthMm: 60, cols: 2, price: 11, toolColor: '#D6362F', family: true },
-      { id: 'fam-knife', name: 'ULAW Utility Knife Holster', sub: '30 mm · Fastback / Razor Knife', filter: 'Knives', shape: 'knife', widthMm: 30, cols: 1, price: 9, toolColor: '#C9302C', family: true },
-      { id: 'fam-marker', name: 'ULAW Marker & Pencil Holster', sub: '30 mm · Pica-Dry / Sharpie PRO', filter: 'Markers', shape: 'marker', widthMm: 30, cols: 1, price: 9, toolColor: '#259656', family: true },
-      { id: 'fam-multitool', name: 'ULAW Multi-Tool Holster', sub: '45 mm · Wave+ / ARC / Spirit X', filter: 'Multi-Tool', shape: 'multitool', widthMm: 45, cols: 2, price: 10, toolColor: '#9AA3AE', family: true },
-      { id: 'fam-tape', name: 'ULAW Tape Measure Holster', sub: '60 mm · 16 ft & 25 ft Tapes', filter: 'Tapes', shape: 'tape', widthMm: 60, cols: 2, price: 15, toolColor: '#EAB308', family: true },
-      { id: 'fam-scissors', name: 'ULAW Utility Scissors Holster', sub: '30 mm · Shop Shears / Snips', filter: 'Specialty', shape: 'scissors', widthMm: 30, cols: 1, price: 9, toolColor: '#DC4A30', family: true },
-      { id: 'fam-level', name: 'ULAW Torpedo Level Holster', sub: '60 mm · Magnetic Billet Levels', filter: 'Specialty', shape: 'level', widthMm: 60, cols: 2, price: 11, toolColor: '#84CC16', family: true },
-      { id: 'fam-chisel', name: 'ULAW Wood Chisel Holster', sub: '30 mm · Bevel-Edge Chisels', filter: 'Specialty', shape: 'chisel', widthMm: 30, cols: 1, price: 9, toolColor: '#B57B43', family: true },
-      { id: 'fam-precision', name: 'ULAW Precision Driver Holster', sub: '30 mm · Fine Electronics Drivers', filter: 'Drivers', shape: 'screwdriver', widthMm: 30, cols: 1, price: 9, toolColor: '#2E7D32', family: true }
+      { id: 'fam-screwdriver', name: 'Screwdriver', fullTitle: 'ULAW Screwdriver Holster', sub: '30 mm · Standard Driver', filter: 'Drivers', shape: 'screwdriver', widthMm: 30, cols: 1, price: 9, toolColor: '#E1B227', family: true },
+      { id: 'fam-pliers', name: 'Pliers & Wrench', fullTitle: 'ULAW Pliers & Wrench Holster', sub: '60 mm · Cobra / Linesman / Strippers', filter: 'Pliers', shape: 'pliers', widthMm: 60, cols: 2, price: 11, toolColor: '#D6362F', family: true },
+      { id: 'fam-knife', name: 'Utility Knife', fullTitle: 'ULAW Utility Knife Holster', sub: '30 mm · Fastback / Razor Knife', filter: 'Knives', shape: 'knife', widthMm: 30, cols: 1, price: 9, toolColor: '#C9302C', family: true },
+      { id: 'fam-marker', name: 'Marker & Pencil', fullTitle: 'ULAW Marker & Pencil Holster', sub: '30 mm · Pica-Dry / Sharpie PRO', filter: 'Markers', shape: 'marker', widthMm: 30, cols: 1, price: 9, toolColor: '#259656', family: true },
+      { id: 'fam-multitool', name: 'Multi-Tool', fullTitle: 'ULAW Multi-Tool Holster', sub: '45 mm · Wave+ / ARC / Spirit X', filter: 'Multi-Tool', shape: 'multitool', widthMm: 45, cols: 2, price: 10, toolColor: '#9AA3AE', family: true },
+      { id: 'fam-tape', name: 'Tape Measure', fullTitle: 'ULAW Tape Measure Holster', sub: '60 mm · 16 ft & 25 ft Tapes', filter: 'Tapes', shape: 'tape', widthMm: 60, cols: 2, price: 15, toolColor: '#EAB308', family: true },
+      { id: 'fam-scissors', name: 'Utility Scissors', fullTitle: 'ULAW Utility Scissors Holster', sub: '30 mm · Shop Shears / Snips', filter: 'Specialty', shape: 'scissors', widthMm: 30, cols: 1, price: 9, toolColor: '#DC4A30', family: true },
+      { id: 'fam-level', name: 'Torpedo Level', fullTitle: 'ULAW Torpedo Level Holster', sub: '60 mm · Magnetic Billet Levels', filter: 'Specialty', shape: 'level', widthMm: 60, cols: 2, price: 11, toolColor: '#84CC16', family: true },
+      { id: 'fam-chisel', name: 'Wood Chisel', fullTitle: 'ULAW Wood Chisel Holster', sub: '30 mm · Bevel-Edge Chisels', filter: 'Specialty', shape: 'chisel', widthMm: 30, cols: 1, price: 9, toolColor: '#B57B43', family: true },
+      { id: 'fam-precision', name: 'Precision Driver', fullTitle: 'ULAW Precision Driver Holster', sub: '30 mm · Fine Electronics Drivers', filter: 'Drivers', shape: 'screwdriver', widthMm: 30, cols: 1, price: 9, toolColor: '#2E7D32', family: true }
     ];
 
     const cat = window.ULAW_CATALOG;
@@ -1135,14 +1135,8 @@ window.ULAW_RIG_BUILDER = (function () {
     el.innerHTML = filtered.map(item => `
       <div class="db-rig-holster-card" data-rig-palette-id="${escapeHtml(item.id)}" draggable="false">
         <span class="db-rig-holster-card__grip" title="Drag onto 3D ${state.platform === 'belt' ? 'belt' : 'plate carrier'}" aria-hidden="true">⋮⋮</span>
-        <div class="db-rig-holster-card__meta">
-          <div class="db-rig-holster-card__title">${escapeHtml(item.name)}</div>
-          <div class="db-rig-holster-card__sub">${escapeHtml(item.sub)}</div>
-        </div>
-        <div class="db-rig-holster-card__right">
-          <span class="db-rig-holster-card__price">${api.formatPrice(item.price)}</span>
-          <button type="button" class="db-rig-holster-card__add" data-rig-quick-add="${escapeHtml(item.id)}" aria-label="Add ${escapeHtml(item.name)}">+</button>
-        </div>
+        <span class="db-rig-holster-card__title" title="${escapeHtml(item.fullTitle || item.name)}">${escapeHtml(item.name)}</span>
+        <button type="button" class="db-rig-holster-card__add" data-rig-quick-add="${escapeHtml(item.id)}" aria-label="Add ${escapeHtml(item.name)}">+</button>
       </div>
     `).join('');
 
@@ -1598,7 +1592,7 @@ window.ULAW_RIG_BUILDER = (function () {
       ghost.classList.remove('is-visible');
       return;
     }
-    ghost.textContent = `${state.drag.item.name} (${state.drag.item.widthMm} mm)`;
+    ghost.textContent = state.drag.item.name;
     ghost.style.left = `${clientX + 14}px`;
     ghost.style.top = `${clientY - 18}px`;
     ghost.classList.add('is-visible');
