@@ -1324,7 +1324,7 @@ window.ULAW_RIG_BUILDER = (function () {
 
     if (addBtn) {
       addBtn.disabled = cartItems.length === 0;
-      addBtn.textContent = cartItems.length ? `Add Build to Cart · ${api.formatPrice(promo.total)}` : 'Add Holsters to Build';
+      addBtn.textContent = cartItems.length ? `Add Build to Cart · ${api.formatPrice(promo.total)}` : 'Add Build to Cart';
     }
   }
 
