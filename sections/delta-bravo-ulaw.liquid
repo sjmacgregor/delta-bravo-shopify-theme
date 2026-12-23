@@ -18,12 +18,46 @@
 %}
 
 <div class="db-shopify-wrapper is-home-view{% unless show_product_images %} db-no-images{% endunless %}" data-shopify-variant-id="{{ active_variant_id }}" data-show-images="{{ show_product_images }}">
-  <!-- TOP CORNER LOGO + CART -->
+  <!-- TOP BAR: LOGO + NAV (SHOP DROPDOWN, ABOUT, CONTACT) + CART -->
   <header class="db-header">
-    <a class="db-logo" id="db-logo" href="#home" aria-label="DELTA BRAVO Home">
-      <img class="db-logo__img" src="{{ 'delta-bravo-logo-sm.png' | asset_url }}" alt="DELTA BRAVO" />
-      <span class="db-logo__name">DELTA BRAVO</span>
-    </a>
+    <div class="db-header__left">
+      <a class="db-logo" id="db-logo" href="#home" aria-label="DELTA BRAVO Home">
+        <img class="db-logo__img" src="{{ 'delta-bravo-logo-sm.png' | asset_url }}" alt="DELTA BRAVO" />
+        <span class="db-logo__name">DELTA BRAVO</span>
+      </a>
+
+      <nav class="db-nav" aria-label="Main navigation">
+        <div class="db-nav-dropdown" id="db-nav-shop">
+          <button type="button" class="db-nav-link db-nav-link--dropdown" id="db-nav-shop-btn" aria-haspopup="true" aria-expanded="false">
+            <span>Shop</span>
+            <svg class="db-nav-chevron" width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true">
+              <path d="M2.5 4.5L6 8L9.5 4.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </button>
+          <div class="db-nav-menu" id="db-nav-shop-menu" role="menu" aria-label="Shop categories">
+            <button type="button" class="db-nav-menu__item" role="menuitem" data-nav-category="holsters">
+              <span class="db-nav-menu__label">Holsters</span>
+              <span class="db-nav-menu__arrow" aria-hidden="true">&rarr;</span>
+            </button>
+            <button type="button" class="db-nav-menu__item" role="menuitem" data-nav-category="accessories">
+              <span class="db-nav-menu__label">Accessories</span>
+              <span class="db-nav-menu__arrow" aria-hidden="true">&rarr;</span>
+            </button>
+            <button type="button" class="db-nav-menu__item" role="menuitem" data-nav-category="belts">
+              <span class="db-nav-menu__label">Belts</span>
+              <span class="db-nav-menu__arrow" aria-hidden="true">&rarr;</span>
+            </button>
+            <button type="button" class="db-nav-menu__item" role="menuitem" data-nav-category="tools">
+              <span class="db-nav-menu__label">Tools</span>
+              <span class="db-nav-menu__arrow" aria-hidden="true">&rarr;</span>
+            </button>
+          </div>
+        </div>
+
+        <button type="button" class="db-nav-link" id="db-nav-about-btn">About</button>
+        <button type="button" class="db-nav-link" id="db-nav-contact-btn">Contact</button>
+      </nav>
+    </div>
 
     <button type="button" class="db-cart-btn" id="db-cart-btn">
       <span>Cart</span>
@@ -172,6 +206,143 @@
         <button type="button" class="db-add-btn" id="db-byo-add-btn" disabled>
           Add Custom Holster to Cart
         </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- VIEW 4: AMAZON-STYLE CATEGORY & PRODUCT CATALOG -->
+  <section class="db-view" id="view-catalog">
+    <div class="db-catalog">
+      <button type="button" class="db-back-btn" id="db-catalog-back-btn">
+        &larr; Home
+      </button>
+
+      <div class="db-catalog-head">
+        <h1 class="db-catalog-title" id="db-catalog-title">Holsters</h1>
+        <p class="db-catalog-subtitle" id="db-catalog-subtitle">Modular ULAW wave-spring tool holsters &amp; clamp inserts.</p>
+      </div>
+
+      <div class="db-cat-tabs" id="db-catalog-tabs" role="tablist" aria-label="Product categories"></div>
+
+      <div class="db-catalog-toolbar">
+        <input
+          type="search"
+          id="db-catalog-search"
+          class="db-input db-catalog-search"
+          placeholder="Search holsters, accessories, belts, tools..."
+          aria-label="Search catalog products"
+        />
+        <span class="db-catalog-count" id="db-catalog-count">0 products</span>
+        <select id="db-catalog-sort" class="db-select db-catalog-sort" aria-label="Sort products">
+          <option value="featured">Sort: Featured</option>
+          <option value="price_asc">Price: Low to High</option>
+          <option value="price_desc">Price: High to Low</option>
+        </select>
+      </div>
+
+      <div class="db-catalog-grid" id="db-catalog-grid"></div>
+    </div>
+  </section>
+
+  <!-- VIEW 5: DEDICATED ITEM PRODUCT PAGE (ACCESSORIES, BELTS, TOOLS) -->
+  <section class="db-view" id="view-item">
+    <div class="db-item-page">
+      <button type="button" class="db-back-btn" id="db-item-back-btn">
+        &larr; Back to Shop
+      </button>
+
+      <div class="db-config-card">
+        <span class="db-item-category" id="db-item-category">Category</span>
+        <div class="db-product-header">
+          <h1 class="db-product-title" id="db-item-title">Product</h1>
+          <span class="db-product-price" id="db-item-price">$0</span>
+        </div>
+
+        <p class="db-item-desc" id="db-item-desc"></p>
+        <ul class="db-item-specs" id="db-item-specs"></ul>
+
+        <div class="db-field" id="db-item-option-field" style="display:none;">
+          <label class="db-label" for="db-item-option-select" id="db-item-option-label">Option</label>
+          <select id="db-item-option-select" class="db-select"></select>
+        </div>
+
+        <button type="button" class="db-add-btn" id="db-item-add-btn">
+          Add to Cart
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- VIEW 6: ABOUT PAGE -->
+  <section class="db-view" id="view-about">
+    <div class="db-info-page">
+      <button type="button" class="db-back-btn" id="db-about-back-btn">
+        &larr; Home
+      </button>
+
+      <div class="db-config-card">
+        <div class="db-product-header">
+          <h1 class="db-product-title">About DELTA BRAVO</h1>
+        </div>
+        <p class="db-info-copy">
+          DELTA BRAVO builds modular, zero-sag tool carry gear for tradespeople who want their tools locked in and ready to draw with one hand.
+        </p>
+        <p class="db-info-copy">
+          Our ULAW wave-spring holster system swaps cleanly between 30 mm and 60 mm channels, MOLLE rigs, mag pouches, and direct belt mounts — so every driver, pair of pliers, knife, and marker rides like it belongs there.
+        </p>
+        <button type="button" class="db-add-btn" id="db-about-shop-btn">
+          Browse Tool Holsters
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- VIEW 7: CONTACT PAGE -->
+  <section class="db-view" id="view-contact">
+    <div class="db-info-page">
+      <button type="button" class="db-back-btn" id="db-contact-back-btn">
+        &larr; Home
+      </button>
+
+      <div class="db-config-card">
+        <div class="db-product-header">
+          <div>
+            <h1 class="db-product-title">Contact Us</h1>
+            <p class="db-build-subtitle">Questions about fitment, custom tools, or orders? Send us a note.</p>
+          </div>
+        </div>
+
+        {% form 'contact', id: 'db-contact-form', class: 'db-contact-form' %}
+          {% if form.posted_successfully? %}
+            <div class="db-contact-status db-contact-status--success" role="status">
+              Thanks for reaching out — we received your message and will get back to you soon.
+            </div>
+          {% endif %}
+          {% if form.errors %}
+            <div class="db-contact-status db-contact-status--error" role="alert">
+              {{ form.errors | default_errors }}
+            </div>
+          {% endif %}
+
+          <div class="db-field">
+            <label class="db-label" for="db-contact-name">Name</label>
+            <input type="text" id="db-contact-name" name="contact[name]" class="db-input" placeholder="Your name" required />
+          </div>
+
+          <div class="db-field">
+            <label class="db-label" for="db-contact-email">Email</label>
+            <input type="email" id="db-contact-email" name="contact[email]" class="db-input" placeholder="you@example.com" required />
+          </div>
+
+          <div class="db-field">
+            <label class="db-label" for="db-contact-message">Message</label>
+            <textarea id="db-contact-message" name="contact[body]" class="db-textarea" placeholder="Tell us how we can help..." required></textarea>
+          </div>
+
+          <button type="submit" class="db-add-btn">
+            Send Message
+          </button>
+        {% endform %}
       </div>
     </div>
   </section>

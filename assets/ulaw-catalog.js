@@ -1320,10 +1320,289 @@ window.ULAW_CATALOG = (function () {
     return scored.map(s => s.tool);
   }
 
+  // Store Navigation Categories (Shop dropdown + Amazon-style catalog tabs)
+  const STORE_CATEGORIES = [
+    { id: 'all', name: 'All Products', shortName: 'All', subtitle: 'Browse modular ULAW holsters, accessories, belts, and calibrated tools.' },
+    { id: 'holsters', name: 'Holsters', shortName: 'Holsters', subtitle: 'Modular ULAW wave-spring tool holsters & clamp inserts.' },
+    { id: 'accessories', name: 'Accessories', shortName: 'Accessories', subtitle: 'Mounting clips, dividers, and modular ULAW add-ons.' },
+    { id: 'belts', name: 'Belts', shortName: 'Belts', subtitle: 'Rigid MOLLE and EDC work belts built for zero-sag tool carry.' },
+    { id: 'tools', name: 'Tools', shortName: 'Tools', subtitle: 'Field-tested jobsite tools calibrated for ULAW holsters.' }
+  ];
+
+  // Amazon-style Storefront Catalog Listings (19 items across 4 categories)
+  const CATALOG_PRODUCTS = [
+    // --- HOLSTERS ---
+    {
+      id: 'ulaw-custom-fit',
+      category: 'holsters',
+      name: 'ULAW Custom-Fit Tool Holster',
+      price: 8,
+      priceDisplay: '$8–$15',
+      badge: 'BEST SELLER',
+      dealBadge: 'HUGE DEAL · BOGO',
+      action: 'product',
+      presetToolType: '',
+      isUlawHolster: true,
+      summary: 'Choose your exact Tool, Brand, and Model — available as Full Holster or Clamp Only.',
+      specs: ['Wave-Spring Retention', 'Full Holster or Clamp Only', '30 mm / 60 mm Channels']
+    },
+    {
+      id: 'ulaw-cant-find-tool',
+      category: 'holsters',
+      name: "Custom Tool Holster (Can't Find Your Tool?)",
+      price: 15,
+      priceDisplay: '$15',
+      badge: 'CUSTOM FIT',
+      action: 'build',
+      isUlawHolster: true,
+      summary: 'Enter any tool brand, model, or part number and we custom-fit a ULAW holster for it.',
+      specs: ['Any Brand / Model / Part #', 'MOLLE, Belt Clip, or Mag Pouch', 'Full, Clamp, or Channel Only']
+    },
+    {
+      id: 'ulaw-screwdriver-holster',
+      category: 'holsters',
+      name: 'ULAW Screwdriver Holster',
+      price: 9,
+      priceDisplay: '$9',
+      dealBadge: 'HUGE DEAL · BOGO',
+      action: 'product',
+      presetToolType: 'Screwdriver',
+      isUlawHolster: true,
+      summary: 'Long-blade lateral stability for Klein, Wera, Wiha, and Milwaukee screwdrivers.',
+      specs: ['30 mm Channel', 'N1 Tip Socket + S2 Backstop', 'Clamp Only Option']
+    },
+    {
+      id: 'ulaw-pliers-holster',
+      category: 'holsters',
+      name: 'ULAW Pliers & Wrench Holster',
+      price: 11,
+      priceDisplay: '$11',
+      dealBadge: 'HUGE DEAL · BOGO',
+      action: 'product',
+      presetToolType: 'Pliers',
+      isUlawHolster: true,
+      summary: 'Zero-snag wave-spring grip for Knipex Cobra, TwinGrip, Klein Linesman, and Milwaukee pliers.',
+      specs: ['60 mm Channel', '15° Zero-Jam V-Channel', 'Clamp Only Option']
+    },
+    {
+      id: 'ulaw-knife-holster',
+      category: 'holsters',
+      name: 'ULAW Utility Knife Holster',
+      price: 9,
+      priceDisplay: '$9',
+      dealBadge: 'HUGE DEAL · BOGO',
+      action: 'product',
+      presetToolType: 'Utility Knife',
+      isUlawHolster: true,
+      summary: 'One-handed draw engineered for Milwaukee FASTBACK and Stanley 99E utility knives.',
+      specs: ['30 mm / 60 mm Fit', 'Clears Blade Release Button', 'Clamp Only Option']
+    },
+    {
+      id: 'ulaw-marker-holster',
+      category: 'holsters',
+      name: 'ULAW Marker & Pencil Holster',
+      price: 9,
+      priceDisplay: '$9',
+      dealBadge: 'HUGE DEAL · BOGO',
+      action: 'product',
+      presetToolType: 'Marker',
+      isUlawHolster: true,
+      summary: 'Tapered retention for Pica-Dry, Pica BIG Ink (with nib seal), Sharpie PRO, and carpenter pencils.',
+      specs: ['Tapered Wave Spring', 'Optional Conical Nib Seal', 'Clamp Only Option']
+    },
+    {
+      id: 'ulaw-multitool-holster',
+      category: 'holsters',
+      name: 'ULAW Multi-Tool Holster',
+      price: 10,
+      priceDisplay: '$10',
+      dealBadge: 'HUGE DEAL · BOGO',
+      action: 'product',
+      presetToolType: 'Multi-Tool',
+      isUlawHolster: true,
+      summary: 'Flush-seated retention for Leatherman Wave+, ARC, FREE P4, Skeletool, and Victorinox.',
+      specs: ['100 mm Compact Height', '30+ mm Top Finger Purchase', 'Clamp Only Option']
+    },
+    {
+      id: 'ulaw-tape-holster',
+      category: 'holsters',
+      name: 'ULAW Tape Measure Holster',
+      price: 15,
+      priceDisplay: '$15',
+      dealBadge: 'HUGE DEAL · BOGO',
+      action: 'product',
+      presetToolType: 'Tape Measure',
+      isUlawHolster: true,
+      summary: 'Low-profile MOLLE holster with symmetric dual-wave retention for 16 ft & 25 ft tapes.',
+      specs: ['MOLLE Direct Mount', 'Symmetric Dual-Wave Clamp', 'Fits Stabila, Milwaukee, Stanley']
+    },
+
+    // --- ACCESSORIES ---
+    {
+      id: 'acc-molle-clips',
+      category: 'accessories',
+      name: 'MOLLE / PALS Mounting Clips (2-Pack)',
+      price: 12,
+      priceDisplay: '$12',
+      badge: 'HARDWARE',
+      action: 'item',
+      isUlawHolster: false,
+      summary: 'Locking quick-weave clips for attaching ULAW channels cleanly to MOLLE tool belts and rigs.',
+      description: 'Mount any ULAW modular channel directly onto standard PALS/MOLLE webbing with zero wobble. Sold as a pair with retention tabs.',
+      specs: ['Fits standard 1" PALS/MOLLE webbing', 'Sold as a 2-pack', 'Tool-free locking weave'],
+      optionLabel: 'Color',
+      options: ['Matte Black', 'Ranger Green', 'Coyote Tan']
+    },
+    {
+      id: 'acc-belt-clip',
+      category: 'accessories',
+      name: 'Spring-Steel Belt Clip Kit',
+      price: 8,
+      priceDisplay: '$8',
+      badge: 'MOUNTING',
+      action: 'item',
+      isUlawHolster: false,
+      summary: 'Heat-treated spring-steel belt clip hardware for direct 1.5"–2" belt carry.',
+      description: 'Low-profile tempered spring-steel belt clip engineered for direct everyday belt carry with positive detent lock.',
+      specs: ['Fits 1.5" to 2.0" work belts', 'Black oxide corrosion-resistant finish', 'Includes mounting hardware'],
+      optionLabel: 'Pack Size',
+      options: ['Single Clip', '2-Pack']
+    },
+    {
+      id: 'acc-divider-3030',
+      category: 'accessories',
+      name: '30/30 Channel Divider Insert',
+      price: 6,
+      priceDisplay: '$6',
+      badge: 'MODULAR',
+      action: 'item',
+      isUlawHolster: false,
+      summary: 'Drop-in semicircular bullnose divider that splits a 60 mm channel into dual 30 mm lanes.',
+      description: 'Convert any 60 mm ULAW channel to run two 30 mm clamps side by side without snagging tool tips during re-holstering.',
+      specs: ['1.0 mm bullnose anti-snag profile', 'Fits 100 / 125 / 150 mm channels', 'High-strength PETG'],
+      optionLabel: 'Height',
+      options: ['100 mm', '125 mm', '150 mm']
+    },
+    {
+      id: 'acc-nib-seal',
+      category: 'accessories',
+      name: 'Marker Nib Seal Insert',
+      price: 7,
+      priceDisplay: '$7',
+      badge: 'ADD-ON',
+      action: 'item',
+      isUlawHolster: false,
+      summary: 'Spring-loaded conical seal cup keeps uncapped deep-hole markers from drying out.',
+      description: 'Single-piece PETG print-in-place spring-loaded conical nib seal designed for Pica BIG Ink and compatible deep-hole markers.',
+      specs: ['Ø5.40 mm self-centering valve seat', 'Integrated leaf-spring flexure', 'Drop-in ULAW clamp fit']
+    },
+
+    // --- BELTS ---
+    {
+      id: 'belt-operator-molle',
+      category: 'belts',
+      name: 'Operator 2-Piece MOLLE Tool Belt',
+      price: 68,
+      priceDisplay: '$68',
+      badge: 'FLAGSHIP',
+      action: 'item',
+      isUlawHolster: false,
+      summary: 'Rigid two-piece inner/outer MOLLE work belt engineered for zero-sag ULAW carry.',
+      description: 'Purpose-built two-piece trades belt pairing a low-profile loop inner belt with a reinforced laser-cut MOLLE outer belt that locks ULAW holsters tight to your hip.',
+      specs: ['2" rigid composite-core outer belt', 'Laser-cut PALS/MOLLE slots', 'Quick-release aluminum buckle'],
+      optionLabel: 'Size',
+      options: ['Small (28–32")', 'Medium (32–36")', 'Large (36–40")', 'XL (40–44")']
+    },
+    {
+      id: 'belt-inner-loop',
+      category: 'belts',
+      name: 'Low-Profile Inner Loop Belt',
+      price: 24,
+      priceDisplay: '$24',
+      action: 'item',
+      isUlawHolster: false,
+      summary: 'Comfortable 1.5" hook-and-loop inner belt that threads through standard work pants.',
+      description: 'Replacement or spare inner loop belt designed to anchor any 2" outer MOLLE tool belt cleanly without bulky buckles.',
+      specs: ['1.5" width fits standard belt loops', 'Full-length loop face', 'Lay-flat overlap closure'],
+      optionLabel: 'Size',
+      options: ['Small (28–32")', 'Medium (32–36")', 'Large (36–40")', 'XL (40–44")']
+    },
+    {
+      id: 'belt-edc-work',
+      category: 'belts',
+      name: 'Compact 1.5" EDC Trades Belt',
+      price: 42,
+      priceDisplay: '$42',
+      action: 'item',
+      isUlawHolster: false,
+      summary: 'Reinforced everyday work belt built for clip-on holsters and light loadouts.',
+      description: 'Stiffened nylon-core everyday carry belt that prevents rollover under pliers, knives, and ULAW clip holsters.',
+      specs: ['1.5" stiffened webbing', 'Micro-adjust low-profile buckle', 'Zero sag under daily tools'],
+      optionLabel: 'Size',
+      options: ['Small (28–32")', 'Medium (32–36")', 'Large (36–40")', 'XL (40–44")']
+    },
+
+    // --- TOOLS ---
+    {
+      id: 'tool-knipex-cobra-180',
+      category: 'tools',
+      name: 'Knipex Cobra® 7-1/4" Pliers (87 01 180)',
+      price: 38,
+      priceDisplay: '$38',
+      badge: 'ULAW TESTED',
+      action: 'item',
+      isUlawHolster: false,
+      summary: 'Push-button water pump pliers calibrated for the ULAW 150×60 holster.',
+      description: 'German-forged Knipex Cobra 180 mm water pump pliers with induction-hardened teeth and fast push-button adjustment.',
+      specs: ['Part # 87 01 180', '7-1/4" (180 mm) length', 'Pairs with 150×60 ULAW Holster']
+    },
+    {
+      id: 'tool-wera-ph2',
+      category: 'tools',
+      name: 'Wera Kraftform Plus PH2 × 125 mm',
+      price: 14,
+      priceDisplay: '$14',
+      badge: 'ULAW TESTED',
+      action: 'item',
+      isUlawHolster: false,
+      summary: 'Lasertip #2 Phillips screwdriver calibrated for ULAW 30 mm channels.',
+      description: 'Ergonomic Kraftform Plus 350 PH2 screwdriver with micro-rough Lasertip grip that bites into screw heads.',
+      specs: ['Part # 05008720001', 'PH2 × 125 mm shank', 'Pairs with 150×30 ULAW Holster']
+    },
+    {
+      id: 'tool-milwaukee-fastback',
+      category: 'tools',
+      name: 'Milwaukee FASTBACK™ 6-in-1 Utility Knife',
+      price: 22,
+      priceDisplay: '$22',
+      badge: 'ULAW TESTED',
+      action: 'item',
+      isUlawHolster: false,
+      summary: 'One-handed press-and-flip folding utility knife with built-in bit driver.',
+      description: 'Jobsite staple featuring one-handed blade opening, tool-free blade changes, wire stripper, and fold-out 1/4" bit holder.',
+      specs: ['Part # 48-22-1505', '6-in-1 folding utility knife', 'Pairs with 125×30 ULAW Holster']
+    },
+    {
+      id: 'tool-pica-dry',
+      category: 'tools',
+      name: 'Pica-Dry® Longlife Automatic Pencil (3030)',
+      price: 18,
+      priceDisplay: '$18',
+      badge: 'ULAW TESTED',
+      action: 'item',
+      isUlawHolster: false,
+      summary: 'Deep-hole construction pencil calibrated for tapered ULAW 30 mm holsters.',
+      description: 'Heavy-duty refillable construction marker with integrated sharpener and dust/moisture protection.',
+      specs: ['Part # 3030', '2.8 mm universal graphite lead', 'Pairs with 125×30 ULAW Holster']
+    }
+  ];
+
   return {
     TOOLS,
     BRANDS,
     CATEGORIES,
+    STORE_CATEGORIES,
+    CATALOG_PRODUCTS,
     ULAW_WIDTH_OPTIONS,
     MAG_POUCH_OPTIONS,
     STREAM_ITEMS,

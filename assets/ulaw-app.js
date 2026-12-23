@@ -10,6 +10,8 @@
     MAG_POUCH_OPTIONS,
     STREAM_ITEMS,
     PRODUCT_GALLERY,
+    STORE_CATEGORIES = [],
+    CATALOG_PRODUCTS = [],
     getRecommendedChannelId,
     computeUlawConfiguration,
     searchTools
@@ -188,6 +190,12 @@
       mount: '',
       notes: ''
     },
+    catalogCategory: 'holsters',
+    catalogQuery: '',
+    catalogSort: 'featured',
+    activeItemId: '',
+    itemOption: '',
+    productReturnView: 'home',
     cart: []
   };
 
@@ -244,14 +252,32 @@
     state.view = viewName;
     document.querySelector('.db-shopify-wrapper')?.classList.toggle('is-home-view', viewName === 'home');
     document.getElementById('view-home')?.classList.toggle('is-visible', viewName === 'home');
+    document.getElementById('view-catalog')?.classList.toggle('is-visible', viewName === 'catalog');
     document.getElementById('view-product')?.classList.toggle('is-visible', viewName === 'product');
     document.getElementById('view-build')?.classList.toggle('is-visible', viewName === 'build');
+    document.getElementById('view-item')?.classList.toggle('is-visible', viewName === 'item');
+    document.getElementById('view-about')?.classList.toggle('is-visible', viewName === 'about');
+    document.getElementById('view-contact')?.classList.toggle('is-visible', viewName === 'contact');
+
+    const isShopView = viewName === 'catalog' || viewName === 'product' || viewName === 'build' || viewName === 'item';
+    document.getElementById('db-nav-shop-btn')?.classList.toggle('is-active', isShopView);
+    document.getElementById('db-nav-about-btn')?.classList.toggle('is-active', viewName === 'about');
+    document.getElementById('db-nav-contact-btn')?.classList.toggle('is-active', viewName === 'contact');
+
     window.scrollTo(0, 0);
 
     if (viewName === 'product') {
+      const backBtn = document.getElementById('db-back-btn');
+      if (backBtn) {
+        backBtn.innerHTML = state.productReturnView === 'catalog' ? '&larr; Back to Holsters' : '&larr; Home';
+      }
       renderProductPage();
     } else if (viewName === 'build') {
       renderBuildPage();
+    } else if (viewName === 'catalog') {
+      renderCatalogPage();
+    } else if (viewName === 'item') {
+      renderItemPage();
     } else {
       closeAutocomplete();
     }
@@ -646,6 +672,7 @@
         stamp: `BYO · ${configLabel} · ${mount}`,
         price,
         qty: 1,
+        isUlawHolster: true,
         image: TOOLS[0].image
       });
     }
@@ -678,12 +705,287 @@
   }
 
   // ==========================================================================
+  // AMAZON-STYLE CATEGORY CATALOG & DEDICATED ITEM PRODUCT PAGES
+  // ==========================================================================
+  function getCategoryInfo(categoryId) {
+    return STORE_CATEGORIES.find(c => c.id === categoryId)
+      || STORE_CATEGORIES.find(c => c.id === 'holsters')
+      || { id: 'holsters', name: 'Holsters', shortName: 'Holsters', subtitle: '' };
+  }
+
+  function dismissShopDropdown() {
+    const drop = document.getElementById('db-nav-shop');
+    const btn = document.getElementById('db-nav-shop-btn');
+    if (drop) {
+      drop.classList.remove('is-open');
+      drop.classList.add('is-dismissed');
+      if (document.activeElement && drop.contains(document.activeElement)) {
+        document.activeElement.blur();
+      }
+    }
+    if (btn) btn.setAttribute('aria-expanded', 'false');
+  }
+
+  function openCatalog(category) {
+    const validIds = STORE_CATEGORIES.map(c => c.id);
+    const nextCat = validIds.includes(category) ? category : 'holsters';
+    state.catalogCategory = nextCat;
+    state.catalogQuery = '';
+    const searchEl = document.getElementById('db-catalog-search');
+    if (searchEl) searchEl.value = '';
+    dismissShopDropdown();
+    showView('catalog');
+  }
+
+  function renderCatalogPage() {
+    const catInfo = getCategoryInfo(state.catalogCategory);
+    const titleEl = document.getElementById('db-catalog-title');
+    const subEl = document.getElementById('db-catalog-subtitle');
+    const tabsEl = document.getElementById('db-catalog-tabs');
+    const searchEl = document.getElementById('db-catalog-search');
+    const sortEl = document.getElementById('db-catalog-sort');
+    const countEl = document.getElementById('db-catalog-count');
+    const gridEl = document.getElementById('db-catalog-grid');
+
+    if (titleEl) titleEl.textContent = catInfo.name;
+    if (subEl) subEl.textContent = catInfo.subtitle || '';
+    if (searchEl && document.activeElement !== searchEl) {
+      searchEl.value = state.catalogQuery;
+    }
+    if (sortEl) {
+      sortEl.value = state.catalogSort;
+    }
+
+    if (tabsEl) {
+      tabsEl.innerHTML = STORE_CATEGORIES.map(cat => `
+        <button type="button" class="db-cat-tab ${cat.id === state.catalogCategory ? 'is-active' : ''}" role="tab" aria-selected="${cat.id === state.catalogCategory}" data-cat-tab="${escapeHtml(cat.id)}">
+          ${escapeHtml(cat.shortName)}
+        </button>
+      `).join('');
+      tabsEl.querySelectorAll('[data-cat-tab]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.catalogCategory = btn.getAttribute('data-cat-tab') || 'all';
+          renderCatalogPage();
+        });
+      });
+    }
+
+    const q = String(state.catalogQuery || '').trim().toLowerCase();
+    let list = CATALOG_PRODUCTS.filter(prod => {
+      if (state.catalogCategory !== 'all' && prod.category !== state.catalogCategory) {
+        return false;
+      }
+      if (!q) return true;
+      const hay = [
+        prod.name,
+        prod.summary,
+        prod.description || '',
+        prod.category,
+        (prod.specs || []).join(' ')
+      ].join(' ').toLowerCase();
+      return q.split(/\s+/).every(tok => hay.includes(tok));
+    });
+
+    if (state.catalogSort === 'price_asc') {
+      list = [...list].sort((a, b) => a.price - b.price);
+    } else if (state.catalogSort === 'price_desc') {
+      list = [...list].sort((a, b) => b.price - a.price);
+    }
+
+    if (countEl) {
+      countEl.textContent = `${list.length} ${list.length === 1 ? 'product' : 'products'}`;
+    }
+
+    if (!gridEl) return;
+
+    if (!list.length) {
+      gridEl.innerHTML = `
+        <div class="db-catalog-empty">
+          <p>No products matched "${escapeHtml(state.catalogQuery)}".</p>
+          <button type="button" class="db-byo-btn" id="db-catalog-reset-btn">Reset Filters</button>
+        </div>
+      `;
+      gridEl.querySelector('#db-catalog-reset-btn')?.addEventListener('click', () => {
+        state.catalogCategory = 'all';
+        state.catalogQuery = '';
+        state.catalogSort = 'featured';
+        renderCatalogPage();
+      });
+      return;
+    }
+
+    gridEl.innerHTML = list.map(prod => {
+      const actionLabel = prod.action === 'item'
+        ? 'View Product'
+        : (prod.action === 'build' ? 'Customize' : 'Configure');
+      const badges = [];
+      if (prod.badge) {
+        badges.push(`<span class="db-product-card__badge">${escapeHtml(prod.badge)}</span>`);
+      }
+      if (prod.dealBadge) {
+        badges.push(`<span class="db-product-card__badge db-product-card__badge--deal">${escapeHtml(prod.dealBadge)}</span>`);
+      }
+      const specsHtml = (prod.specs || []).map(spec => `
+        <span class="db-spec-chip">${escapeHtml(spec)}</span>
+      `).join('');
+
+      return `
+        <button type="button" class="db-product-card" data-catalog-id="${escapeHtml(prod.id)}">
+          <div class="db-product-card__badges">${badges.join('')}</div>
+          <div class="db-product-card__title">${escapeHtml(prod.name)}</div>
+          <p class="db-product-card__summary">${escapeHtml(prod.summary)}</p>
+          <div class="db-product-card__specs">${specsHtml}</div>
+          <div class="db-product-card__foot">
+            <span class="db-product-card__price">${escapeHtml(prod.priceDisplay || formatPrice(prod.price))}</span>
+            <span class="db-product-card__action">${actionLabel} &rarr;</span>
+          </div>
+        </button>
+      `;
+    }).join('');
+
+    gridEl.querySelectorAll('[data-catalog-id]').forEach(card => {
+      card.addEventListener('click', () => {
+        const id = card.getAttribute('data-catalog-id');
+        const prod = CATALOG_PRODUCTS.find(p => p.id === id);
+        if (!prod) return;
+        if (prod.action === 'product') {
+          state.productReturnView = 'catalog';
+          state.toolTypeName = prod.presetToolType || '';
+          state.brand = '';
+          state.toolId = '';
+          state.clampOnly = false;
+          state.customImage = null;
+          showView('product');
+        } else if (prod.action === 'build') {
+          state.productReturnView = 'catalog';
+          showView('build');
+        } else {
+          openCatalogItem(prod.id);
+        }
+      });
+    });
+  }
+
+  function openCatalogItem(itemId) {
+    const item = CATALOG_PRODUCTS.find(p => p.id === itemId);
+    if (!item) return;
+    state.activeItemId = item.id;
+    state.itemOption = '';
+    showView('item');
+  }
+
+  function renderItemPage() {
+    const item = CATALOG_PRODUCTS.find(p => p.id === state.activeItemId)
+      || CATALOG_PRODUCTS.find(p => p.action === 'item');
+    if (!item) return;
+    state.activeItemId = item.id;
+
+    const catInfo = getCategoryInfo(item.category);
+    const backBtn = document.getElementById('db-item-back-btn');
+    const catEl = document.getElementById('db-item-category');
+    const titleEl = document.getElementById('db-item-title');
+    const priceEl = document.getElementById('db-item-price');
+    const descEl = document.getElementById('db-item-desc');
+    const specsEl = document.getElementById('db-item-specs');
+    const optField = document.getElementById('db-item-option-field');
+    const optLabel = document.getElementById('db-item-option-label');
+    const optSelect = document.getElementById('db-item-option-select');
+    const addBtn = document.getElementById('db-item-add-btn');
+
+    if (backBtn) backBtn.innerHTML = `&larr; Back to ${escapeHtml(catInfo.name)}`;
+    if (catEl) catEl.textContent = catInfo.name;
+    if (titleEl) titleEl.textContent = item.name;
+    if (priceEl) priceEl.textContent = item.priceDisplay || formatPrice(item.price);
+    if (descEl) descEl.textContent = item.description || item.summary || '';
+    if (specsEl) {
+      specsEl.innerHTML = (item.specs || []).map(s => `<li>${escapeHtml(s)}</li>`).join('');
+    }
+
+    const hasOptions = Array.isArray(item.options) && item.options.length > 0;
+    if (optField && optSelect) {
+      if (hasOptions) {
+        optField.style.display = 'block';
+        if (optLabel) optLabel.textContent = item.optionLabel || 'Option';
+        optSelect.innerHTML = `
+          <option value="" disabled ${!state.itemOption ? 'selected' : ''}>Select ${escapeHtml(item.optionLabel || 'Option')}</option>
+          ${item.options.map(opt => `
+            <option value="${escapeHtml(opt)}" ${opt === state.itemOption ? 'selected' : ''}>${escapeHtml(opt)}</option>
+          `).join('')}
+        `;
+        optSelect.classList.toggle('is-placeholder', !state.itemOption);
+      } else {
+        optField.style.display = 'none';
+        state.itemOption = '';
+      }
+    }
+
+    if (addBtn) {
+      addBtn.disabled = hasOptions && !state.itemOption;
+    }
+  }
+
+  function addCatalogItemToCart() {
+    const item = CATALOG_PRODUCTS.find(p => p.id === state.activeItemId);
+    if (!item) return;
+    const hasOptions = Array.isArray(item.options) && item.options.length > 0;
+    if (hasOptions && !state.itemOption) return;
+
+    const optionText = hasOptions ? state.itemOption : '';
+    const catInfo = getCategoryInfo(item.category);
+    const key = `cat-${item.id}${optionText ? '-' + optionText.toLowerCase().replace(/[^a-z0-9]+/g, '-') : ''}`;
+    const existing = state.cart.find(i => i.key === key);
+
+    if (existing) {
+      existing.qty += 1;
+    } else {
+      state.cart.push({
+        key,
+        toolId: null,
+        title: item.name,
+        brand: catInfo.shortName,
+        model: optionText ? `· ${optionText}` : '',
+        mpn: '',
+        pouch: optionText || 'Standard',
+        stamp: item.name,
+        price: item.price,
+        qty: 1,
+        isUlawHolster: false,
+        image: TOOLS[0].image
+      });
+    }
+
+    saveCart();
+    renderCart();
+    openCart();
+
+    const variantId = window.SHOPIFY_VARIANT_ID || document.querySelector('[data-shopify-variant-id]')?.getAttribute('data-shopify-variant-id');
+    if (variantId && parseInt(variantId, 10) > 0) {
+      fetch('/cart/add.js', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          items: [{
+            id: parseInt(variantId, 10),
+            quantity: 1,
+            properties: {
+              'Category': catInfo.name,
+              'Product': item.name,
+              ...(optionText ? { [item.optionLabel || 'Option']: optionText } : {})
+            }
+          }]
+        })
+      }).catch(err => console.log('Shopify Cart Notice:', err));
+    }
+  }
+
+  // ==========================================================================
   // CART & FIRST ORDER BOGO DEAL (BUY 1 GET 1 FREE — MAX 1 FREE ULAW PER ORDER)
   // ==========================================================================
   const BOGO_MAX_FREE_ULAWS = 1; // Limit 1 free ULAW on the first order (buying 8 ULAWs = 1 free, 7 paid)
 
   function computeCartBogo(cart) {
-    let unitIndex = 0;
+    let totalQty = 0;
+    let ulawUnitIndex = 0;
     let subtotal = 0;
     let discount = 0;
     let freeCount = 0;
@@ -692,15 +994,22 @@
     const rowBreakdown = cart.map(item => {
       let rowPaidQty = 0;
       let rowFreeQty = 0;
+      const isUlaw = item.isUlawHolster !== false;
       const qty = Math.max(0, parseInt(item.qty, 10) || 0);
       for (let u = 0; u < qty; u++) {
-        unitIndex += 1;
+        totalQty += 1;
         subtotal += item.price;
-        // Buy 1 Get 1 Free on first order, capped at 1 free ULAW total (the 2nd unit is FREE)
-        if (unitIndex === 2 && freeCount < BOGO_MAX_FREE_ULAWS) {
-          rowFreeQty += 1;
-          freeCount += 1;
-          discount += item.price;
+        if (isUlaw) {
+          ulawUnitIndex += 1;
+          // Buy 1 Get 1 Free on first order, capped at 1 free ULAW total (the 2nd ULAW is FREE)
+          if (ulawUnitIndex === 2 && freeCount < BOGO_MAX_FREE_ULAWS) {
+            rowFreeQty += 1;
+            freeCount += 1;
+            discount += item.price;
+          } else {
+            rowPaidQty += 1;
+            paidCount += 1;
+          }
         } else {
           rowPaidQty += 1;
           paidCount += 1;
@@ -717,11 +1026,11 @@
       };
     });
 
-    const totalQty = unitIndex;
-    const canClaimFreeSecond = totalQty === 1 && freeCount === 0;
+    const canClaimFreeSecond = ulawUnitIndex === 1 && freeCount === 0;
 
     return {
       totalQty,
+      ulawQty: ulawUnitIndex,
       paidCount,
       freeCount,
       canClaimFreeSecond,
@@ -779,6 +1088,7 @@
         stamp: isClampOnly ? `ULAW ${cfg.clampMark} (Clamp Only)` : `ULAW ${cfg.clampMark} · ${cfg.channelMark}`,
         price: cfg.unitPrice,
         qty: 1,
+        isUlawHolster: true,
         image: activeImgSrc
       });
     }
@@ -847,11 +1157,11 @@
 
     const bannerEl = document.getElementById('db-cart-bogo-banner');
     if (bannerEl) {
-      if (count === 0) {
+      if (count === 0 || (promo.ulawQty === 0 && promo.freeCount === 0)) {
         bannerEl.innerHTML = `
           <div class="db-bogo-note">
             <span class="db-bogo-note__badge">HUGE DEAL</span>
-            <span><strong>Buy One Get One Free</strong>!</span>
+            <span><strong>Buy One Get One Free</strong> on ULAW holsters!</span>
           </div>
         `;
       } else if (promo.canClaimFreeSecond) {
@@ -867,10 +1177,13 @@
           </div>
         `;
         bannerEl.querySelector('#db-bogo-claim-btn')?.addEventListener('click', () => {
-          if (state.cart.length > 0) {
-            state.cart[state.cart.length - 1].qty += 1;
-            saveCart();
-            renderCart();
+          for (let i = state.cart.length - 1; i >= 0; i--) {
+            if (state.cart[i].isUlawHolster !== false) {
+              state.cart[i].qty += 1;
+              saveCart();
+              renderCart();
+              break;
+            }
           }
         });
       } else {
@@ -1020,11 +1333,92 @@
     });
 
     document.getElementById('db-back-btn')?.addEventListener('click', () => {
-      showView('home');
+      showView(state.productReturnView === 'catalog' ? 'catalog' : 'home');
     });
 
     document.getElementById('db-hero-cta')?.addEventListener('click', () => {
+      state.productReturnView = 'home';
       showView('product');
+    });
+
+    // Top Navigation Bar & Shop Dropdown
+    const shopDrop = document.getElementById('db-nav-shop');
+    const shopBtn = document.getElementById('db-nav-shop-btn');
+    if (shopDrop && shopBtn) {
+      shopBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        shopDrop.classList.remove('is-dismissed');
+        const willOpen = !shopDrop.classList.contains('is-open');
+        shopDrop.classList.toggle('is-open', willOpen);
+        shopBtn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+      });
+      shopDrop.addEventListener('mouseleave', () => {
+        shopDrop.classList.remove('is-dismissed');
+      });
+      shopDrop.querySelectorAll('[data-nav-category]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const cat = btn.getAttribute('data-nav-category') || 'holsters';
+          openCatalog(cat);
+        });
+      });
+      document.addEventListener('click', (e) => {
+        if (!shopDrop.contains(e.target)) {
+          shopDrop.classList.remove('is-open');
+          shopBtn.setAttribute('aria-expanded', 'false');
+        }
+      });
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          dismissShopDropdown();
+        }
+      });
+    }
+
+    document.getElementById('db-nav-about-btn')?.addEventListener('click', () => {
+      dismissShopDropdown();
+      showView('about');
+    });
+
+    document.getElementById('db-nav-contact-btn')?.addEventListener('click', () => {
+      dismissShopDropdown();
+      showView('contact');
+    });
+
+    document.getElementById('db-catalog-back-btn')?.addEventListener('click', () => {
+      showView('home');
+    });
+
+    document.getElementById('db-catalog-search')?.addEventListener('input', (e) => {
+      state.catalogQuery = e.target.value;
+      renderCatalogPage();
+    });
+
+    document.getElementById('db-catalog-sort')?.addEventListener('change', (e) => {
+      state.catalogSort = e.target.value || 'featured';
+      renderCatalogPage();
+    });
+
+    document.getElementById('db-item-back-btn')?.addEventListener('click', () => {
+      showView('catalog');
+    });
+
+    document.getElementById('db-item-option-select')?.addEventListener('change', (e) => {
+      state.itemOption = e.target.value;
+      renderItemPage();
+    });
+
+    document.getElementById('db-item-add-btn')?.addEventListener('click', addCatalogItemToCart);
+
+    document.getElementById('db-about-back-btn')?.addEventListener('click', () => {
+      showView('home');
+    });
+
+    document.getElementById('db-about-shop-btn')?.addEventListener('click', () => {
+      openCatalog('holsters');
+    });
+
+    document.getElementById('db-contact-back-btn')?.addEventListener('click', () => {
+      showView('home');
     });
 
     document.getElementById('db-clamp-only')?.addEventListener('change', (e) => {
@@ -1081,6 +1475,14 @@
         showView('product');
       } else if (hash.startsWith('#build')) {
         showView('build');
+      } else if (hash.startsWith('#shop')) {
+        const parts = hash.split('/');
+        const cat = parts[1] || 'holsters';
+        openCatalog(cat);
+      } else if (hash === '#about') {
+        showView('about');
+      } else if (hash === '#contact') {
+        showView('contact');
       } else if (hash === '#home' || hash === '') {
         showView('home');
       }
