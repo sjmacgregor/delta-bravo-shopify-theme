@@ -607,6 +607,19 @@ button, input, select {
   border-color: var(--db-dark);
 }
 
+.db-select.is-placeholder {
+  color: var(--db-muted);
+  font-weight: 400;
+}
+
+.db-select:disabled {
+  background: var(--db-bg);
+  color: var(--db-muted);
+  border-color: var(--db-border);
+  cursor: not-allowed;
+  opacity: 0.78;
+}
+
 .db-custom-width {
   margin-top: 8px;
 }
@@ -819,6 +832,18 @@ button, input, select {
 
 .db-add-btn:active {
   transform: scale(0.99);
+}
+
+.db-add-btn:disabled {
+  background: var(--db-well);
+  color: var(--db-muted);
+  cursor: not-allowed;
+  opacity: 0.8;
+  transform: none;
+}
+
+.db-add-btn:disabled:hover {
+  background: var(--db-well);
 }
 
 /* ==========================================================================
