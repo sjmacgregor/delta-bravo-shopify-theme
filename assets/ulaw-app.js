@@ -763,8 +763,13 @@
 
     if (titleEl) titleEl.textContent = catInfo.name;
     if (subEl) subEl.textContent = catInfo.subtitle || '';
-    if (searchEl && document.activeElement !== searchEl) {
-      searchEl.value = state.catalogQuery;
+    if (searchEl) {
+      const placeholderText = catInfo.searchPlaceholder || 'Search holsters, accessories, belts, tools...';
+      searchEl.placeholder = placeholderText;
+      searchEl.setAttribute('aria-label', placeholderText);
+      if (document.activeElement !== searchEl) {
+        searchEl.value = state.catalogQuery;
+      }
     }
 
     if (tabsEl) {

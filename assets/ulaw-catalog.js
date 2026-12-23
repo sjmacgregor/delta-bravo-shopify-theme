@@ -1322,11 +1322,11 @@ window.ULAW_CATALOG = (function () {
 
   // Store Navigation Categories (Shop dropdown + Amazon-style catalog tabs)
   const STORE_CATEGORIES = [
-    { id: 'all', name: 'All Products', shortName: 'All', subtitle: 'Browse modular ULAW holsters, accessories, belts, and calibrated tools.' },
-    { id: 'holsters', name: 'Holsters', shortName: 'Holsters', subtitle: 'Modular ULAW wave-spring tool holsters & clamp inserts.' },
-    { id: 'accessories', name: 'Accessories', shortName: 'Accessories', subtitle: 'Mounting clips, dividers, and modular ULAW add-ons.' },
-    { id: 'belts', name: 'Belts', shortName: 'Belts', subtitle: 'Rigid MOLLE and EDC work belts built for zero-sag tool carry.' },
-    { id: 'tools', name: 'Tools', shortName: 'Tools', subtitle: 'The best holstering tools built to pair with ULAW holsters.' }
+    { id: 'all', name: 'All Products', shortName: 'All', subtitle: 'Browse modular ULAW holsters, accessories, belts, and calibrated tools.', searchPlaceholder: 'Search holsters, accessories, belts, tools...' },
+    { id: 'holsters', name: 'Holsters', shortName: 'Holsters', subtitle: 'Modular ULAW wave-spring tool holsters & clamp inserts.', searchPlaceholder: 'Search for holsters...' },
+    { id: 'accessories', name: 'Accessories', shortName: 'Accessories', subtitle: 'Mounting clips, dividers, and modular ULAW add-ons.', searchPlaceholder: 'Search for accessories...' },
+    { id: 'belts', name: 'Belts', shortName: 'Belts', subtitle: 'Rigid MOLLE and EDC work belts built for zero-sag tool carry.', searchPlaceholder: 'Search for belts...' },
+    { id: 'tools', name: 'Tools', shortName: 'Tools', subtitle: 'The best holstering tools built to pair with ULAW holsters.', searchPlaceholder: 'Search for tools...' }
   ];
 
   // Amazon-style Storefront Catalog Listings (19 items across 4 categories)
