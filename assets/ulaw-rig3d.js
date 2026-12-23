@@ -60,8 +60,6 @@ window.ULAW_RIG_BUILDER = (function () {
     left: { yaw: -Math.PI / 2, pitch: 0.20, dist: 6.05 }
   };
 
-  const PRESETS_STORAGE_KEY = 'db_ulaw_rig_presets_v1';
-
   const FALLBACK_BELT_MODELS = [
     { id: 'belt-operator-molle', name: 'Operator 2-Piece MOLLE Tool Belt', price: 68 },
     { id: 'belt-edc-work', name: 'Compact 1.5" EDC Trades Belt', price: 42 },
@@ -121,7 +119,6 @@ window.ULAW_RIG_BUILDER = (function () {
       carrier: 'Small / Medium (SAPI M)'
     },
     paletteQuery: '',
-    presets: [],
     nextUid: 1,
     selectedUid: null,
     mounted: {
@@ -1484,7 +1481,6 @@ window.ULAW_RIG_BUILDER = (function () {
     renderPlatformControls();
     renderInspector();
     renderSummary();
-    renderPresets();
     requestRender();
   }
 
@@ -1543,193 +1539,6 @@ window.ULAW_RIG_BUILDER = (function () {
     state.mounted[state.platform] = state.mounted[state.platform].filter(m => m.uid !== uid);
     if (state.selectedUid === uid) state.selectedUid = null;
     updateAll();
-  }
-
-  function loadStoredPresets() {
-    try {
-      const raw = window.localStorage.getItem(PRESETS_STORAGE_KEY);
-      const parsed = raw ? JSON.parse(raw) : [];
-      state.presets = Array.isArray(parsed)
-        ? parsed.filter(p => p && typeof p.id === 'string' && typeof p.name === 'string' && Array.isArray(p.holsters))
-        : [];
-    } catch (_) {
-      state.presets = [];
-    }
-  }
-
-  function saveStoredPresets() {
-    try {
-      window.localStorage.setItem(PRESETS_STORAGE_KEY, JSON.stringify(state.presets));
-    } catch (_) {}
-  }
-
-  function renderPresets() {
-    const countEl = document.getElementById('db-rig-presets-count');
-    const saveBtn = document.getElementById('db-rig-preset-save');
-    const listEl = document.getElementById('db-rig-preset-list');
-    const mounted = state.mounted[state.platform];
-
-    if (countEl) {
-      countEl.textContent = state.presets.length ? `${state.presets.length} saved` : '';
-    }
-    if (saveBtn) {
-      saveBtn.disabled = mounted.length === 0;
-    }
-    if (!listEl) return;
-
-    if (!state.presets.length) {
-      listEl.innerHTML = `<div class="db-rig-presets__empty">Save your current setup as a preset to reload it anytime.</div>`;
-      return;
-    }
-
-    listEl.innerHTML = state.presets.map(preset => {
-      const plat = BASE_PLATFORMS[preset.platform] || BASE_PLATFORMS.belt;
-      const col = RIG_COLORS[preset.rigColor] || RIG_COLORS.black;
-      const n = preset.holsters.length;
-      return `
-        <div class="db-rig-preset-item" data-rig-preset-id="${escapeHtml(preset.id)}" role="button" tabindex="0">
-          <div class="db-rig-preset-item__meta">
-            <div class="db-rig-preset-item__name">${escapeHtml(preset.name)}</div>
-            <div class="db-rig-preset-item__sub">${escapeHtml(plat.shortName)} · ${escapeHtml(col.label)} · ${n} ${n === 1 ? 'holster' : 'holsters'}</div>
-          </div>
-          <button type="button" class="db-rig-preset-item__del" data-rig-preset-del="${escapeHtml(preset.id)}" aria-label="Delete preset ${escapeHtml(preset.name)}">&times;</button>
-        </div>
-      `;
-    }).join('');
-
-    listEl.querySelectorAll('[data-rig-preset-id]').forEach(row => {
-      const load = (e) => {
-        if (e.target.closest('[data-rig-preset-del]')) return;
-        applyUserPreset(row.getAttribute('data-rig-preset-id'));
-      };
-      row.addEventListener('click', load);
-      row.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault();
-          load(e);
-        }
-      });
-    });
-
-    listEl.querySelectorAll('[data-rig-preset-del]').forEach(btn => {
-      btn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        deleteUserPreset(btn.getAttribute('data-rig-preset-del'));
-      });
-    });
-  }
-
-  function saveCurrentAsPreset() {
-    const mounted = state.mounted[state.platform];
-    if (!mounted.length) return;
-    const plat = BASE_PLATFORMS[state.platform];
-    const inputEl = document.getElementById('db-rig-preset-name');
-    const rawName = inputEl ? inputEl.value.trim() : '';
-    const name = rawName || `${plat.shortName} Preset ${state.presets.length + 1}`;
-    const holsters = mounted.map(m => ({
-      id: m.id,
-      toolId: m.toolId || null,
-      name: m.name,
-      fullTitle: m.fullTitle || m.name,
-      brand: m.brand || 'ULAW',
-      mpn: m.mpn || '',
-      shape: m.shape,
-      widthMm: m.widthMm,
-      cols: m.cols,
-      price: m.price,
-      toolColor: m.toolColor,
-      color: m.color || 'black',
-      clampOnly: !!m.clampOnly,
-      startCol: m.startCol
-    }));
-
-    const existingIdx = state.presets.findIndex(p => p.name.toLowerCase() === name.toLowerCase());
-    const preset = {
-      id: existingIdx >= 0 ? state.presets[existingIdx].id : `preset-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
-      name,
-      platform: state.platform,
-      rigColor: state.rigColor,
-      includeBase: !!state.includeBase,
-      baseModelId: state.baseModelId[state.platform] || '',
-      baseSize: state.baseSize[state.platform] || BASE_SIZES[state.platform][0],
-      holsters
-    };
-
-    if (existingIdx >= 0) {
-      state.presets.splice(existingIdx, 1);
-    }
-    state.presets.unshift(preset);
-    saveStoredPresets();
-    if (inputEl) inputEl.value = '';
-    renderPresets();
-    setDropStatus(`Saved preset "${name}"`, 'valid');
-  }
-
-  function applyUserPreset(presetId) {
-    const preset = state.presets.find(p => p.id === presetId);
-    if (!preset) return;
-    const targetPlatform = BASE_PLATFORMS[preset.platform] ? preset.platform : 'belt';
-    state.platform = targetPlatform;
-    state.rigColor = RIG_COLORS[preset.rigColor] ? preset.rigColor : 'black';
-    state.includeBase = !!preset.includeBase;
-    state.baseDropdownOpen = false;
-    if (typeof preset.baseModelId === 'string') {
-      const validModel = getBaseModels(targetPlatform).find(m => m.id === preset.baseModelId);
-      state.baseModelId[targetPlatform] = validModel ? validModel.id : '';
-      state.baseQuery[targetPlatform] = validModel ? validModel.name : '';
-    } else {
-      const curModel = getSelectedBaseModel(targetPlatform);
-      state.baseQuery[targetPlatform] = curModel ? curModel.name : '';
-    }
-    if (typeof preset.baseSize === 'string' && preset.baseSize) {
-      const sizes = BASE_SIZES[targetPlatform] || BASE_SIZES.belt;
-      if (sizes.includes(preset.baseSize)) {
-        state.baseSize[targetPlatform] = preset.baseSize;
-      }
-    }
-
-    state.mounted[targetPlatform] = [];
-    const loaded = [];
-    preset.holsters.forEach(h => {
-      if (!h || !Number.isFinite(h.startCol) || !Number.isFinite(h.cols)) return;
-      if (!validatePlacement(targetPlatform, h.startCol, h.cols, null).valid) return;
-      const item = {
-        uid: state.nextUid++,
-        id: h.id,
-        toolId: h.toolId || null,
-        name: h.name,
-        fullTitle: h.fullTitle || h.name,
-        brand: h.brand || 'ULAW',
-        mpn: h.mpn || '',
-        shape: h.shape || 'screwdriver',
-        widthMm: h.widthMm || 30,
-        cols: h.cols,
-        price: Number(h.price) || 9,
-        toolColor: h.toolColor || '#D97706',
-        color: HOLSTER_COLORS[h.color] ? h.color : 'black',
-        clampOnly: !!h.clampOnly,
-        startCol: h.startCol
-      };
-      state.mounted[targetPlatform].push(item);
-      loaded.push(item);
-    });
-
-    state.selectedUid = loaded.length ? loaded[0].uid : null;
-    state.cam.targetYaw = CAMERA_PRESETS.iso.yaw;
-    state.cam.targetPitch = targetPlatform === 'carrier' ? 0.20 : CAMERA_PRESETS.iso.pitch;
-    state.cam.targetDist = targetPlatform === 'carrier' ? 5.6 : CAMERA_PRESETS.iso.dist;
-    state.activePreset = 'iso';
-    syncCameraPresetButtons();
-    renderPaletteList();
-    updateAll();
-    setDropStatus(`Loaded preset "${preset.name}"`, 'valid');
-  }
-
-  function deleteUserPreset(presetId) {
-    state.presets = state.presets.filter(p => p.id !== presetId);
-    saveStoredPresets();
-    renderPresets();
-    setDropStatus('Deleted preset', '');
   }
 
   // --------------------------------------------------------------------------
@@ -2034,15 +1843,6 @@ window.ULAW_RIG_BUILDER = (function () {
       state.baseSize[state.platform] = e.target.value;
     });
 
-    // Custom presets
-    document.getElementById('db-rig-preset-save')?.addEventListener('click', saveCurrentAsPreset);
-    document.getElementById('db-rig-preset-name')?.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') {
-        e.preventDefault();
-        saveCurrentAsPreset();
-      }
-    });
-
     // Clear Rig
     document.getElementById('db-rig-clear-btn')?.addEventListener('click', () => {
       state.mounted[state.platform] = [];
@@ -2064,7 +1864,6 @@ window.ULAW_RIG_BUILDER = (function () {
     }
     window.addEventListener('resize', () => requestRender());
 
-    loadStoredPresets();
     updateAll();
   }
 
