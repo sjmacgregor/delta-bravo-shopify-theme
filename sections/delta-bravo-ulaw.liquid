@@ -54,6 +54,10 @@
           </div>
         </div>
 
+        <button type="button" class="db-nav-link" id="db-nav-rig-btn">
+          <span class="db-nav-label-full">Build Your Belt</span>
+          <span class="db-nav-label-short">Build</span>
+        </button>
         <button type="button" class="db-nav-link" id="db-nav-about-btn">About</button>
         <button type="button" class="db-nav-link" id="db-nav-contact-btn">Contact</button>
       </nav>
@@ -374,14 +378,14 @@
       <div class="db-about-cta">
         <div>
           <h2 class="db-about-cta__title">Ready to upgrade your tool rig?</h2>
-          <p class="db-about-cta__sub">Explore modular ULAW holsters or request a custom fit for your tool.</p>
+          <p class="db-about-cta__sub">Explore modular ULAW holsters or design your own 3D belt or plate carrier system.</p>
         </div>
         <div class="db-about-cta__actions">
           <button type="button" class="db-add-btn db-about-cta__btn" id="db-about-shop-btn">
             Browse Tool Holsters
           </button>
-          <button type="button" class="db-byo-btn db-about-cta__btn" id="db-about-custom-btn">
-            <span>Can't Find Your Tool?</span>
+          <button type="button" class="db-byo-btn db-about-cta__btn" id="db-about-rig-btn">
+            <span>Build Your Belt &amp; System</span>
             <span aria-hidden="true">&rarr;</span>
           </button>
         </div>
@@ -439,6 +443,109 @@
     </div>
   </section>
 
+  <!-- VIEW 8: 3D BELT & PLATE CARRIER RIG BUILDER -->
+  <section class="db-view" id="view-rig-builder">
+    <div class="db-rig-page">
+      <div class="db-rig-head">
+        <div class="db-rig-head__left">
+          <button type="button" class="db-back-btn db-rig-back" id="db-rig-back-btn">
+            &larr; Home
+          </button>
+          <h1 class="db-rig-title">Build Your Belt &amp; System</h1>
+          <p class="db-rig-subtitle">Drag any ULAW holster onto the 3D MOLLE belt or plate carrier, orbit 360&deg; to inspect, and add the whole rig to cart.</p>
+        </div>
+
+        <div class="db-rig-controls">
+          <div class="db-rig-switch" role="group" aria-label="Rig platform">
+            <button type="button" class="db-rig-switch__btn is-active" data-rig-platform="belt" aria-pressed="true">MOLLE Belt</button>
+            <button type="button" class="db-rig-switch__btn" data-rig-platform="carrier" aria-pressed="false">Plate Carrier</button>
+          </div>
+          <div class="db-rig-color-group" role="group" aria-label="Rig color">
+            <span class="db-rig-color-label">Rig</span>
+            <div class="db-rig-swatches">
+              <button type="button" class="db-rig-swatch is-active" data-rig-color="black" style="--sw:#20252D;" title="Matte Black" aria-label="Matte Black" aria-pressed="true"></button>
+              <button type="button" class="db-rig-swatch" data-rig-color="coyote" style="--sw:#9A8362;" title="Coyote Tan" aria-label="Coyote Tan" aria-pressed="false"></button>
+              <button type="button" class="db-rig-swatch" data-rig-color="ranger" style="--sw:#555E4B;" title="Ranger Green" aria-label="Ranger Green" aria-pressed="false"></button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="db-rig-workspace">
+        <!-- LEFT: ALL HOLSTERS DRAG PALETTE -->
+        <aside class="db-rig-palette" aria-label="Holster palette">
+          <div class="db-rig-panel-title">All ULAW Holsters</div>
+          <input type="search" id="db-rig-palette-search" class="db-input db-rig-search" placeholder="Search holsters or tools..." aria-label="Search holsters" />
+          <div class="db-rig-filters" id="db-rig-palette-filters"></div>
+          <div class="db-rig-palette-list" id="db-rig-palette-list"></div>
+        </aside>
+
+        <!-- CENTER: INTERACTIVE 3D STAGE -->
+        <div class="db-rig-stage" id="db-rig-stage">
+          <canvas id="db-rig-canvas" class="db-rig-canvas" aria-label="Interactive 3D belt and plate carrier builder"></canvas>
+
+          <div class="db-rig-hud db-rig-hud--top">
+            <div class="db-rig-cam-pills" role="group" aria-label="Camera views">
+              <button type="button" class="db-rig-cam-btn is-active" data-rig-cam="iso">3/4</button>
+              <button type="button" class="db-rig-cam-btn" data-rig-cam="front">Front</button>
+              <button type="button" class="db-rig-cam-btn" data-rig-cam="right">Right</button>
+              <button type="button" class="db-rig-cam-btn" data-rig-cam="back">Back</button>
+              <button type="button" class="db-rig-cam-btn" data-rig-cam="left">Left</button>
+            </div>
+            <div class="db-rig-zoom-pills">
+              <button type="button" class="db-rig-cam-btn" id="db-rig-zoom-in" aria-label="Zoom in">+</button>
+              <button type="button" class="db-rig-cam-btn" id="db-rig-zoom-out" aria-label="Zoom out">&minus;</button>
+              <button type="button" class="db-rig-cam-btn" id="db-rig-cam-reset" aria-label="Reset camera">Reset</button>
+            </div>
+          </div>
+
+          <div class="db-rig-drop-status" id="db-rig-drop-status" role="status" aria-live="polite"></div>
+
+          <div class="db-rig-hud db-rig-hud--bottom">
+            <span class="db-rig-hint">Drag empty space to orbit 360&deg; &middot; Drag holsters onto MOLLE dots &middot; Drag mounted holster off to remove</span>
+          </div>
+        </div>
+
+        <!-- RIGHT: INSPECTOR, MOUNTED LIST & SUMMARY -->
+        <aside class="db-rig-summary" aria-label="Build summary">
+          <div class="db-rig-inspector" id="db-rig-inspector" style="display:none;"></div>
+
+          <div class="db-rig-summary-head">
+            <div class="db-rig-panel-title">Your Loadout</div>
+            <button type="button" class="db-rig-clear-btn" id="db-rig-clear-btn">Clear Rig</button>
+          </div>
+
+          <div class="db-rig-mounted-list" id="db-rig-mounted-list"></div>
+
+          <label class="db-rig-base-card" for="db-rig-include-base">
+            <input type="checkbox" id="db-rig-include-base" class="db-checkbox-card__input" />
+            <span class="db-checkbox-card__body">
+              <span class="db-checkbox-card__title" id="db-rig-base-label">Include MOLLE Tool Belt (+$68)</span>
+              <span class="db-checkbox-card__sub" id="db-rig-base-sub">Operator 2-Piece MOLLE Tool Belt</span>
+            </span>
+          </label>
+
+          <div class="db-rig-size-row" id="db-rig-size-row" style="display:none;">
+            <label class="db-label" for="db-rig-base-size">Size</label>
+            <select id="db-rig-base-size" class="db-select db-rig-size-select">
+              <option value="Small (28–32&quot;)">Small (28–32")</option>
+              <option value="Medium (32–36&quot;)" selected>Medium (32–36")</option>
+              <option value="Large (36–40&quot;)">Large (36–40")</option>
+              <option value="XL (40–44&quot;)">XL (40–44")</option>
+            </select>
+          </div>
+
+          <div class="db-rig-pricing" id="db-rig-pricing"></div>
+
+          <button type="button" class="db-add-btn db-rig-add-btn" id="db-rig-add-cart-btn" disabled>
+            Add Holsters to Build
+          </button>
+        </aside>
+      </div>
+    </div>
+    <div class="db-rig-drag-ghost" id="db-rig-drag-ghost" aria-hidden="true"></div>
+  </section>
+
   <!-- CART DRAWER -->
   <div class="db-backdrop" id="db-backdrop"></div>
   <aside class="db-drawer" id="db-drawer" aria-label="Cart">
@@ -492,6 +599,7 @@
   };
 </script>
 <script src="{{ 'ulaw-catalog.js' | asset_url }}" defer></script>
+<script src="{{ 'ulaw-rig3d.js' | asset_url }}" defer></script>
 <script src="{{ 'ulaw-app.js' | asset_url }}" defer></script>
 
 {% schema %}

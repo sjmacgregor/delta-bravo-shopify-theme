@@ -1,0 +1,1796 @@
+/* ==========================================================================
+   DELTA BRAVO — 3D BELT & PLATE CARRIER RIG BUILDER (ULAW™)
+   Zero-dependency real-time 3D perspective engine with 3D drag-and-drop
+   holsters, live MOLLE slot snapping, collision checks, BOGO pricing,
+   and Cart integration.
+   ========================================================================== */
+
+window.ULAW_RIG_BUILDER = (function () {
+  'use strict';
+
+  // --------------------------------------------------------------------------
+  // CONSTANTS & PALETTES
+  // --------------------------------------------------------------------------
+  const RIG_COLORS = {
+    black: { label: 'Matte Black', hex: '#232830', web: '#14181E', trim: '#38414E', inside: '#12151A', swatch: '#20252D' },
+    coyote: { label: 'Coyote Tan', hex: '#9A8362', web: '#756248', trim: '#B39C79', inside: '#544532', swatch: '#9A8362' },
+    ranger: { label: 'Ranger Green', hex: '#555E4B', web: '#3F4737', trim: '#6D7860', inside: '#2E3428', swatch: '#555E4B' }
+  };
+
+  const HOLSTER_COLORS = {
+    black: { label: 'Matte Black', hex: '#20242C', inner: '#0F1216', accent: '#404856' },
+    coyote: { label: 'Coyote Tan', hex: '#9E8560', inner: '#4A3C29', accent: '#BAA17B' },
+    ranger: { label: 'Ranger Green', hex: '#58624D', inner: '#282E22', accent: '#738065' },
+    orange: { label: 'Safety Orange', hex: '#D95D24', inner: '#5E2208', accent: '#F07A43' }
+  };
+
+  const BASE_PLATFORMS = {
+    belt: {
+      id: 'belt',
+      name: 'Operator 2-Piece MOLLE Tool Belt',
+      shortName: 'MOLLE Tool Belt',
+      price: 68,
+      cols: 20,
+      zones: [
+        { id: 'right', name: 'Right Hip', startCol: 0, count: 6, thetaStart: 0.48, thetaEnd: 1.96 },
+        { id: 'back', name: 'Back', startCol: 6, count: 8, thetaStart: 2.16, thetaEnd: 4.12 },
+        { id: 'left', name: 'Left Hip', startCol: 14, count: 6, thetaStart: 4.32, thetaEnd: 5.80 }
+      ]
+    },
+    carrier: {
+      id: 'carrier',
+      name: 'Tactical MOLLE Plate Carrier',
+      shortName: 'Plate Carrier',
+      price: 129,
+      cols: 20,
+      zones: [
+        { id: 'front', name: 'Front Chest', startCol: 0, count: 6 },
+        { id: 'right', name: 'Right Side', startCol: 6, count: 4 },
+        { id: 'back', name: 'Back Panel', startCol: 10, count: 6 },
+        { id: 'left', name: 'Left Side', startCol: 16, count: 4 }
+      ]
+    }
+  };
+
+  const CAMERA_PRESETS = {
+    iso: { yaw: 0.56, pitch: 0.30, dist: 6.45 },
+    front: { yaw: 0.0, pitch: 0.18, dist: 6.30 },
+    right: { yaw: Math.PI / 2, pitch: 0.20, dist: 6.05 },
+    back: { yaw: Math.PI, pitch: 0.22, dist: 6.30 },
+    left: { yaw: -Math.PI / 2, pitch: 0.20, dist: 6.05 }
+  };
+
+  const FILTER_CHIPS = [
+    { id: 'all', label: 'All' },
+    { id: 'Pliers', label: 'Pliers' },
+    { id: 'Drivers', label: 'Drivers' },
+    { id: 'Knives', label: 'Knives' },
+    { id: 'Markers', label: 'Markers' },
+    { id: 'Multi-Tool', label: 'Multi-Tool' },
+    { id: 'Tapes', label: 'Tapes' },
+    { id: 'Specialty', label: 'Specialty' }
+  ];
+
+  // --------------------------------------------------------------------------
+  // STATE
+  // --------------------------------------------------------------------------
+  const state = {
+    platform: 'belt',
+    rigColor: 'black',
+    includeBase: false,
+    baseSize: 'Medium (32–36")',
+    paletteFilter: 'all',
+    paletteQuery: '',
+    nextUid: 1,
+    selectedUid: null,
+    mounted: {
+      belt: [],
+      carrier: []
+    },
+    cam: {
+      yaw: CAMERA_PRESETS.iso.yaw,
+      pitch: CAMERA_PRESETS.iso.pitch,
+      dist: CAMERA_PRESETS.iso.dist,
+      targetYaw: CAMERA_PRESETS.iso.yaw,
+      targetPitch: CAMERA_PRESETS.iso.pitch,
+      targetDist: CAMERA_PRESETS.iso.dist
+    },
+    drag: null, // { source:'palette'|'mounted', item, mountedUid, clientX, clientY, snapSlot, valid, reason }
+    orbitDrag: null,
+    hoverSlot: null,
+    activePreset: 'iso',
+    dirty: true
+  };
+
+  let api = {
+    addBatchToCart: () => {},
+    computeCartBogo: () => ({ totalQty: 0, ulawQty: 0, subtotal: 0, discount: 0, total: 0, freeCount: 0, paidCount: 0 }),
+    formatPrice: v => '$' + Number(v || 0).toFixed(0)
+  };
+
+  let PALETTE_ITEMS = [];
+  let canvas = null;
+  let ctx = null;
+  let rafId = null;
+  let resizeObs = null;
+  let initialized = false;
+  let hitPolys = []; // [{ uid, pts: [[x,y],...], z }]
+  let slotScreenPts = []; // [{ col, zoneId, x, y, z, frame }]
+
+  // --------------------------------------------------------------------------
+  // CATALOG / PALETTE BUILDER (ALL HOLSTERS)
+  // --------------------------------------------------------------------------
+  function inferToolShape(text) {
+    const t = String(text || '').toLowerCase();
+    if (/plier|cobra|twingrip|stripper|wrench|linesman|diagonal|cutter|adjustable/.test(t)) return 'pliers';
+    if (/scissor|shear/.test(t)) return 'scissors';
+    if (/fastback|knife|razor|blade|99e/.test(t)) return 'knife';
+    if (/marker|pencil|pica|sharpie/.test(t)) return 'marker';
+    if (/multi-?tool|leatherman|wave|arc|skeletool|victorinox|swisstool/.test(t)) return 'multitool';
+    if (/tape/.test(t)) return 'tape';
+    if (/level|torpedo/.test(t)) return 'level';
+    if (/chisel/.test(t)) return 'chisel';
+    return 'screwdriver';
+  }
+
+  function inferFilterGroup(category, name) {
+    const s = `${category || ''} ${name || ''}`.toLowerCase();
+    if (/plier|wrench|stripper|linesman|diagonal|cobra|twingrip/.test(s)) return 'Pliers';
+    if (/screwdriver|driver|phillips|stubby|precision/.test(s)) return 'Drivers';
+    if (/knife|razor|fastback|99e|blade/.test(s)) return 'Knives';
+    if (/marker|pencil|pica|sharpie/.test(s)) return 'Markers';
+    if (/multi-?tool|leatherman|victorinox/.test(s)) return 'Multi-Tool';
+    if (/tape/.test(s)) return 'Tapes';
+    return 'Specialty';
+  }
+
+  function buildPalette() {
+    const coreFamilies = [
+      { id: 'fam-screwdriver', name: 'ULAW Screwdriver Holster', sub: '30 mm · Standard Driver', filter: 'Drivers', shape: 'screwdriver', widthMm: 30, cols: 1, price: 9, toolColor: '#E1B227', family: true },
+      { id: 'fam-pliers', name: 'ULAW Pliers & Wrench Holster', sub: '60 mm · Cobra / Linesman / Strippers', filter: 'Pliers', shape: 'pliers', widthMm: 60, cols: 2, price: 11, toolColor: '#D6362F', family: true },
+      { id: 'fam-knife', name: 'ULAW Utility Knife Holster', sub: '30 mm · Fastback / Razor Knife', filter: 'Knives', shape: 'knife', widthMm: 30, cols: 1, price: 9, toolColor: '#C9302C', family: true },
+      { id: 'fam-marker', name: 'ULAW Marker & Pencil Holster', sub: '30 mm · Pica-Dry / Sharpie PRO', filter: 'Markers', shape: 'marker', widthMm: 30, cols: 1, price: 9, toolColor: '#259656', family: true },
+      { id: 'fam-multitool', name: 'ULAW Multi-Tool Holster', sub: '45 mm · Wave+ / ARC / Spirit X', filter: 'Multi-Tool', shape: 'multitool', widthMm: 45, cols: 2, price: 10, toolColor: '#9AA3AE', family: true },
+      { id: 'fam-tape', name: 'ULAW Tape Measure Holster', sub: '60 mm · 16 ft & 25 ft Tapes', filter: 'Tapes', shape: 'tape', widthMm: 60, cols: 2, price: 15, toolColor: '#EAB308', family: true },
+      { id: 'fam-scissors', name: 'ULAW Utility Scissors Holster', sub: '30 mm · Shop Shears / Snips', filter: 'Specialty', shape: 'scissors', widthMm: 30, cols: 1, price: 9, toolColor: '#DC4A30', family: true },
+      { id: 'fam-level', name: 'ULAW Torpedo Level Holster', sub: '60 mm · Magnetic Billet Levels', filter: 'Specialty', shape: 'level', widthMm: 60, cols: 2, price: 11, toolColor: '#84CC16', family: true },
+      { id: 'fam-chisel', name: 'ULAW Wood Chisel Holster', sub: '30 mm · Bevel-Edge Chisels', filter: 'Specialty', shape: 'chisel', widthMm: 30, cols: 1, price: 9, toolColor: '#B57B43', family: true },
+      { id: 'fam-precision', name: 'ULAW Precision Driver Holster', sub: '30 mm · Fine Electronics Drivers', filter: 'Drivers', shape: 'screwdriver', widthMm: 30, cols: 1, price: 9, toolColor: '#2E7D32', family: true }
+    ];
+
+    const cat = window.ULAW_CATALOG;
+    const toolItems = [];
+    if (cat && Array.isArray(cat.TOOLS)) {
+      cat.TOOLS.forEach(tool => {
+        const w = tool.defaultChannelWidth || 30;
+        const h = tool.defaultChannelHeight || 125;
+        const isWide = w >= 45;
+        const price = isWide ? (h >= 125 ? 11 : 10) : (h >= 125 ? 9 : 8);
+        const shape = inferToolShape(`${tool.category} ${tool.model} ${tool.presetName || ''}`);
+        const colorMap = {
+          'Milwaukee': '#D1302A',
+          'Knipex': '#CC2929',
+          'Klein Tools': '#2B6CB0',
+          'Wera': '#2F9E44',
+          'Wera / Wiha': '#D97706',
+          'Pica': '#259656',
+          'Sharpie': '#1E293B',
+          'Stanley': '#EAB308',
+          'Leatherman': '#94A3B8',
+          'Victorinox': '#A3ACB8'
+        };
+        const shortModel = tool.model.length > 34 ? tool.model.slice(0, 32) + '…' : tool.model;
+        toolItems.push({
+          id: `tool-${tool.id}`,
+          toolId: tool.id,
+          name: `${tool.brand} ${shortModel}`,
+          fullTitle: `${tool.brand} ${tool.model}`,
+          sub: `${w} mm${tool.mpn ? ' · ' + tool.mpn : ''}`,
+          filter: inferFilterGroup(tool.category, tool.model),
+          shape,
+          widthMm: w,
+          cols: w >= 45 ? 2 : 1,
+          price: shape === 'tape' ? 15 : price,
+          toolColor: colorMap[tool.brand] || '#D97706',
+          family: false,
+          brand: tool.brand,
+          mpn: tool.mpn || ''
+        });
+      });
+    }
+
+    PALETTE_ITEMS = [...coreFamilies, ...toolItems];
+  }
+
+  // --------------------------------------------------------------------------
+  // 3D VECTOR & SHADING HELPERS
+  // --------------------------------------------------------------------------
+  function v3(x, y, z) { return [x, y, z]; }
+  function add(a, b) { return [a[0] + b[0], a[1] + b[1], a[2] + b[2]]; }
+  function sub(a, b) { return [a[0] - b[0], a[1] - b[1], a[2] - b[2]]; }
+  function mul(a, s) { return [a[0] * s, a[1] * s, a[2] * s]; }
+  function dot(a, b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
+  function cross(a, b) {
+    return [
+      a[1] * b[2] - a[2] * b[1],
+      a[2] * b[0] - a[0] * b[2],
+      a[0] * b[1] - a[1] * b[0]
+    ];
+  }
+  function norm(a) {
+    const l = Math.hypot(a[0], a[1], a[2]) || 1;
+    return [a[0] / l, a[1] / l, a[2] / l];
+  }
+
+  const LIGHT_KEY = norm([0.46, 0.72, 0.56]);
+  const LIGHT_FILL = norm([-0.68, 0.28, 0.34]);
+  const LIGHT_RIM = norm([0.05, 0.38, -0.92]);
+
+  function hexToRgb(hex) {
+    const clean = String(hex || '#22262E').replace('#', '');
+    const n = parseInt(clean.length === 3 ? clean.replace(/(.)/g, '$1$1') : clean, 16);
+    return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  }
+
+  function shadeColor(hex, n, camPos, center, opts) {
+    const [r, g, b] = hexToRgb(hex);
+    let nn = n;
+    const view = norm(sub(camPos, center));
+    if (dot(nn, view) < 0) nn = mul(nn, -1);
+
+    const diffKey = Math.max(0, dot(nn, LIGHT_KEY));
+    const diffFill = Math.max(0, dot(nn, LIGHT_FILL));
+    const diffRim = Math.max(0, dot(nn, LIGHT_RIM));
+
+    const ambient = opts && opts.ambient != null ? opts.ambient : 0.38;
+    const intensity = ambient + diffKey * 0.62 + diffFill * 0.24 + diffRim * 0.22;
+
+    const halfVec = norm(add(LIGHT_KEY, view));
+    const specPow = (opts && opts.metal) ? 28 : 16;
+    const specStr = (opts && opts.metal) ? 0.55 : (opts && opts.gloss ? 0.24 : 0.08);
+    const spec = Math.pow(Math.max(0, dot(nn, halfVec)), specPow) * specStr;
+
+    const cr = Math.min(255, Math.max(0, Math.round(r * intensity + spec * 255)));
+    const cg = Math.min(255, Math.max(0, Math.round(g * intensity + spec * 255)));
+    const cb = Math.min(255, Math.max(0, Math.round(b * intensity + spec * 255)));
+    return `rgb(${cr},${cg},${cb})`;
+  }
+
+  function localToWorld(frame, lx, ly, lz) {
+    // lx = along tangent (right), ly = along up (+Y), lz = along outward normal
+    return [
+      frame.o[0] + frame.t[0] * lx + frame.u[0] * ly + frame.n[0] * lz,
+      frame.o[1] + frame.t[1] * lx + frame.u[1] * ly + frame.n[1] * lz,
+      frame.o[2] + frame.t[2] * lx + frame.u[2] * ly + frame.n[2] * lz
+    ];
+  }
+
+  function pushBox(faces, frame, cx, cy, cz, w, h, d, color, meta) {
+    const hw = w * 0.5;
+    const hh = h * 0.5;
+    const hd = d * 0.5;
+    const p = [
+      localToWorld(frame, cx - hw, cy - hh, cz + hd), // 0 flb
+      localToWorld(frame, cx + hw, cy - hh, cz + hd), // 1 frb
+      localToWorld(frame, cx + hw, cy + hh, cz + hd), // 2 frt
+      localToWorld(frame, cx - hw, cy + hh, cz + hd), // 3 flt
+      localToWorld(frame, cx - hw, cy - hh, cz - hd), // 4 blb
+      localToWorld(frame, cx + hw, cy - hh, cz - hd), // 5 brb
+      localToWorld(frame, cx + hw, cy + hh, cz - hd), // 6 brt
+      localToWorld(frame, cx - hw, cy + hh, cz - hd)  // 7 blt
+    ];
+    const quads = [
+      [0, 1, 2, 3], // front (+lz)
+      [5, 4, 7, 6], // back (-lz)
+      [1, 5, 6, 2], // right (+lx)
+      [4, 0, 3, 7], // left (-lx)
+      [3, 2, 6, 7], // top (+ly)
+      [4, 5, 1, 0]  // bottom (-ly)
+    ];
+    for (let i = 0; i < quads.length; i++) {
+      const q = quads[i];
+      const verts = [p[q[0]], p[q[1]], p[q[2]], p[q[3]]];
+      const col = (i === 4 && meta && meta.topColor) ? meta.topColor : color;
+      faces.push({
+        verts,
+        color: col,
+        alpha: meta && meta.alpha != null ? meta.alpha : 1,
+        stroke: meta && meta.stroke ? meta.stroke : null,
+        strokeWidth: meta && meta.strokeWidth ? meta.strokeWidth : 0.7,
+        metal: !!(meta && meta.metal),
+        gloss: !!(meta && meta.gloss),
+        ambient: meta && meta.ambient,
+        doubleSided: !!(meta && meta.doubleSided),
+        mountedUid: meta && meta.mountedUid != null ? meta.mountedUid : null
+      });
+    }
+  }
+
+  // --------------------------------------------------------------------------
+  // PLATFORM SLOT FRAMES & COLLISION MATH
+  // --------------------------------------------------------------------------
+  function getZoneForCol(platformId, col) {
+    const plat = BASE_PLATFORMS[platformId];
+    for (let i = 0; i < plat.zones.length; i++) {
+      const z = plat.zones[i];
+      if (col >= z.startCol && col < z.startCol + z.count) return z;
+    }
+    return null;
+  }
+
+  function getBeltPointAndFrame(theta) {
+    const rx = 1.56;
+    const rz = 1.14;
+    const x = rx * Math.sin(theta);
+    const z = rz * Math.cos(theta);
+    const t = norm([rx * Math.cos(theta), 0, -rz * Math.sin(theta)]);
+    const u = [0, 1, 0];
+    const n = norm([Math.sin(theta) / rx, 0, Math.cos(theta) / rz]);
+    return { o: [x, 0, z], t, u, n };
+  }
+
+  function getSlotFrame(platformId, startCol, spanCols) {
+    const midCol = startCol + (spanCols - 1) * 0.5;
+    const zone = getZoneForCol(platformId, startCol);
+    if (!zone) return null;
+    const localIdx = midCol - zone.startCol;
+    const frac = zone.count > 1 ? (localIdx / (zone.count - 1)) : 0.5;
+
+    if (platformId === 'belt') {
+      const pad = 0.08;
+      const tVal = pad + frac * (1 - pad * 2);
+      const theta = zone.thetaStart + tVal * (zone.thetaEnd - zone.thetaStart);
+      const f = getBeltPointAndFrame(theta);
+      return {
+        o: add(f.o, mul(f.n, 0.055)),
+        t: f.t,
+        u: f.u,
+        n: f.n,
+        zone,
+        theta
+      };
+    }
+
+    // Plate carrier
+    const ySlot = -0.24;
+    if (zone.id === 'front') {
+      const x = -0.64 + frac * 1.28;
+      const bow = 0.05 * (1 - Math.pow(x / 0.85, 2));
+      return { o: [x, ySlot, 0.90 + bow], t: [1, 0, 0], u: [0, 1, 0], n: [0, 0, 1], zone };
+    }
+    if (zone.id === 'back') {
+      const x = 0.64 - frac * 1.28;
+      const bow = 0.05 * (1 - Math.pow(x / 0.85, 2));
+      return { o: [x, ySlot, -0.90 - bow], t: [-1, 0, 0], u: [0, 1, 0], n: [0, 0, -1], zone };
+    }
+    if (zone.id === 'right') {
+      const z = 0.44 - frac * 0.88;
+      const bow = 0.05 * (1 - Math.pow(z / 0.68, 2));
+      return { o: [0.89 + bow, ySlot, z], t: [0, 0, -1], u: [0, 1, 0], n: [1, 0, 0], zone };
+    }
+    // left
+    const z = -0.44 + frac * 0.88;
+    const bow = 0.05 * (1 - Math.pow(z / 0.68, 2));
+    return { o: [-0.89 - bow, ySlot, z], t: [0, 0, 1], u: [0, 1, 0], n: [-1, 0, 0], zone };
+  }
+
+  function validatePlacement(platformId, startCol, cols, ignoreUid) {
+    const startZone = getZoneForCol(platformId, startCol);
+    if (!startZone) return { valid: false, reason: 'Outside MOLLE slot range' };
+    if (startCol + cols > startZone.startCol + startZone.count) {
+      return { valid: false, reason: `Needs ${cols} cols inside ${startZone.name}` };
+    }
+    const list = state.mounted[platformId];
+    for (let i = 0; i < list.length; i++) {
+      const m = list[i];
+      if (ignoreUid != null && m.uid === ignoreUid) continue;
+      const overlaps = startCol < m.startCol + m.cols && startCol + cols > m.startCol;
+      if (overlaps) {
+        return { valid: false, reason: `Slot overlaps ${m.name}` };
+      }
+    }
+    return { valid: true, reason: `${startZone.name} · Slot ${startCol + 1}${cols > 1 ? '–' + (startCol + cols) : ''}` };
+  }
+
+  function findFirstOpenSlot(platformId, cols) {
+    const plat = BASE_PLATFORMS[platformId];
+    for (let z = 0; z < plat.zones.length; z++) {
+      const zone = plat.zones[z];
+      for (let c = zone.startCol; c <= zone.startCol + zone.count - cols; c++) {
+        if (validatePlacement(platformId, c, cols, null).valid) {
+          return { startCol: c, zone };
+        }
+      }
+    }
+    return null;
+  }
+
+  function aimCameraAtZone(platformId, zoneId) {
+    if (platformId === 'belt') {
+      if (zoneId === 'right') { state.cam.targetYaw = 1.15; state.activePreset = 'right'; }
+      else if (zoneId === 'back') { state.cam.targetYaw = Math.PI; state.activePreset = 'back'; }
+      else if (zoneId === 'left') { state.cam.targetYaw = -1.15; state.activePreset = 'left'; }
+      else { state.cam.targetYaw = 0.56; state.activePreset = 'iso'; }
+    } else {
+      if (zoneId === 'front') { state.cam.targetYaw = 0.25; state.activePreset = 'front'; }
+      else if (zoneId === 'right') { state.cam.targetYaw = Math.PI / 2; state.activePreset = 'right'; }
+      else if (zoneId === 'back') { state.cam.targetYaw = Math.PI; state.activePreset = 'back'; }
+      else if (zoneId === 'left') { state.cam.targetYaw = -Math.PI / 2; state.activePreset = 'left'; }
+    }
+    syncCameraPresetButtons();
+    state.dirty = true;
+  }
+
+  // --------------------------------------------------------------------------
+  // 3D GEOMETRY: BELT, PLATE CARRIER, HOLSTERS & TOOLS
+  // --------------------------------------------------------------------------
+  function buildBeltGeometry(faces, rigColorObj) {
+    const segs = 44;
+    const outerH = 0.50;
+    const innerH = 0.36;
+    const thick = 0.095;
+    const yOut = outerH * 0.5;
+    const yIn = innerH * 0.5;
+
+    for (let i = 0; i < segs; i++) {
+      const a0 = (i / segs) * Math.PI * 2;
+      const a1 = ((i + 1) / segs) * Math.PI * 2;
+      const f0 = getBeltPointAndFrame(a0);
+      const f1 = getBeltPointAndFrame(a1);
+
+      const o0 = add(f0.o, mul(f0.n, thick * 0.5));
+      const o1 = add(f1.o, mul(f1.n, thick * 0.5));
+      const b0 = add(f0.o, mul(f0.n, -thick * 0.5));
+      const b1 = add(f1.o, mul(f1.n, -thick * 0.5));
+
+      // Outer strap face
+      faces.push({
+        verts: [[o0[0], -yOut, o0[2]], [o1[0], -yOut, o1[2]], [o1[0], yOut, o1[2]], [o0[0], yOut, o0[2]]],
+        color: rigColorObj.hex,
+        stroke: 'rgba(0,0,0,0.12)',
+        strokeWidth: 0.4,
+        alpha: 1
+      });
+      // Inner loop belt face
+      faces.push({
+        verts: [[b1[0], -yIn, b1[2]], [b0[0], -yIn, b0[2]], [b0[0], yIn, b0[2]], [b1[0], yIn, b1[2]]],
+        color: rigColorObj.inside,
+        alpha: 1
+      });
+      // Top edge
+      faces.push({
+        verts: [[o0[0], yOut, o0[2]], [o1[0], yOut, o1[2]], [b1[0], yOut, b1[2]], [b0[0], yOut, b0[2]]],
+        color: rigColorObj.trim,
+        alpha: 1
+      });
+      // Bottom edge
+      faces.push({
+        verts: [[b0[0], -yOut, b0[2]], [b1[0], -yOut, b1[2]], [o1[0], -yOut, o1[2]], [o0[0], -yOut, o0[2]]],
+        color: rigColorObj.inside,
+        alpha: 1
+      });
+
+      // 2 Horizontal PALS/MOLLE webbing rows outside the buckle zone
+      const midA = (a0 + a1) * 0.5;
+      if (midA > 0.40 && midA < Math.PI * 2 - 0.40) {
+        const w0 = add(f0.o, mul(f0.n, thick * 0.5 + 0.015));
+        const w1 = add(f1.o, mul(f1.n, thick * 0.5 + 0.015));
+        const rows = [[0.03, 0.17], [-0.17, -0.03]];
+        for (let r = 0; r < rows.length; r++) {
+          faces.push({
+            verts: [
+              [w0[0], rows[r][0], w0[2]],
+              [w1[0], rows[r][0], w1[2]],
+              [w1[0], rows[r][1], w1[2]],
+              [w0[0], rows[r][1], w0[2]]
+            ],
+            color: rigColorObj.web,
+            stroke: 'rgba(255,255,255,0.06)',
+            strokeWidth: 0.4,
+            alpha: 1
+          });
+        }
+      }
+    }
+
+    // Front quick-release Cobra buckle
+    const bf = getBeltPointAndFrame(0);
+    const buckleFrame = { o: add(bf.o, mul(bf.n, 0.075)), t: bf.t, u: bf.u, n: bf.n };
+    pushBox(faces, buckleFrame, 0, 0, 0.02, 0.68, 0.56, 0.11, '#1C2026', { metal: true, stroke: 'rgba(255,255,255,0.16)' });
+    pushBox(faces, buckleFrame, 0, 0, 0.07, 0.34, 0.40, 0.05, '#2E343D', { metal: true });
+    // Brass release ears
+    pushBox(faces, buckleFrame, -0.27, 0.28, 0.04, 0.16, 0.09, 0.07, '#C49A45', { metal: true });
+    pushBox(faces, buckleFrame, -0.27, -0.28, 0.04, 0.16, 0.09, 0.07, '#C49A45', { metal: true });
+    pushBox(faces, buckleFrame, 0.27, 0.28, 0.04, 0.16, 0.09, 0.07, '#C49A45', { metal: true });
+    pushBox(faces, buckleFrame, 0.27, -0.28, 0.04, 0.16, 0.09, 0.07, '#C49A45', { metal: true });
+    // Center tactical buckle bar
+    pushBox(faces, buckleFrame, 0, 0, 0.095, 0.08, 0.48, 0.03, '#4B5563', { metal: true });
+  }
+
+  function buildSapiBag(faces, zDir, rigColorObj) {
+    const rows = [
+      { y: -0.82, hw: 0.80, bow: 0.02 },
+      { y: -0.24, hw: 0.82, bow: 0.055 },
+      { y: 0.34, hw: 0.80, bow: 0.05 },
+      { y: 0.82, hw: 0.72, bow: 0.035 },
+      { y: 1.24, hw: 0.46, bow: 0.015 }
+    ];
+    const zOuterBase = 0.89 * zDir;
+    const zInnerBase = 0.65 * zDir;
+    const cols = 4;
+
+    for (let r = 0; r < rows.length - 1; r++) {
+      const r0 = rows[r];
+      const r1 = rows[r + 1];
+      for (let c = 0; c < cols; c++) {
+        const u0 = -1 + (c / cols) * 2;
+        const u1 = -1 + ((c + 1) / cols) * 2;
+        const b00 = r0.bow * (1 - u0 * u0);
+        const b01 = r0.bow * (1 - u1 * u1);
+        const b10 = r1.bow * (1 - u0 * u0);
+        const b11 = r1.bow * (1 - u1 * u1);
+
+        const p00 = [u0 * r0.hw, r0.y, zOuterBase + b00 * zDir];
+        const p01 = [u1 * r0.hw, r0.y, zOuterBase + b01 * zDir];
+        const p11 = [u1 * r1.hw, r1.y, zOuterBase + b11 * zDir];
+        const p10 = [u0 * r1.hw, r1.y, zOuterBase + b10 * zDir];
+
+        faces.push({
+          verts: zDir > 0 ? [p00, p01, p11, p10] : [p01, p00, p10, p11],
+          color: rigColorObj.hex,
+          stroke: 'rgba(0,0,0,0.08)',
+          strokeWidth: 0.35,
+          alpha: 1
+        });
+
+        // Inner plate bag face
+        const i00 = [u0 * r0.hw, r0.y, zInnerBase];
+        const i01 = [u1 * r0.hw, r0.y, zInnerBase];
+        const i11 = [u1 * r1.hw, r1.y, zInnerBase];
+        const i10 = [u0 * r1.hw, r1.y, zInnerBase];
+        faces.push({
+          verts: zDir > 0 ? [i01, i00, i10, i11] : [i00, i01, i11, i10],
+          color: rigColorObj.inside,
+          alpha: 1
+        });
+      }
+
+      // Left and right side walls
+      const ol0 = [-r0.hw, r0.y, zOuterBase];
+      const ol1 = [-r1.hw, r1.y, zOuterBase];
+      const il0 = [-r0.hw, r0.y, zInnerBase];
+      const il1 = [-r1.hw, r1.y, zInnerBase];
+      faces.push({
+        verts: zDir > 0 ? [il0, ol0, ol1, il1] : [ol0, il0, il1, ol1],
+        color: rigColorObj.trim,
+        alpha: 1
+      });
+      const or0 = [r0.hw, r0.y, zOuterBase];
+      const or1 = [r1.hw, r1.y, zOuterBase];
+      const ir0 = [r0.hw, r0.y, zInnerBase];
+      const ir1 = [r1.hw, r1.y, zInnerBase];
+      faces.push({
+        verts: zDir > 0 ? [or0, ir0, ir1, or1] : [ir0, or0, or1, ir1],
+        color: rigColorObj.trim,
+        alpha: 1
+      });
+    }
+
+    // Top & bottom caps
+    const top = rows[rows.length - 1];
+    faces.push({
+      verts: [[-top.hw, top.y, zOuterBase], [top.hw, top.y, zOuterBase], [top.hw, top.y, zInnerBase], [-top.hw, top.y, zInnerBase]],
+      color: rigColorObj.trim,
+      alpha: 1
+    });
+    const bot = rows[0];
+    faces.push({
+      verts: [[-bot.hw, bot.y, zInnerBase], [bot.hw, bot.y, zInnerBase], [bot.hw, bot.y, zOuterBase], [-bot.hw, bot.y, zOuterBase]],
+      color: rigColorObj.inside,
+      alpha: 1
+    });
+
+    // Horizontal PALS webbing strips on lower bag
+    const panelFrame = {
+      o: [0, 0, (0.915) * zDir],
+      t: [zDir, 0, 0],
+      u: [0, 1, 0],
+      n: [0, 0, zDir]
+    };
+    const webYs = [-0.60, -0.36, -0.12, 0.12];
+    webYs.forEach(wy => {
+      pushBox(faces, panelFrame, 0, wy, 0.03, 1.50, 0.12, 0.03, rigColorObj.web, { stroke: 'rgba(255,255,255,0.06)' });
+    });
+
+    // Upper Velcro loop admin panel
+    pushBox(faces, panelFrame, 0, 0.58, 0.025, 1.12, 0.44, 0.025, rigColorObj.inside, { stroke: 'rgba(255,255,255,0.08)' });
+
+    if (zDir > 0) {
+      // Subtle brand morale patch on front chest
+      pushBox(faces, panelFrame, 0, 0.58, 0.046, 0.44, 0.22, 0.018, '#171C24', { stroke: '#C8A96E', strokeWidth: 1.0 });
+    } else {
+      // Rear drag handle strap
+      pushBox(faces, panelFrame, 0, 1.04, 0.04, 0.56, 0.11, 0.05, rigColorObj.web, { stroke: 'rgba(0,0,0,0.22)' });
+    }
+  }
+
+  function buildPlateCarrierGeometry(faces, rigColorObj) {
+    buildSapiBag(faces, 1, rigColorObj);
+    buildSapiBag(faces, -1, rigColorObj);
+
+    // Shoulder straps & comfort pads
+    [-0.50, 0.50].forEach(sx => {
+      const f = { o: [sx, 1.32, 0], t: [1, 0, 0], u: [0, 1, 0], n: [0, 0, 1] };
+      pushBox(faces, f, 0, -0.02, 0, 0.28, 0.12, 1.48, rigColorObj.hex, { stroke: 'rgba(0,0,0,0.12)' });
+      pushBox(faces, f, 0, 0.055, 0.10, 0.32, 0.06, 0.72, rigColorObj.web);
+      // Shoulder strap quick buckle on front side
+      pushBox(faces, f, 0, -0.08, 0.72, 0.30, 0.18, 0.09, '#1A1F26', { metal: true });
+      // Vertical connecting tabs down to top corners
+      pushBox(faces, f, 0, -0.18, 0.74, 0.26, 0.24, 0.08, rigColorObj.web);
+      pushBox(faces, f, 0, -0.18, -0.74, 0.26, 0.24, 0.08, rigColorObj.web);
+    });
+
+    // Left & right 3-row MOLLE cummerbunds
+    [-1, 1].forEach(xDir => {
+      const cFrame = { o: [xDir * 0.87, -0.24, 0], t: [0, 0, -xDir], u: [0, 1, 0], n: [xDir, 0, 0] };
+      pushBox(faces, cFrame, 0, 0, 0, 1.38, 0.80, 0.09, rigColorObj.hex, { stroke: 'rgba(0,0,0,0.10)' });
+      [-0.26, 0, 0.26].forEach(wy => {
+        pushBox(faces, cFrame, 0, wy, 0.055, 1.32, 0.13, 0.025, rigColorObj.web);
+      });
+    });
+  }
+
+  function buildToolMesh(faces, frame, shape, toolColor, baseY, meta) {
+    const m = { ...meta };
+    if (shape === 'screwdriver') {
+      pushBox(faces, frame, 0, baseY + 0.12, 0.01, 0.045, 0.28, 0.045, '#AEB6C2', { ...m, metal: true });
+      pushBox(faces, frame, 0, baseY + 0.34, 0.01, 0.125, 0.26, 0.125, toolColor, { ...m, gloss: true });
+      pushBox(faces, frame, 0, baseY + 0.48, 0.01, 0.11, 0.04, 0.11, '#1A1E24', m);
+      return;
+    }
+    if (shape === 'pliers') {
+      pushBox(faces, frame, -0.10, baseY + 0.20, 0.01, 0.09, 0.36, 0.08, toolColor, { ...m, gloss: true });
+      pushBox(faces, frame, 0.10, baseY + 0.20, 0.01, 0.09, 0.36, 0.08, toolColor, { ...m, gloss: true });
+      pushBox(faces, frame, -0.045, baseY + 0.06, 0.01, 0.10, 0.16, 0.065, '#8B95A3', { ...m, metal: true });
+      pushBox(faces, frame, 0.045, baseY + 0.06, 0.01, 0.10, 0.16, 0.065, '#8B95A3', { ...m, metal: true });
+      pushBox(faces, frame, 0, baseY + 0.04, 0.01, 0.16, 0.07, 0.08, '#4F5966', { ...m, metal: true });
+      return;
+    }
+    if (shape === 'knife') {
+      pushBox(faces, frame, 0, baseY + 0.18, 0.01, 0.13, 0.32, 0.09, toolColor, { ...m, gloss: true });
+      pushBox(faces, frame, 0.01, baseY + 0.19, 0.06, 0.05, 0.22, 0.025, '#BCC4CF', { ...m, metal: true });
+      pushBox(faces, frame, 0, baseY + 0.35, 0.01, 0.11, 0.05, 0.07, '#22272F', m);
+      return;
+    }
+    if (shape === 'marker') {
+      pushBox(faces, frame, 0, baseY + 0.14, 0.01, 0.09, 0.24, 0.09, '#E2E6EC', { ...m, gloss: true });
+      pushBox(faces, frame, 0, baseY + 0.32, 0.01, 0.098, 0.14, 0.098, toolColor, { ...m, gloss: true });
+      pushBox(faces, frame, 0.055, baseY + 0.27, 0.01, 0.025, 0.18, 0.03, toolColor, m);
+      return;
+    }
+    if (shape === 'multitool') {
+      pushBox(faces, frame, -0.075, baseY + 0.16, 0.01, 0.12, 0.28, 0.10, '#B0B8C4', { ...m, metal: true });
+      pushBox(faces, frame, 0.075, baseY + 0.16, 0.01, 0.12, 0.28, 0.10, '#96A0AE', { ...m, metal: true });
+      pushBox(faces, frame, 0, baseY + 0.07, 0.01, 0.26, 0.06, 0.11, '#4C5663', { ...m, metal: true });
+      return;
+    }
+    if (shape === 'tape') {
+      pushBox(faces, frame, 0, baseY + 0.18, 0.02, 0.42, 0.36, 0.22, toolColor, { ...m, gloss: true });
+      pushBox(faces, frame, 0, baseY + 0.18, 0.14, 0.24, 0.22, 0.04, '#1F242C', m);
+      pushBox(faces, frame, 0, baseY + 0.05, 0.15, 0.12, 0.06, 0.06, '#CFD6DF', { ...m, metal: true });
+      return;
+    }
+    if (shape === 'scissors') {
+      pushBox(faces, frame, -0.06, baseY + 0.20, 0.01, 0.08, 0.30, 0.05, toolColor, { ...m, gloss: true });
+      pushBox(faces, frame, 0.07, baseY + 0.24, 0.01, 0.09, 0.34, 0.05, '#262B33', m);
+      return;
+    }
+    if (shape === 'level') {
+      pushBox(faces, frame, 0, baseY + 0.22, 0.01, 0.24, 0.44, 0.11, '#333C47', { ...m, metal: true });
+      pushBox(faces, frame, 0, baseY + 0.26, 0.07, 0.10, 0.14, 0.03, '#A3E635', { ...m, gloss: true });
+      return;
+    }
+    // chisel
+    pushBox(faces, frame, 0, baseY + 0.09, 0.01, 0.09, 0.18, 0.03, '#BCC4CF', { ...m, metal: true });
+    pushBox(faces, frame, 0, baseY + 0.30, 0.01, 0.11, 0.28, 0.10, toolColor, { ...m, gloss: true });
+  }
+
+  function buildHolsterMesh(faces, mounted, frame, opts) {
+    const colorObj = HOLSTER_COLORS[mounted.color] || HOLSTER_COLORS.black;
+    const isGhost = !!(opts && opts.ghost);
+    const isSelected = !!(opts && opts.selected);
+    const ghostValid = opts && opts.valid;
+    const bodyCol = isGhost ? (ghostValid ? '#16A34A' : '#DC2626') : colorObj.hex;
+    const innerCol = isGhost ? (ghostValid ? '#15803D' : '#991B1B') : colorObj.inner;
+    const strokeCol = isSelected ? '#F59E0B' : (isGhost ? (ghostValid ? '#4ADE80' : '#FCA5A5') : 'rgba(255,255,255,0.12)');
+    const strokeW = isSelected ? 1.8 : 0.7;
+    const alpha = isGhost ? 0.56 : 1;
+
+    const w = mounted.cols >= 2 ? 0.52 : 0.27;
+    const h = mounted.clampOnly ? 0.44 : (mounted.shape === 'tape' ? 0.52 : 0.62);
+    const d = mounted.clampOnly ? 0.14 : (mounted.shape === 'tape' ? 0.28 : 0.22);
+    const yOff = mounted.clampOnly ? -0.02 : -0.06;
+
+    const meta = {
+      alpha,
+      stroke: strokeCol,
+      strokeWidth: strokeW,
+      mountedUid: isGhost ? null : mounted.uid
+    };
+
+    // Outer channel or wave-spring clamp body
+    pushBox(faces, frame, 0, yOff, d * 0.5 + 0.01, w, h, d, bodyCol, {
+      ...meta,
+      topColor: isGhost ? bodyCol : innerCol
+    });
+
+    if (mounted.clampOnly) {
+      // Distinctive side wave-spring ribs
+      [-0.12, 0, 0.12].forEach(ry => {
+        pushBox(faces, frame, 0, yOff + ry, d + 0.022, w * 0.92, 0.045, 0.032, isGhost ? bodyCol : colorObj.accent, meta);
+      });
+    } else {
+      // Top flared rim collar
+      pushBox(faces, frame, 0, yOff + h * 0.5 - 0.02, d * 0.5 + 0.015, w + 0.045, 0.055, d + 0.03, isGhost ? bodyCol : colorObj.accent, {
+        ...meta,
+        topColor: innerCol
+      });
+      // Lower embossed front accent bar
+      pushBox(faces, frame, 0, yOff - h * 0.26, d + 0.018, w * 0.78, 0.055, 0.022, isGhost ? bodyCol : colorObj.accent, meta);
+    }
+
+    // Back MOLLE snap clip plate
+    pushBox(faces, frame, 0, yOff + 0.02, 0.015, w * 0.68, h * 0.85, 0.03, isGhost ? bodyCol : '#14171D', meta);
+
+    // Tool silhouette protruding out the top
+    buildToolMesh(faces, frame, mounted.shape, isGhost ? bodyCol : (mounted.toolColor || '#D97706'), yOff + h * 0.5 - 0.03, meta);
+  }
+
+  // --------------------------------------------------------------------------
+  // RENDER LOOP
+  // --------------------------------------------------------------------------
+  function renderFrame() {
+    if (!canvas || !ctx) return;
+    const rect = canvas.getBoundingClientRect();
+    const cw = Math.max(100, Math.round(rect.width));
+    const ch = Math.max(100, Math.round(rect.height));
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+    if (canvas.width !== Math.round(cw * dpr) || canvas.height !== Math.round(ch * dpr)) {
+      canvas.width = Math.round(cw * dpr);
+      canvas.height = Math.round(ch * dpr);
+    }
+
+    // Smooth camera damping
+    const dyaw = state.cam.targetYaw - state.cam.yaw;
+    const dpitch = state.cam.targetPitch - state.cam.pitch;
+    const ddist = state.cam.targetDist - state.cam.dist;
+    const moving = Math.abs(dyaw) > 0.001 || Math.abs(dpitch) > 0.001 || Math.abs(ddist) > 0.001;
+    state.cam.yaw += dyaw * 0.16;
+    state.cam.pitch += dpitch * 0.16;
+    state.cam.dist += ddist * 0.16;
+
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    // Studio background gradient
+    const bg = ctx.createRadialGradient(cw * 0.5, ch * 0.44, 24, cw * 0.5, ch * 0.5, Math.max(cw, ch) * 0.72);
+    bg.addColorStop(0, '#FFFFFF');
+    bg.addColorStop(0.55, '#F2F0EC');
+    bg.addColorStop(1, '#E3E0DA');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, cw, ch);
+
+    const cx = cw * 0.5;
+    const cy = ch * (state.platform === 'carrier' ? 0.54 : 0.55);
+    const focal = Math.min(cw, ch) * (state.platform === 'carrier' ? 1.04 : 1.24);
+    const targetY = state.platform === 'carrier' ? 0.14 : 0.08;
+
+    const camPos = [
+      state.cam.dist * Math.cos(state.cam.pitch) * Math.sin(state.cam.yaw),
+      targetY + state.cam.dist * Math.sin(state.cam.pitch),
+      state.cam.dist * Math.cos(state.cam.pitch) * Math.cos(state.cam.yaw)
+    ];
+    const fwd = norm(sub([0, targetY, 0], camPos));
+    const right = norm(cross(fwd, [0, 1, 0]));
+    const up = cross(right, fwd);
+
+    function project(p) {
+      const d = sub(p, camPos);
+      const vx = dot(d, right);
+      const vy = dot(d, up);
+      const vz = dot(d, fwd);
+      if (vz <= 0.15) return null;
+      const s = focal / vz;
+      return [cx + vx * s, cy - vy * s, vz];
+    }
+
+    // Soft studio floor ring & elliptical contact shadow
+    const shadowY = state.platform === 'carrier' ? -1.04 : -0.64;
+    const shadowCenter = project([0, shadowY, 0]);
+    if (shadowCenter) {
+      const sScale = focal / shadowCenter[2];
+      ctx.save();
+      const sRadX = (state.platform === 'carrier' ? 1.3 : 1.85) * sScale;
+      const sRadY = sRadX * Math.max(0.18, Math.abs(Math.sin(state.cam.pitch)) * 0.92 + 0.14);
+      const sg = ctx.createRadialGradient(shadowCenter[0], shadowCenter[1], sRadX * 0.12, shadowCenter[0], shadowCenter[1], sRadX);
+      sg.addColorStop(0, 'rgba(20, 24, 30, 0.22)');
+      sg.addColorStop(0.65, 'rgba(20, 24, 30, 0.07)');
+      sg.addColorStop(1, 'rgba(20, 24, 30, 0)');
+      ctx.fillStyle = sg;
+      ctx.beginPath();
+      ctx.ellipse(shadowCenter[0], shadowCenter[1], sRadX, sRadY, 0, 0, Math.PI * 2);
+      ctx.fill();
+      // Subtle CAD ring
+      ctx.strokeStyle = 'rgba(30, 43, 64, 0.11)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.ellipse(shadowCenter[0], shadowCenter[1], sRadX * 1.12, sRadY * 1.12, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    const faces = [];
+    const rigColorObj = RIG_COLORS[state.rigColor] || RIG_COLORS.black;
+
+    if (state.platform === 'belt') {
+      buildBeltGeometry(faces, rigColorObj);
+    } else {
+      buildPlateCarrierGeometry(faces, rigColorObj);
+    }
+
+    // Collect projected MOLLE slot anchors (used for snapping + slot indicator dots)
+    const plat = BASE_PLATFORMS[state.platform];
+    slotScreenPts = [];
+    for (let c = 0; c < plat.cols; c++) {
+      const f = getSlotFrame(state.platform, c, 1);
+      if (!f) continue;
+      const viewDir = norm(sub(camPos, f.o));
+      const facing = dot(f.n, viewDir);
+      const sp = project(add(f.o, mul(f.n, 0.04)));
+      if (sp) {
+        slotScreenPts.push({ col: c, zoneId: f.zone.id, x: sp[0], y: sp[1], z: sp[2], facing, frame: f });
+      }
+    }
+
+    // Subtle slot guide ticks while dragging or when platform is empty
+    const showGuides = !!state.drag || state.mounted[state.platform].length === 0;
+    if (showGuides) {
+      slotScreenPts.forEach(pt => {
+        if (pt.facing < 0.08) return;
+        const isSnapTarget = state.drag && state.drag.snapSlot &&
+          pt.col >= state.drag.snapSlot.startCol &&
+          pt.col < state.drag.snapSlot.startCol + state.drag.item.cols;
+        ctx.save();
+        ctx.fillStyle = isSnapTarget
+          ? (state.drag.valid ? 'rgba(22, 163, 74, 0.92)' : 'rgba(220, 38, 38, 0.92)')
+          : 'rgba(30, 43, 64, 0.34)';
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, isSnapTarget ? 4.8 : 3.0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      });
+    }
+
+    // Mounted holsters
+    const mountedList = state.mounted[state.platform];
+    mountedList.forEach(m => {
+      if (state.drag && state.drag.source === 'mounted' && state.drag.mountedUid === m.uid) {
+        return; // Render dragged holster as ghost at snap target instead
+      }
+      const f = getSlotFrame(state.platform, m.startCol, m.cols);
+      if (!f) return;
+      buildHolsterMesh(faces, m, f, { selected: state.selectedUid === m.uid });
+    });
+
+    // Live 3D snap ghost while dragging
+    if (state.drag && state.drag.snapSlot) {
+      const gf = getSlotFrame(state.platform, state.drag.snapSlot.startCol, state.drag.item.cols);
+      if (gf) {
+        buildHolsterMesh(faces, state.drag.item, gf, { ghost: true, valid: state.drag.valid });
+      }
+    }
+
+    // Project faces & sort back-to-front (painter's algorithm)
+    const drawList = [];
+    hitPolys = [];
+    for (let i = 0; i < faces.length; i++) {
+      const face = faces[i];
+      const v0 = face.verts[0];
+      const v1 = face.verts[1];
+      const v2 = face.verts[2];
+      const v3p = face.verts[3];
+      const center = [
+        (v0[0] + v1[0] + v2[0] + v3p[0]) * 0.25,
+        (v0[1] + v1[1] + v2[1] + v3p[1]) * 0.25,
+        (v0[2] + v1[2] + v2[2] + v3p[2]) * 0.25
+      ];
+      const normal = norm(cross(sub(v1, v0), sub(v2, v0)));
+      const viewVec = sub(camPos, center);
+      if (!face.doubleSided && dot(normal, viewVec) <= 0) continue;
+
+      const pts = [];
+      let zSum = 0;
+      let ok = true;
+      for (let k = 0; k < face.verts.length; k++) {
+        const pr = project(face.verts[k]);
+        if (!pr) { ok = false; break; }
+        pts.push([pr[0], pr[1]]);
+        zSum += pr[2];
+      }
+      if (!ok) continue;
+
+      const zAvg = zSum / pts.length;
+      drawList.push({
+        pts,
+        z: zAvg,
+        fill: shadeColor(face.color, normal, camPos, center, face),
+        alpha: face.alpha,
+        stroke: face.stroke,
+        strokeWidth: face.strokeWidth,
+        mountedUid: face.mountedUid
+      });
+    }
+
+    drawList.sort((a, b) => b.z - a.z);
+
+    for (let i = 0; i < drawList.length; i++) {
+      const df = drawList[i];
+      ctx.save();
+      if (df.alpha < 1) ctx.globalAlpha = df.alpha;
+      ctx.beginPath();
+      ctx.moveTo(df.pts[0][0], df.pts[0][1]);
+      for (let k = 1; k < df.pts.length; k++) {
+        ctx.lineTo(df.pts[k][0], df.pts[k][1]);
+      }
+      ctx.closePath();
+      ctx.fillStyle = df.fill;
+      ctx.fill();
+      if (df.stroke) {
+        ctx.strokeStyle = df.stroke;
+        ctx.lineWidth = df.strokeWidth || 0.7;
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      if (df.mountedUid != null) {
+        hitPolys.push({ uid: df.mountedUid, pts: df.pts, z: df.z });
+      }
+    }
+
+    // Draw "ΔB" stencil text onto front carrier morale patch when front-facing
+    if (state.platform === 'carrier') {
+      const patchPt = project([0, 0.58, 0.99]);
+      const viewDot = dot([0, 0, 1], norm(sub(camPos, [0, 0.58, 0.99])));
+      if (patchPt && viewDot > 0.2) {
+        ctx.save();
+        ctx.globalAlpha = Math.min(1, viewDot * 1.4);
+        ctx.fillStyle = '#E8D2A3';
+        ctx.font = `700 ${Math.max(10, Math.round(focal * 0.025 / patchPt[2]))}px "Space Grotesk", system-ui, sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('ΔB', patchPt[0], patchPt[1]);
+        ctx.restore();
+      }
+    }
+
+    // Subtle platform caption top-left on canvas
+    ctx.save();
+    ctx.fillStyle = 'rgba(30, 43, 64, 0.62)';
+    ctx.font = '600 11px ui-monospace, SFMono-Regular, Menlo, monospace';
+    ctx.fillText(
+      `${plat.shortName.toUpperCase()} · ${mountedList.length} MOUNTED · ${Math.round(state.cam.yaw * 180 / Math.PI)}°`,
+      16,
+      24
+    );
+    ctx.restore();
+
+    state.dirty = moving;
+    if (moving) {
+      rafId = requestAnimationFrame(renderFrame);
+    } else {
+      rafId = null;
+    }
+  }
+
+  function requestRender() {
+    state.dirty = true;
+    if (!rafId && document.getElementById('view-rig-builder')?.classList.contains('is-visible')) {
+      rafId = requestAnimationFrame(renderFrame);
+    }
+  }
+
+  // --------------------------------------------------------------------------
+  // HIT TESTING & SNAPPING
+  // --------------------------------------------------------------------------
+  function pointInPoly(px, py, pts) {
+    let inside = false;
+    for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+      const xi = pts[i][0], yi = pts[i][1];
+      const xj = pts[j][0], yj = pts[j][1];
+      const intersect = ((yi > py) !== (yj > py)) && (px < ((xj - xi) * (py - yi)) / (yj - yi + 1e-6) + xi);
+      if (intersect) inside = !inside;
+    }
+    return inside;
+  }
+
+  function hitTestHolster(localX, localY) {
+    // hitPolys was pushed back-to-front, so iterate backwards for frontmost face first
+    for (let i = hitPolys.length - 1; i >= 0; i--) {
+      if (pointInPoly(localX, localY, hitPolys[i].pts)) {
+        return hitPolys[i].uid;
+      }
+    }
+    return null;
+  }
+
+  function findNearestSnapSlot(localX, localY, cols, ignoreUid) {
+    let best = null;
+    let bestDist = 115; // px snap radius
+    for (let i = 0; i < slotScreenPts.length; i++) {
+      const pt = slotScreenPts[i];
+      if (pt.facing < -0.15) continue;
+      const dist = Math.hypot(localX - pt.x, localY - pt.y);
+      if (dist < bestDist) {
+        bestDist = dist;
+        const zone = getZoneForCol(state.platform, pt.col);
+        let startCol = pt.col;
+        if (zone && startCol + cols > zone.startCol + zone.count) {
+          startCol = Math.max(zone.startCol, zone.startCol + zone.count - cols);
+        }
+        const check = validatePlacement(state.platform, startCol, cols, ignoreUid);
+        best = { startCol, zone, valid: check.valid, reason: check.reason, dist };
+      }
+    }
+    return best;
+  }
+
+  // --------------------------------------------------------------------------
+  // UI RENDERING
+  // --------------------------------------------------------------------------
+  function escapeHtml(str) {
+    return String(str || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function syncCameraPresetButtons() {
+    document.querySelectorAll('[data-rig-cam]').forEach(btn => {
+      btn.classList.toggle('is-active', btn.getAttribute('data-rig-cam') === state.activePreset);
+    });
+  }
+
+  function renderPlatformControls() {
+    document.querySelectorAll('[data-rig-platform]').forEach(btn => {
+      const p = btn.getAttribute('data-rig-platform');
+      const active = p === state.platform;
+      btn.classList.toggle('is-active', active);
+      btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+    });
+    document.querySelectorAll('[data-rig-color]').forEach(btn => {
+      const c = btn.getAttribute('data-rig-color');
+      const active = c === state.rigColor;
+      btn.classList.toggle('is-active', active);
+      btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+    });
+  }
+
+  function renderPaletteFilters() {
+    const el = document.getElementById('db-rig-palette-filters');
+    if (!el) return;
+    el.innerHTML = FILTER_CHIPS.map(chip => `
+      <button type="button" class="db-rig-chip ${chip.id === state.paletteFilter ? 'is-active' : ''}" data-rig-filter="${escapeHtml(chip.id)}">
+        ${escapeHtml(chip.label)}
+      </button>
+    `).join('');
+    el.querySelectorAll('[data-rig-filter]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.paletteFilter = btn.getAttribute('data-rig-filter') || 'all';
+        renderPaletteFilters();
+        renderPaletteList();
+      });
+    });
+  }
+
+  function renderPaletteList() {
+    const el = document.getElementById('db-rig-palette-list');
+    if (!el) return;
+    const q = (state.paletteQuery || '').trim().toLowerCase();
+    const filtered = PALETTE_ITEMS.filter(item => {
+      if (state.paletteFilter !== 'all' && item.filter !== state.paletteFilter) return false;
+      if (!q) return true;
+      return `${item.name} ${item.sub} ${item.filter}`.toLowerCase().includes(q);
+    });
+
+    if (!filtered.length) {
+      el.innerHTML = `<div class="db-rig-empty-note">No holsters matched "${escapeHtml(state.paletteQuery)}".</div>`;
+      return;
+    }
+
+    el.innerHTML = filtered.map(item => `
+      <div class="db-rig-holster-card" data-rig-palette-id="${escapeHtml(item.id)}" draggable="false">
+        <span class="db-rig-holster-card__grip" title="Drag onto 3D ${state.platform === 'belt' ? 'belt' : 'plate carrier'}" aria-hidden="true">⋮⋮</span>
+        <div class="db-rig-holster-card__meta">
+          <div class="db-rig-holster-card__title">${escapeHtml(item.name)}</div>
+          <div class="db-rig-holster-card__sub">${escapeHtml(item.sub)}</div>
+        </div>
+        <div class="db-rig-holster-card__right">
+          <span class="db-rig-holster-card__price">${api.formatPrice(item.price)}</span>
+          <button type="button" class="db-rig-holster-card__add" data-rig-quick-add="${escapeHtml(item.id)}" aria-label="Add ${escapeHtml(item.name)}">+</button>
+        </div>
+      </div>
+    `).join('');
+
+    el.querySelectorAll('[data-rig-quick-add]').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const id = btn.getAttribute('data-rig-quick-add');
+        const item = PALETTE_ITEMS.find(p => p.id === id);
+        if (!item) return;
+        quickAddHolster(item);
+      });
+    });
+
+    el.querySelectorAll('[data-rig-palette-id]').forEach(card => {
+      card.addEventListener('pointerdown', (e) => {
+        if (e.target.closest('[data-rig-quick-add]')) return;
+        if (e.button !== 0 && e.pointerType === 'mouse') return;
+        if (e.pointerType === 'touch' && !e.target.closest('.db-rig-holster-card__grip')) return;
+
+        const id = card.getAttribute('data-rig-palette-id');
+        const item = PALETTE_ITEMS.find(p => p.id === id);
+        if (!item) return;
+
+        e.preventDefault();
+        startDrag('palette', { ...item, color: 'black', clampOnly: false }, null, e.clientX, e.clientY);
+      });
+    });
+  }
+
+  function buildCartItemsForSummary() {
+    const plat = BASE_PLATFORMS[state.platform];
+    const items = state.mounted[state.platform].map(m => {
+      const zone = getZoneForCol(state.platform, m.startCol);
+      const colLabel = `Slot ${m.startCol + 1}${m.cols > 1 ? '–' + (m.startCol + m.cols) : ''}`;
+      const colColor = (HOLSTER_COLORS[m.color] || HOLSTER_COLORS.black).label;
+      return {
+        key: `rig-${state.platform}-${m.id}-${m.color}-${m.clampOnly ? 'c' : 'f'}-${m.startCol}`,
+        toolId: m.toolId || null,
+        title: m.fullTitle || m.name,
+        brand: m.brand || 'ULAW',
+        model: `${m.widthMm} mm${m.clampOnly ? ' · Clamp Only' : ''} · ${colColor}`,
+        mpn: m.mpn || '',
+        pouch: `${plat.shortName} · ${zone ? zone.name : ''} (${colLabel})`,
+        stamp: `${plat.shortName} · ${zone ? zone.name : ''} · ${colLabel} · ${colColor}`,
+        price: m.price,
+        qty: 1,
+        isUlawHolster: true
+      };
+    });
+
+    if (state.includeBase) {
+      const rc = (RIG_COLORS[state.rigColor] || RIG_COLORS.black).label;
+      items.push({
+        key: `rig-base-${state.platform}-${state.rigColor}-${state.baseSize.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`,
+        toolId: null,
+        title: plat.name,
+        brand: state.platform === 'belt' ? 'Belts' : 'Carriers',
+        model: `· ${rc} · ${state.baseSize}`,
+        mpn: '',
+        pouch: `${rc} · ${state.baseSize}`,
+        stamp: `${plat.name} (${rc}, ${state.baseSize})`,
+        price: plat.price,
+        qty: 1,
+        isUlawHolster: false
+      });
+    }
+    return items;
+  }
+
+  function renderInspector() {
+    const el = document.getElementById('db-rig-inspector');
+    if (!el) return;
+    const list = state.mounted[state.platform];
+    const sel = list.find(m => m.uid === state.selectedUid);
+    if (!sel) {
+      el.style.display = 'none';
+      el.innerHTML = '';
+      return;
+    }
+    const zone = getZoneForCol(state.platform, sel.startCol);
+    const canLeft = validatePlacement(state.platform, sel.startCol - 1, sel.cols, sel.uid).valid;
+    const canRight = validatePlacement(state.platform, sel.startCol + 1, sel.cols, sel.uid).valid;
+
+    el.style.display = 'block';
+    el.innerHTML = `
+      <div class="db-rig-inspector__head">
+        <div>
+          <div class="db-rig-inspector__kicker">SELECTED HOLSTER</div>
+          <div class="db-rig-inspector__title">${escapeHtml(sel.name)}</div>
+          <div class="db-rig-inspector__sub">${escapeHtml(zone ? zone.name : '')} · Slot ${sel.startCol + 1}${sel.cols > 1 ? '–' + (sel.startCol + sel.cols) : ''} (${sel.widthMm} mm)</div>
+        </div>
+        <button type="button" class="db-rig-inspector__remove" id="db-rig-remove-sel" aria-label="Remove selected holster">Remove</button>
+      </div>
+      <div class="db-rig-inspector__row">
+        <span class="db-rig-inspector__label">Shift</span>
+        <div class="db-rig-inspector__btns">
+          <button type="button" class="db-rig-mini-btn" id="db-rig-nudge-left" ${canLeft ? '' : 'disabled'}>&larr; Slot</button>
+          <button type="button" class="db-rig-mini-btn" id="db-rig-nudge-right" ${canRight ? '' : 'disabled'}>Slot &rarr;</button>
+        </div>
+      </div>
+      <div class="db-rig-inspector__row">
+        <span class="db-rig-inspector__label">Color</span>
+        <div class="db-rig-swatches">
+          ${Object.keys(HOLSTER_COLORS).map(ck => `
+            <button type="button" class="db-rig-swatch ${sel.color === ck ? 'is-active' : ''}" data-rig-holster-color="${ck}" style="--sw:${HOLSTER_COLORS[ck].hex};" title="${HOLSTER_COLORS[ck].label}" aria-label="${HOLSTER_COLORS[ck].label}"></button>
+          `).join('')}
+        </div>
+      </div>
+      <label class="db-rig-inspector__toggle">
+        <input type="checkbox" id="db-rig-sel-clamp" ${sel.clampOnly ? 'checked' : ''} />
+        <span>Clamp Only (no outer channel)</span>
+      </label>
+    `;
+
+    el.querySelector('#db-rig-remove-sel')?.addEventListener('click', () => {
+      removeMounted(sel.uid);
+    });
+    el.querySelector('#db-rig-nudge-left')?.addEventListener('click', () => {
+      if (canLeft) {
+        sel.startCol -= 1;
+        updateAll();
+      }
+    });
+    el.querySelector('#db-rig-nudge-right')?.addEventListener('click', () => {
+      if (canRight) {
+        sel.startCol += 1;
+        updateAll();
+      }
+    });
+    el.querySelectorAll('[data-rig-holster-color]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        sel.color = btn.getAttribute('data-rig-holster-color') || 'black';
+        updateAll();
+      });
+    });
+    el.querySelector('#db-rig-sel-clamp')?.addEventListener('change', (e) => {
+      sel.clampOnly = !!e.target.checked;
+      updateAll();
+    });
+  }
+
+  function renderSummary() {
+    const plat = BASE_PLATFORMS[state.platform];
+    const mounted = state.mounted[state.platform];
+    const listEl = document.getElementById('db-rig-mounted-list');
+    const pricingEl = document.getElementById('db-rig-pricing');
+    const addBtn = document.getElementById('db-rig-add-cart-btn');
+    const baseLabel = document.getElementById('db-rig-base-label');
+    const baseSub = document.getElementById('db-rig-base-sub');
+    const baseCheck = document.getElementById('db-rig-include-base');
+    const sizeRow = document.getElementById('db-rig-size-row');
+
+    if (baseLabel) baseLabel.textContent = `Include ${plat.shortName} (+${api.formatPrice(plat.price)})`;
+    if (baseSub) baseSub.textContent = plat.name;
+    if (baseCheck) baseCheck.checked = state.includeBase;
+    if (sizeRow) sizeRow.style.display = state.includeBase ? 'flex' : 'none';
+
+    if (listEl) {
+      if (!mounted.length) {
+        listEl.innerHTML = `
+          <div class="db-rig-empty">
+            <p>Drag any holster from the left onto the 3D ${state.platform === 'belt' ? 'belt' : 'plate carrier'}, click <strong>+</strong>, or load a starter setup:</p>
+            <div class="db-rig-preset-row">
+              <button type="button" class="db-rig-mini-btn" id="db-rig-preset-electrician">Electrician Loadout</button>
+              <button type="button" class="db-rig-mini-btn" id="db-rig-preset-edc">Everyday Carry</button>
+            </div>
+          </div>
+        `;
+        listEl.querySelector('#db-rig-preset-electrician')?.addEventListener('click', () => loadPreset('electrician'));
+        listEl.querySelector('#db-rig-preset-edc')?.addEventListener('click', () => loadPreset('edc'));
+      } else {
+        listEl.innerHTML = mounted.map(m => {
+          const zone = getZoneForCol(state.platform, m.startCol);
+          const col = HOLSTER_COLORS[m.color] || HOLSTER_COLORS.black;
+          return `
+            <div class="db-rig-mounted-item ${m.uid === state.selectedUid ? 'is-selected' : ''}" data-rig-select="${m.uid}">
+              <span class="db-rig-dot" style="background:${col.hex};"></span>
+              <div class="db-rig-mounted-item__meta">
+                <div class="db-rig-mounted-item__title">${escapeHtml(m.name)}</div>
+                <div class="db-rig-mounted-item__sub">${escapeHtml(zone ? zone.name : '')} · Slot ${m.startCol + 1}${m.cols > 1 ? '–' + (m.startCol + m.cols) : ''}${m.clampOnly ? ' · Clamp Only' : ''}</div>
+              </div>
+              <span class="db-rig-mounted-item__price">${api.formatPrice(m.price)}</span>
+              <button type="button" class="db-rig-mounted-item__del" data-rig-del="${m.uid}" aria-label="Remove ${escapeHtml(m.name)}">&times;</button>
+            </div>
+          `;
+        }).join('');
+
+        listEl.querySelectorAll('[data-rig-select]').forEach(row => {
+          row.addEventListener('click', (e) => {
+            if (e.target.closest('[data-rig-del]')) return;
+            const uid = parseInt(row.getAttribute('data-rig-select'), 10);
+            state.selectedUid = uid;
+            const m = mounted.find(x => x.uid === uid);
+            if (m) {
+              const z = getZoneForCol(state.platform, m.startCol);
+              if (z) aimCameraAtZone(state.platform, z.id);
+            }
+            updateAll();
+          });
+        });
+
+        listEl.querySelectorAll('[data-rig-del]').forEach(btn => {
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            removeMounted(parseInt(btn.getAttribute('data-rig-del'), 10));
+          });
+        });
+      }
+    }
+
+    const cartItems = buildCartItemsForSummary();
+    const promo = api.computeCartBogo(cartItems);
+    if (pricingEl) {
+      pricingEl.innerHTML = `
+        <div class="db-rig-price-line">
+          <span>Items (${cartItems.length})</span>
+          <span>${api.formatPrice(promo.subtotal)}</span>
+        </div>
+        ${promo.discount > 0 ? `
+          <div class="db-rig-price-line db-rig-price-line--deal">
+            <span>Huge Deal · BOGO (1 Free ULAW)</span>
+            <span>-${api.formatPrice(promo.discount)}</span>
+          </div>
+        ` : (promo.ulawQty === 1 ? `
+          <div class="db-rig-price-hint">Add 1 more ULAW holster to get 1 free (BOGO).</div>
+        ` : '')}
+        <div class="db-rig-price-total">
+          <span>Build Total</span>
+          <span>${api.formatPrice(promo.total)}</span>
+        </div>
+      `;
+    }
+
+    if (addBtn) {
+      addBtn.disabled = cartItems.length === 0;
+      addBtn.textContent = cartItems.length ? `Add Build to Cart · ${api.formatPrice(promo.total)}` : 'Add Holsters to Build';
+    }
+  }
+
+  function updateAll() {
+    renderPlatformControls();
+    renderInspector();
+    renderSummary();
+    requestRender();
+  }
+
+  // --------------------------------------------------------------------------
+  // MUTATIONS & PRESETS
+  // --------------------------------------------------------------------------
+  function placeHolster(item, startCol, existingUid) {
+    const list = state.mounted[state.platform];
+    const check = validatePlacement(state.platform, startCol, item.cols, existingUid);
+    if (!check.valid) return false;
+
+    if (existingUid != null) {
+      const m = list.find(x => x.uid === existingUid);
+      if (m) {
+        m.startCol = startCol;
+        state.selectedUid = m.uid;
+      }
+    } else {
+      const uid = state.nextUid++;
+      list.push({
+        uid,
+        id: item.id,
+        toolId: item.toolId || null,
+        name: item.name,
+        fullTitle: item.fullTitle || item.name,
+        brand: item.brand || 'ULAW',
+        mpn: item.mpn || '',
+        shape: item.shape,
+        widthMm: item.widthMm,
+        cols: item.cols,
+        price: item.price,
+        toolColor: item.toolColor,
+        color: item.color || 'black',
+        clampOnly: !!item.clampOnly,
+        startCol
+      });
+      state.selectedUid = uid;
+    }
+    const zone = getZoneForCol(state.platform, startCol);
+    if (zone) aimCameraAtZone(state.platform, zone.id);
+    updateAll();
+    return true;
+  }
+
+  function quickAddHolster(item) {
+    const slot = findFirstOpenSlot(state.platform, item.cols);
+    if (!slot) {
+      setDropStatus('All slots full on this platform — remove a holster or switch to Plate Carrier.', 'invalid');
+      return;
+    }
+    placeHolster({ ...item, color: 'black', clampOnly: false }, slot.startCol, null);
+    setDropStatus(`Added ${item.name} → ${slot.zone.name} Slot ${slot.startCol + 1}`, 'valid');
+  }
+
+  function removeMounted(uid) {
+    state.mounted[state.platform] = state.mounted[state.platform].filter(m => m.uid !== uid);
+    if (state.selectedUid === uid) state.selectedUid = null;
+    updateAll();
+  }
+
+  function loadPreset(presetKey) {
+    const find = id => PALETTE_ITEMS.find(p => p.id === id);
+    const list = [];
+    const addAt = (id, startCol, color) => {
+      const base = find(id);
+      if (!base) return;
+      if (!validatePlacement(state.platform, startCol, base.cols, null).valid) return;
+      list.push({
+        uid: state.nextUid++,
+        id: base.id,
+        toolId: base.toolId || null,
+        name: base.name,
+        fullTitle: base.fullTitle || base.name,
+        brand: base.brand || 'ULAW',
+        mpn: base.mpn || '',
+        shape: base.shape,
+        widthMm: base.widthMm,
+        cols: base.cols,
+        price: base.price,
+        toolColor: base.toolColor,
+        color: color || 'black',
+        clampOnly: false,
+        startCol
+      });
+    };
+
+    state.mounted[state.platform] = [];
+    if (presetKey === 'electrician') {
+      if (state.platform === 'belt') {
+        addAt('fam-pliers', 0, 'black');       // Right Hip 1-2
+        addAt('fam-screwdriver', 2, 'black');  // Right Hip 3
+        addAt('fam-knife', 3, 'orange');       // Right Hip 4
+        addAt('fam-marker', 4, 'black');       // Right Hip 5
+        addAt('fam-tape', 7, 'coyote');        // Back 8-9
+        addAt('fam-level', 10, 'black');       // Back 11-12
+        addAt('fam-multitool', 14, 'ranger');  // Left Hip 15-16
+        addAt('fam-precision', 17, 'black');   // Left Hip 18
+      } else {
+        addAt('fam-pliers', 0, 'black');       // Front 1-2
+        addAt('fam-screwdriver', 2, 'black');  // Front 3
+        addAt('fam-marker', 3, 'orange');      // Front 4
+        addAt('fam-knife', 4, 'black');        // Front 5
+        addAt('fam-multitool', 6, 'coyote');   // Right 7-8
+        addAt('fam-tape', 11, 'black');        // Back 12-13
+        addAt('fam-level', 16, 'ranger');      // Left 17-18
+      }
+    } else {
+      // Everyday Carry
+      if (state.platform === 'belt') {
+        addAt('fam-knife', 1, 'black');
+        addAt('fam-marker', 2, 'coyote');
+        addAt('fam-multitool', 14, 'black');
+        addAt('fam-pliers', 16, 'ranger');
+      } else {
+        addAt('fam-multitool', 0, 'black');
+        addAt('fam-knife', 2, 'orange');
+        addAt('fam-marker', 3, 'black');
+        addAt('fam-pliers', 4, 'coyote');
+      }
+    }
+    state.mounted[state.platform] = list;
+    state.selectedUid = list.length ? list[0].uid : null;
+    if (state.platform === 'belt') {
+      state.cam.targetYaw = 0.62;
+      state.cam.targetPitch = 0.30;
+    } else {
+      state.cam.targetYaw = 0.42;
+      state.cam.targetPitch = 0.22;
+    }
+    state.activePreset = 'iso';
+    syncCameraPresetButtons();
+    setDropStatus('', '');
+    updateAll();
+  }
+
+  // --------------------------------------------------------------------------
+  // DRAG & DROP (GLOBAL POINTER HANDLERS)
+  // --------------------------------------------------------------------------
+  let statusTimer = null;
+  function setDropStatus(msg, tone) {
+    const el = document.getElementById('db-rig-drop-status');
+    if (!el) return;
+    if (statusTimer) clearTimeout(statusTimer);
+    if (!msg) {
+      el.classList.remove('is-visible', 'is-valid', 'is-invalid');
+      return;
+    }
+    el.textContent = msg;
+    el.classList.add('is-visible');
+    el.classList.toggle('is-valid', tone === 'valid');
+    el.classList.toggle('is-invalid', tone === 'invalid');
+    if (!state.drag) {
+      statusTimer = setTimeout(() => {
+        if (!state.drag) el.classList.remove('is-visible', 'is-valid', 'is-invalid');
+      }, 2200);
+    }
+  }
+
+  function updateDragGhost(clientX, clientY) {
+    const ghost = document.getElementById('db-rig-drag-ghost');
+    if (!ghost) return;
+    if (!state.drag) {
+      ghost.classList.remove('is-visible');
+      return;
+    }
+    ghost.textContent = `${state.drag.item.name} (${state.drag.item.widthMm} mm)`;
+    ghost.style.left = `${clientX + 14}px`;
+    ghost.style.top = `${clientY - 18}px`;
+    ghost.classList.add('is-visible');
+    ghost.classList.toggle('is-valid', !!state.drag.valid);
+    ghost.classList.toggle('is-invalid', !!state.drag.snapSlot && !state.drag.valid);
+  }
+
+  function startDrag(source, item, mountedUid, clientX, clientY) {
+    state.drag = { source, item, mountedUid, clientX, clientY, snapSlot: null, valid: false, reason: '' };
+    document.body.classList.add('db-rig-dragging');
+    handleDragMove(clientX, clientY);
+  }
+
+  function handleDragMove(clientX, clientY) {
+    if (!state.drag || !canvas) return;
+    state.drag.clientX = clientX;
+    state.drag.clientY = clientY;
+    const rect = canvas.getBoundingClientRect();
+    const inside = clientX >= rect.left && clientX <= rect.right && clientY >= rect.top && clientY <= rect.bottom;
+    if (inside) {
+      const lx = clientX - rect.left;
+      const ly = clientY - rect.top;
+      const snap = findNearestSnapSlot(lx, ly, state.drag.item.cols, state.drag.mountedUid);
+      state.drag.snapSlot = snap;
+      state.drag.valid = !!(snap && snap.valid);
+      state.drag.reason = snap ? snap.reason : 'Move closer to a MOLLE dot to snap';
+      setDropStatus(state.drag.reason, snap ? (snap.valid ? 'valid' : 'invalid') : '');
+    } else {
+      state.drag.snapSlot = null;
+      state.drag.valid = false;
+      setDropStatus(state.drag.source === 'mounted' ? 'Release outside rig to remove holster' : 'Drag onto the 3D rig to mount', '');
+    }
+    updateDragGhost(clientX, clientY);
+    requestRender();
+  }
+
+  function finishDrag() {
+    if (!state.drag) return;
+    const d = state.drag;
+    state.drag = null;
+    document.body.classList.remove('db-rig-dragging');
+    updateDragGhost(0, 0);
+
+    if (d.snapSlot && d.valid) {
+      placeHolster(d.item, d.snapSlot.startCol, d.mountedUid);
+      setDropStatus(`Mounted ${d.item.name} → ${d.snapSlot.zone.name} Slot ${d.snapSlot.startCol + 1}`, 'valid');
+    } else if (d.source === 'mounted' && !d.snapSlot) {
+      removeMounted(d.mountedUid);
+      setDropStatus(`Removed ${d.item.name}`, 'valid');
+    } else {
+      setDropStatus(d.snapSlot ? d.reason : '', d.snapSlot ? 'invalid' : '');
+      requestRender();
+    }
+  }
+
+  // --------------------------------------------------------------------------
+  // INIT & CANVAS EVENTS
+  // --------------------------------------------------------------------------
+  function bindCanvasEvents() {
+    if (!canvas) return;
+
+    canvas.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0 && e.pointerType === 'mouse') return;
+      const rect = canvas.getBoundingClientRect();
+      const lx = e.clientX - rect.left;
+      const ly = e.clientY - rect.top;
+      const hitUid = hitTestHolster(lx, ly);
+
+      state.orbitDrag = {
+        pointerId: e.pointerId,
+        startX: e.clientX,
+        startY: e.clientY,
+        lastX: e.clientX,
+        lastY: e.clientY,
+        hitUid,
+        moved: false,
+        promotedToHolsterDrag: false
+      };
+      try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+    });
+
+    canvas.addEventListener('pointermove', (e) => {
+      if (state.drag) return;
+      if (!state.orbitDrag || e.pointerId !== state.orbitDrag.pointerId) return;
+
+      const od = state.orbitDrag;
+      const distMoved = Math.hypot(e.clientX - od.startX, e.clientY - od.startY);
+      if (distMoved > 6) od.moved = true;
+
+      if (od.moved && od.hitUid != null && !od.promotedToHolsterDrag) {
+        const m = state.mounted[state.platform].find(x => x.uid === od.hitUid);
+        if (m) {
+          od.promotedToHolsterDrag = true;
+          try { canvas.releasePointerCapture(od.pointerId); } catch (_) {}
+          state.orbitDrag = null;
+          startDrag('mounted', m, m.uid, e.clientX, e.clientY);
+          return;
+        }
+      }
+
+      if (od.moved) {
+        const dx = e.clientX - od.lastX;
+        const dy = e.clientY - od.lastY;
+        od.lastX = e.clientX;
+        od.lastY = e.clientY;
+        state.cam.targetYaw -= dx * 0.0085;
+        state.cam.targetPitch = Math.max(-0.42, Math.min(0.95, state.cam.targetPitch + dy * 0.0068));
+        state.activePreset = '';
+        syncCameraPresetButtons();
+        requestRender();
+      }
+    });
+
+    const endOrbit = (e) => {
+      if (!state.orbitDrag || e.pointerId !== state.orbitDrag.pointerId) return;
+      const od = state.orbitDrag;
+      state.orbitDrag = null;
+      if (!od.moved) {
+        state.selectedUid = od.hitUid != null ? (state.selectedUid === od.hitUid ? null : od.hitUid) : null;
+        updateAll();
+      }
+    };
+    canvas.addEventListener('pointerup', endOrbit);
+    canvas.addEventListener('pointercancel', endOrbit);
+
+    canvas.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      state.cam.targetDist = Math.max(3.5, Math.min(8.2, state.cam.targetDist + Math.sign(e.deltaY) * 0.35));
+      requestRender();
+    }, { passive: false });
+  }
+
+  function init(hostApi) {
+    if (hostApi) api = hostApi;
+    if (initialized) return;
+    canvas = document.getElementById('db-rig-canvas');
+    if (!canvas) return;
+    ctx = canvas.getContext('2d');
+    initialized = true;
+
+    buildPalette();
+    renderPaletteFilters();
+    renderPaletteList();
+    bindCanvasEvents();
+
+    // Global drag listeners
+    window.addEventListener('pointermove', (e) => {
+      if (state.drag) handleDragMove(e.clientX, e.clientY);
+    });
+    window.addEventListener('pointerup', () => {
+      if (state.drag) finishDrag();
+    });
+    window.addEventListener('pointercancel', () => {
+      if (state.drag) finishDrag();
+    });
+
+    // Platform switcher
+    document.querySelectorAll('[data-rig-platform]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const next = btn.getAttribute('data-rig-platform');
+        if (!BASE_PLATFORMS[next] || next === state.platform) return;
+        state.platform = next;
+        state.selectedUid = null;
+        state.cam.targetYaw = CAMERA_PRESETS.iso.yaw;
+        state.cam.targetPitch = next === 'carrier' ? 0.20 : CAMERA_PRESETS.iso.pitch;
+        state.cam.targetDist = next === 'carrier' ? 5.6 : CAMERA_PRESETS.iso.dist;
+        state.activePreset = 'iso';
+        syncCameraPresetButtons();
+        renderPaletteList();
+        updateAll();
+      });
+    });
+
+    // Rig color swatches
+    document.querySelectorAll('[data-rig-color]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const col = btn.getAttribute('data-rig-color');
+        if (!RIG_COLORS[col]) return;
+        state.rigColor = col;
+        updateAll();
+      });
+    });
+
+    // Camera presets
+    document.querySelectorAll('[data-rig-cam]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const key = btn.getAttribute('data-rig-cam');
+        const p = CAMERA_PRESETS[key];
+        if (!p) return;
+        state.cam.targetYaw = p.yaw;
+        state.cam.targetPitch = p.pitch;
+        state.cam.targetDist = state.platform === 'carrier' ? p.dist + 0.15 : p.dist;
+        state.activePreset = key;
+        syncCameraPresetButtons();
+        requestRender();
+      });
+    });
+
+    document.getElementById('db-rig-zoom-in')?.addEventListener('click', () => {
+      state.cam.targetDist = Math.max(3.5, state.cam.targetDist - 0.5);
+      requestRender();
+    });
+    document.getElementById('db-rig-zoom-out')?.addEventListener('click', () => {
+      state.cam.targetDist = Math.min(8.2, state.cam.targetDist + 0.5);
+      requestRender();
+    });
+    document.getElementById('db-rig-cam-reset')?.addEventListener('click', () => {
+      const p = CAMERA_PRESETS.iso;
+      state.cam.targetYaw = p.yaw;
+      state.cam.targetPitch = state.platform === 'carrier' ? 0.20 : p.pitch;
+      state.cam.targetDist = state.platform === 'carrier' ? 5.6 : p.dist;
+      state.activePreset = 'iso';
+      syncCameraPresetButtons();
+      requestRender();
+    });
+
+    // Palette search
+    document.getElementById('db-rig-palette-search')?.addEventListener('input', (e) => {
+      state.paletteQuery = e.target.value;
+      renderPaletteList();
+    });
+
+    // Base platform add-on checkbox & size
+    document.getElementById('db-rig-include-base')?.addEventListener('change', (e) => {
+      state.includeBase = !!e.target.checked;
+      renderSummary();
+    });
+    document.getElementById('db-rig-base-size')?.addEventListener('change', (e) => {
+      state.baseSize = e.target.value;
+    });
+
+    // Clear Rig
+    document.getElementById('db-rig-clear-btn')?.addEventListener('click', () => {
+      state.mounted[state.platform] = [];
+      state.selectedUid = null;
+      setDropStatus('Cleared rig', '');
+      updateAll();
+    });
+
+    // Add Build to Cart
+    document.getElementById('db-rig-add-cart-btn')?.addEventListener('click', () => {
+      const items = buildCartItemsForSummary();
+      if (!items.length) return;
+      api.addBatchToCart(items);
+    });
+
+    if (typeof ResizeObserver !== 'undefined') {
+      resizeObs = new ResizeObserver(() => requestRender());
+      resizeObs.observe(canvas);
+    }
+    window.addEventListener('resize', () => requestRender());
+
+    // Pre-populate a clean Belt starter loadout on initial load? Keep empty so drag-and-drop & presets shine, OR load Electrician on Belt?
+    // Actually keep empty state clean until user drags, clicks +, or clicks a starter preset!
+    updateAll();
+  }
+
+  function onShow() {
+    if (!initialized) init(api);
+    syncCameraPresetButtons();
+    updateAll();
+    requestAnimationFrame(() => requestRender());
+  }
+
+  return { init, onShow };
+})();

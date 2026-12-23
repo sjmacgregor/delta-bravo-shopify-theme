@@ -257,9 +257,11 @@
     document.getElementById('view-item')?.classList.toggle('is-visible', viewName === 'item');
     document.getElementById('view-about')?.classList.toggle('is-visible', viewName === 'about');
     document.getElementById('view-contact')?.classList.toggle('is-visible', viewName === 'contact');
+    document.getElementById('view-rig-builder')?.classList.toggle('is-visible', viewName === 'rig-builder');
 
     const isShopView = viewName === 'catalog' || viewName === 'product' || viewName === 'build' || viewName === 'item';
     document.getElementById('db-nav-shop-btn')?.classList.toggle('is-active', isShopView);
+    document.getElementById('db-nav-rig-btn')?.classList.toggle('is-active', viewName === 'rig-builder');
     document.getElementById('db-nav-about-btn')?.classList.toggle('is-active', viewName === 'about');
     document.getElementById('db-nav-contact-btn')?.classList.toggle('is-active', viewName === 'contact');
 
@@ -277,6 +279,8 @@
       renderCatalogPage();
     } else if (viewName === 'item') {
       renderItemPage();
+    } else if (viewName === 'rig-builder') {
+      window.ULAW_RIG_BUILDER?.onShow();
     } else {
       closeAutocomplete();
     }
@@ -728,7 +732,9 @@
     const btn = document.getElementById('db-nav-shop-btn');
     if (drop) {
       drop.classList.remove('is-open');
-      drop.classList.add('is-dismissed');
+      if (drop.matches(':hover')) {
+        drop.classList.add('is-dismissed');
+      }
       if (document.activeElement && drop.contains(document.activeElement)) {
         document.activeElement.blur();
       }
@@ -969,6 +975,54 @@
               ...(optionText ? { [item.optionLabel || 'Option']: optionText } : {})
             }
           }]
+        })
+      }).catch(err => console.log('Shopify Cart Notice:', err));
+    }
+  }
+
+  function addBatchToCart(items) {
+    if (!Array.isArray(items) || !items.length) return;
+    items.forEach(entry => {
+      if (!entry || !entry.title) return;
+      const existing = state.cart.find(i => i.key === entry.key);
+      if (existing) {
+        existing.qty += (entry.qty || 1);
+      } else {
+        state.cart.push({
+          key: entry.key,
+          toolId: entry.toolId || null,
+          title: entry.title,
+          brand: entry.brand || 'ULAW',
+          model: entry.model || '',
+          mpn: entry.mpn || '',
+          pouch: entry.pouch || 'Standard',
+          stamp: entry.stamp || entry.title,
+          price: Number(entry.price) || 0,
+          qty: entry.qty || 1,
+          isUlawHolster: entry.isUlawHolster !== false,
+          image: TOOLS[0].image
+        });
+      }
+    });
+
+    saveCart();
+    renderCart();
+    openCart();
+
+    const variantId = window.SHOPIFY_VARIANT_ID || document.querySelector('[data-shopify-variant-id]')?.getAttribute('data-shopify-variant-id');
+    if (variantId && parseInt(variantId, 10) > 0) {
+      fetch('/cart/add.js', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          items: items.map(entry => ({
+            id: parseInt(variantId, 10),
+            quantity: entry.qty || 1,
+            properties: {
+              'Product': entry.title,
+              'Configuration': entry.stamp || entry.pouch || ''
+            }
+          }))
         })
       }).catch(err => console.log('Shopify Cart Notice:', err));
     }
@@ -1370,6 +1424,11 @@
       });
     }
 
+    document.getElementById('db-nav-rig-btn')?.addEventListener('click', () => {
+      dismissShopDropdown();
+      showView('rig-builder');
+    });
+
     document.getElementById('db-nav-about-btn')?.addEventListener('click', () => {
       dismissShopDropdown();
       showView('about');
@@ -1408,8 +1467,12 @@
       openCatalog('holsters');
     });
 
-    document.getElementById('db-about-custom-btn')?.addEventListener('click', () => {
-      showView('build');
+    document.getElementById('db-about-rig-btn')?.addEventListener('click', () => {
+      showView('rig-builder');
+    });
+
+    document.getElementById('db-rig-back-btn')?.addEventListener('click', () => {
+      showView('home');
     });
 
     document.getElementById('db-contact-back-btn')?.addEventListener('click', () => {
@@ -1468,6 +1531,8 @@
           }
         }
         showView('product');
+      } else if (hash.startsWith('#build-belt') || hash.startsWith('#rig-builder')) {
+        showView('rig-builder');
       } else if (hash.startsWith('#build')) {
         showView('build');
       } else if (hash.startsWith('#shop')) {
@@ -1482,6 +1547,12 @@
         showView('home');
       }
     }
+    window.ULAW_RIG_BUILDER?.init({
+      addBatchToCart,
+      computeCartBogo,
+      formatPrice
+    });
+
     window.addEventListener('hashchange', checkHashRoute);
     checkHashRoute();
 
