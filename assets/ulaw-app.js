@@ -235,14 +235,15 @@
   // ==========================================================================
   function showView(viewName) {
     state.view = viewName;
+    document.querySelector('.db-shopify-wrapper')?.classList.toggle('is-home-view', viewName === 'home');
     document.getElementById('view-home')?.classList.toggle('is-visible', viewName === 'home');
     document.getElementById('view-product')?.classList.toggle('is-visible', viewName === 'product');
+    window.scrollTo(0, 0);
 
     if (viewName === 'product') {
       renderProductPage();
     } else {
       closeAutocomplete();
-      setTimeout(() => document.getElementById('db-search-input')?.focus(), 40);
     }
   }
 
@@ -860,6 +861,10 @@
 
     document.getElementById('db-back-btn')?.addEventListener('click', () => {
       showView('home');
+    });
+
+    document.getElementById('db-hero-cta')?.addEventListener('click', () => {
+      showView('product');
     });
 
     const searchInput = document.getElementById('db-search-input');

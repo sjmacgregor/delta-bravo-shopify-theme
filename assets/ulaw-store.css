@@ -1219,6 +1219,267 @@ button, input, select {
 }
 
 /* ==========================================================================
+   FULL-BLEED HOME VIDEO HERO & FLOATING HEADER
+   ========================================================================== */
+.db-shopify-wrapper {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.db-shopify-wrapper.is-home-view .db-header {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 20;
+  background: linear-gradient(to bottom, rgba(10, 14, 22, 0.5) 0%, rgba(10, 14, 22, 0) 100%);
+}
+
+.db-shopify-wrapper.is-home-view .db-logo__img {
+  filter: brightness(0) invert(1) drop-shadow(0 2px 8px rgba(0, 0, 0, 0.45));
+}
+
+.db-shopify-wrapper.is-home-view .db-logo__name {
+  color: #FFFFFF;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
+}
+
+.db-shopify-wrapper.is-home-view .db-cart-btn {
+  background: rgba(255, 255, 255, 0.14);
+  border-color: rgba(255, 255, 255, 0.35);
+  color: #FFFFFF;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+.db-shopify-wrapper.is-home-view .db-cart-btn:hover {
+  background: rgba(255, 255, 255, 0.24);
+  border-color: #FFFFFF;
+}
+
+.db-hero {
+  position: relative;
+  width: 100%;
+  min-height: 100vh;
+  min-height: 100svh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  background: #0E1117;
+  padding: 96px 24px 72px;
+}
+
+.db-hero-bg,
+.db-hero-bg__reel {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+}
+
+.db-hero-bg__video,
+.db-hero-bg__frame {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  display: block;
+  pointer-events: none;
+}
+
+.db-hero-bg__frame {
+  will-change: opacity, transform;
+}
+
+.db-hero-bg__frame--1 {
+  z-index: 1;
+  animation: db-reel-1 20s ease-in-out infinite;
+}
+
+.db-hero-bg__frame--2 {
+  z-index: 2;
+  opacity: 0;
+  animation: db-reel-2 20s ease-in-out infinite;
+}
+
+.db-hero-bg__frame--3 {
+  z-index: 3;
+  opacity: 0;
+  animation: db-reel-3 20s ease-in-out infinite;
+}
+
+.db-hero-bg__frame--4 {
+  z-index: 4;
+  opacity: 0;
+  animation: db-reel-4 20s ease-in-out infinite;
+}
+
+@keyframes db-reel-1 {
+  0% {
+    opacity: 1;
+    transform: scale(1.02) translate3d(0%, 0%, 0);
+  }
+  25% {
+    opacity: 1;
+    transform: scale(1.09) translate3d(-1.5%, -0.5%, 0);
+  }
+  30% {
+    opacity: 1;
+    transform: scale(1.09) translate3d(-1.5%, -0.5%, 0);
+  }
+  30.01% {
+    opacity: 0;
+    transform: scale(1.00) translate3d(0.5%, 0%, 0);
+  }
+  94.99% {
+    opacity: 0;
+    transform: scale(1.00) translate3d(0.5%, 0%, 0);
+  }
+  95% {
+    opacity: 1;
+    transform: scale(1.00) translate3d(0.5%, 0%, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1.02) translate3d(0%, 0%, 0);
+  }
+}
+
+@keyframes db-reel-2 {
+  0%, 25% {
+    opacity: 0;
+    transform: scale(1.04) translate3d(1.5%, 0%, 0);
+  }
+  30% {
+    opacity: 1;
+    transform: scale(1.055) translate3d(0.9%, -0.2%, 0);
+  }
+  55% {
+    opacity: 1;
+    transform: scale(1.12) translate3d(-1.5%, -0.8%, 0);
+  }
+  55.01%, 100% {
+    opacity: 0;
+    transform: scale(1.12) translate3d(-1.5%, -0.8%, 0);
+  }
+}
+
+@keyframes db-reel-3 {
+  0%, 50% {
+    opacity: 0;
+    transform: scale(1.00) translate3d(-1%, 0.5%, 0);
+  }
+  55% {
+    opacity: 1;
+    transform: scale(1.02) translate3d(-0.6%, 0.3%, 0);
+  }
+  80% {
+    opacity: 1;
+    transform: scale(1.11) translate3d(1.2%, -0.6%, 0);
+  }
+  80.01%, 100% {
+    opacity: 0;
+    transform: scale(1.11) translate3d(1.2%, -0.6%, 0);
+  }
+}
+
+@keyframes db-reel-4 {
+  0%, 75% {
+    opacity: 0;
+    transform: scale(1.09) translate3d(1%, -0.5%, 0);
+  }
+  80% {
+    opacity: 1;
+    transform: scale(1.075) translate3d(0.5%, -0.3%, 0);
+  }
+  95% {
+    opacity: 1;
+    transform: scale(1.02) translate3d(-0.8%, 0.3%, 0);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.00) translate3d(-1.2%, 0.5%, 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .db-hero-bg__frame {
+    animation: none;
+    opacity: 0;
+    transform: none;
+  }
+  .db-hero-bg__frame--1 {
+    opacity: 1;
+  }
+}
+
+.db-hero-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at center, rgba(10, 14, 22, calc(var(--db-hero-scrim, 0.45) * 0.65)) 0%, rgba(10, 14, 22, calc(var(--db-hero-scrim, 0.45) + 0.2)) 100%),
+    linear-gradient(to bottom, rgba(10, 14, 22, 0.35) 0%, rgba(10, 14, 22, var(--db-hero-scrim, 0.45)) 55%, rgba(10, 14, 22, 0.62) 100%);
+}
+
+.db-hero-content {
+  position: relative;
+  z-index: 2;
+  max-width: 780px;
+  width: 100%;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 28px;
+}
+
+.db-hero__title {
+  font-family: var(--db-font-display);
+  font-size: clamp(2.35rem, 5.8vw, 4.6rem);
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+  color: #FFFFFF;
+  max-width: 15ch;
+  text-shadow: 0 4px 28px rgba(0, 0, 0, 0.45);
+}
+
+.db-hero__cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 54px;
+  padding: 0 34px;
+  border-radius: 999px;
+  border: none;
+  background: #FFFFFF;
+  color: #111827;
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  cursor: pointer;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.28);
+  transition: transform 0.18s ease, background 0.18s ease, box-shadow 0.18s ease;
+}
+
+.db-hero__cta:hover {
+  background: #F3F1EC;
+  transform: translateY(-2px);
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.36);
+}
+
+.db-hero__cta:focus-visible {
+  outline: 2px solid #FFFFFF;
+  outline-offset: 4px;
+}
+
+/* ==========================================================================
    NO-IMAGES MODE (when "Show product & holster images" is disabled)
    ========================================================================== */
 .db-shopify-wrapper.db-no-images {
@@ -1253,5 +1514,17 @@ button, input, select {
   }
   .db-bogo-header-pill__text {
     display: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .db-header {
+    padding: 0 18px;
+  }
+  .db-hero {
+    padding: 84px 20px 56px;
+  }
+  .db-hero-content {
+    gap: 22px;
   }
 }
