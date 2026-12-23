@@ -638,7 +638,7 @@
       state.cart.push({
         key,
         toolId: null,
-        title: 'Custom ULAW Build',
+        title: 'Custom ULAW Holster',
         brand: configLabel,
         model: `· ${cleanNotes}`,
         mpn: '',
