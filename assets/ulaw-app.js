@@ -182,6 +182,15 @@
     heightOverride: 'auto',
     customWidthMm: TOOLS[0].defaultChannelWidth || 45,
     customImage: null,
+    clampOnly: false,
+    byo: {
+      config: 'full',
+      width: '30',
+      customWidthMm: 45,
+      height: '125',
+      mount: 'Mag Pouch Insert',
+      notes: ''
+    },
     cart: []
   };
 
@@ -238,10 +247,13 @@
     document.querySelector('.db-shopify-wrapper')?.classList.toggle('is-home-view', viewName === 'home');
     document.getElementById('view-home')?.classList.toggle('is-visible', viewName === 'home');
     document.getElementById('view-product')?.classList.toggle('is-visible', viewName === 'product');
+    document.getElementById('view-build')?.classList.toggle('is-visible', viewName === 'build');
     window.scrollTo(0, 0);
 
     if (viewName === 'product') {
       renderProductPage();
+    } else if (viewName === 'build') {
+      renderBuildPage();
     } else {
       closeAutocomplete();
     }
@@ -519,6 +531,121 @@
         </option>
       `).join('');
     }
+
+    // Clamp Only Checkbox
+    const clampOnlyInput = document.getElementById('db-clamp-only');
+    if (clampOnlyInput) {
+      clampOnlyInput.checked = !!state.clampOnly;
+      clampOnlyInput.closest('.db-checkbox-card')?.classList.toggle('is-checked', !!state.clampOnly);
+    }
+  }
+
+  // ==========================================================================
+  // BUILD YOUR OWN STARTER CONFIGURATOR
+  // ==========================================================================
+  function getByoUnitPrice() {
+    const { width, height } = state.byo;
+    if (width === 'custom') return 15;
+    if (width === '60_div') return 11;
+    if (width === '60') return height === '100' ? 10 : 11;
+    return height === '100' ? 8 : 9;
+  }
+
+  function renderBuildPage() {
+    const configEl = document.getElementById('db-byo-config');
+    const widthEl = document.getElementById('db-byo-width');
+    const customFieldEl = document.getElementById('db-byo-custom-width-field');
+    const customWidthEl = document.getElementById('db-byo-custom-width');
+    const heightEl = document.getElementById('db-byo-height');
+    const mountEl = document.getElementById('db-byo-mount');
+    const notesEl = document.getElementById('db-byo-notes');
+    const priceEl = document.getElementById('db-byo-price');
+
+    if (configEl) configEl.value = state.byo.config;
+    if (widthEl) widthEl.value = state.byo.width;
+    if (customFieldEl) {
+      customFieldEl.style.display = state.byo.width === 'custom' ? 'block' : 'none';
+    }
+    if (customWidthEl && document.activeElement !== customWidthEl) {
+      customWidthEl.value = state.byo.customWidthMm;
+    }
+    if (heightEl) heightEl.value = state.byo.height;
+    if (mountEl) mountEl.value = state.byo.mount;
+    if (notesEl && document.activeElement !== notesEl) {
+      notesEl.value = state.byo.notes;
+    }
+    if (priceEl) {
+      priceEl.textContent = formatPrice(getByoUnitPrice());
+    }
+  }
+
+  function addByoToCart() {
+    const { config, width, customWidthMm, height, mount, notes } = state.byo;
+    const cleanNotes = String(notes || '').trim();
+    const clampedCustomW = Math.max(15, Math.min(120, parseInt(customWidthMm, 10) || 45));
+    const configLabels = {
+      full: 'Full Holster',
+      clamp_only: 'Clamp Only',
+      channel_only: 'Channel Only'
+    };
+    const widthLabels = {
+      '30': '30 mm',
+      '60': '60 mm',
+      '60_div': '60 mm (30/30 Divided)',
+      custom: `${clampedCustomW} mm (Custom)`
+    };
+    const configLabel = configLabels[config] || 'Full Holster';
+    const widthLabel = widthLabels[width] || '30 mm';
+    const price = getByoUnitPrice();
+    const key = `byo-${config}-${width}-${width === 'custom' ? clampedCustomW : 'std'}-${height}-${mount}-${cleanNotes.toLowerCase()}`;
+    const modelDesc = `${configLabel} · ${widthLabel} × ${height} mm${cleanNotes ? ' · ' + cleanNotes : ''}`;
+    const existing = state.cart.find(i => i.key === key);
+
+    if (existing) {
+      existing.qty += 1;
+    } else {
+      state.cart.push({
+        key,
+        toolId: null,
+        title: 'Custom ULAW Build',
+        brand: 'Custom',
+        model: modelDesc,
+        mpn: '',
+        pouch: mount,
+        stamp: `BYO · ${configLabel} · ${height}×${width === 'custom' ? clampedCustomW : width}`,
+        price,
+        qty: 1,
+        image: TOOLS[0].image
+      });
+    }
+
+    saveCart();
+    renderCart();
+    openCart();
+
+    const promo = computeCartBogo(state.cart);
+    const variantId = window.SHOPIFY_VARIANT_ID || document.querySelector('[data-shopify-variant-id]')?.getAttribute('data-shopify-variant-id');
+    if (variantId && parseInt(variantId, 10) > 0) {
+      fetch('/cart/add.js', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          items: [{
+            id: parseInt(variantId, 10),
+            quantity: 1,
+            properties: {
+              'Build Type': 'Build Your Own',
+              'Configuration': configLabel,
+              'Channel Width': widthLabel,
+              'Channel Height': `${height} mm`,
+              'Mount Style': mount,
+              'Tool / Dimensions': cleanNotes || 'Not specified',
+              'Promo Deal': `Huge Deal: Buy 1 Get 1 Free (${promo.freeCount}/1 Free ULAW Applied)`
+            }
+          }]
+        })
+      }).catch(err => console.log('Shopify Cart Notice:', err));
+    }
   }
 
   // ==========================================================================
@@ -601,7 +728,8 @@
   function addToCart() {
     const cfg = getActiveConfig();
     const { tool } = cfg;
-    const key = `${cfg.sku}-${state.pouchId}`;
+    const isClampOnly = !!state.clampOnly;
+    const key = `${cfg.sku}-${state.pouchId}${isClampOnly ? '-clamp-only' : ''}`;
     const activeImgSrc = state.customImage || tool.image;
     const existing = state.cart.find(i => i.key === key);
 
@@ -613,12 +741,12 @@
       state.cart.push({
         key,
         toolId: tool.id,
-        title: 'ULAW Holster',
+        title: isClampOnly ? 'ULAW Clamp Only' : 'ULAW Holster',
         brand: tool.brand,
         model: tool.model,
         mpn: tool.mpn,
-        pouch: cfg.pouch.name,
-        stamp: `ULAW ${cfg.clampMark} · ${cfg.channelMark}`,
+        pouch: isClampOnly ? `Clamp Only · ${cfg.clampMark}` : cfg.pouch.name,
+        stamp: isClampOnly ? `ULAW ${cfg.clampMark} (Clamp Only)` : `ULAW ${cfg.clampMark} · ${cfg.channelMark}`,
         price: cfg.unitPrice,
         qty: 1,
         image: activeImgSrc
@@ -642,11 +770,12 @@
             id: parseInt(variantId, 10),
             quantity: 1,
             properties: {
+              'Configuration': isClampOnly ? 'Clamp Only (No Outer Channel)' : 'Full Holster (Clamp + Channel)',
               'Tool Brand': tool.brand,
               'Tool Model': tool.model,
               'Part Number': tool.mpn,
-              'Channel': cfg.pouch.name,
-              'Holster Spec': `ULAW ${cfg.clampMark} · ${cfg.channelMark}`,
+              'Channel': isClampOnly ? 'None (Clamp Only)' : cfg.pouch.name,
+              'Holster Spec': isClampOnly ? `ULAW ${cfg.clampMark} (Clamp Only)` : `ULAW ${cfg.clampMark} · ${cfg.channelMark}`,
               'Promo Deal': `Huge Deal: Buy 1 Get 1 Free (${promo.freeCount}/1 Free ULAW Applied)`
             }
           }]
@@ -743,6 +872,7 @@
       const discountBadgeHtml = rb.rowFreeQty > 0
         ? `<span class="db-cart-row__bogo-tag">1 FREE (BOGO)</span>`
         : '';
+      const mpnSuffix = item.mpn ? ` (#${escapeHtml(item.mpn)})` : '';
 
       return `
         <div class="db-cart-row">
@@ -752,7 +882,7 @@
               <span>${escapeHtml(item.title)} — ${priceHtml}</span>
               ${discountBadgeHtml}
             </div>
-            <div class="db-cart-row__meta">${escapeHtml(item.brand)} ${escapeHtml(item.model)} (#${escapeHtml(item.mpn)})</div>
+            <div class="db-cart-row__meta">${escapeHtml(item.brand)} ${escapeHtml(item.model)}${mpnSuffix}</div>
             <div class="db-cart-row__controls">
               <span class="db-cart-row__meta">${escapeHtml(item.pouch)}</span>
               <div class="db-cart-qty">
@@ -867,6 +997,56 @@
       showView('product');
     });
 
+    document.getElementById('db-clamp-only')?.addEventListener('change', (e) => {
+      state.clampOnly = !!e.target.checked;
+      renderProductPage();
+    });
+
+    document.getElementById('db-build-your-own-btn')?.addEventListener('click', () => {
+      showView('build');
+    });
+
+    document.getElementById('db-build-back-btn')?.addEventListener('click', () => {
+      showView('product');
+    });
+
+    document.getElementById('db-byo-config')?.addEventListener('change', (e) => {
+      state.byo.config = e.target.value;
+      renderBuildPage();
+    });
+
+    document.getElementById('db-byo-width')?.addEventListener('change', (e) => {
+      state.byo.width = e.target.value;
+      renderBuildPage();
+      if (state.byo.width === 'custom') {
+        document.getElementById('db-byo-custom-width')?.focus();
+      }
+    });
+
+    document.getElementById('db-byo-custom-width')?.addEventListener('input', (e) => {
+      const val = parseInt(e.target.value, 10);
+      if (!isNaN(val)) {
+        state.byo.customWidthMm = Math.max(15, Math.min(120, val));
+        renderBuildPage();
+      }
+    });
+
+    document.getElementById('db-byo-height')?.addEventListener('change', (e) => {
+      state.byo.height = e.target.value;
+      renderBuildPage();
+    });
+
+    document.getElementById('db-byo-mount')?.addEventListener('change', (e) => {
+      state.byo.mount = e.target.value;
+      renderBuildPage();
+    });
+
+    document.getElementById('db-byo-notes')?.addEventListener('input', (e) => {
+      state.byo.notes = e.target.value;
+    });
+
+    document.getElementById('db-byo-add-btn')?.addEventListener('click', addByoToCart);
+
     const searchInput = document.getElementById('db-search-input');
     const searchForm = document.getElementById('db-search-form');
     const clearBtn = document.getElementById('db-search-clear');
@@ -888,6 +1068,8 @@
           }
         }
         showView('product');
+      } else if (hash.startsWith('#build')) {
+        showView('build');
       } else if (hash === '#home' || hash === '') {
         showView('home');
       }

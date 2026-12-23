@@ -105,10 +105,99 @@
             <select id="db-select-model" class="db-select"></select>
           </div>
 
+          <div class="db-field">
+            <label class="db-checkbox-card" for="db-clamp-only">
+              <input type="checkbox" id="db-clamp-only" class="db-checkbox-card__input" />
+              <span class="db-checkbox-card__body">
+                <span class="db-checkbox-card__title">Clamp Only</span>
+                <span class="db-checkbox-card__sub">Wave-spring clamp insert only (no outer channel)</span>
+              </span>
+            </label>
+          </div>
+
           <button type="button" class="db-add-btn" id="db-add-btn">
             Add to Cart
           </button>
+
+          <div class="db-card-divider" aria-hidden="true">
+            <span>or</span>
+          </div>
+
+          <button type="button" class="db-byo-btn" id="db-build-your-own-btn">
+            <span>Build Your Own</span>
+            <span aria-hidden="true">&rarr;</span>
+          </button>
         </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- VIEW 3: BUILD YOUR OWN MENU -->
+  <section class="db-view" id="view-build">
+    <div class="db-build">
+      <button type="button" class="db-back-btn" id="db-build-back-btn">
+        &larr; Back to ULAW Holster
+      </button>
+
+      <div class="db-config-card">
+        <div class="db-product-header">
+          <div>
+            <h1 class="db-product-title">Build Your Own</h1>
+            <p class="db-build-subtitle">Configure a custom ULAW holster from scratch.</p>
+          </div>
+          <span class="db-product-price" id="db-byo-price">$9</span>
+        </div>
+
+        <div class="db-field">
+          <label class="db-label" for="db-byo-config">Configuration</label>
+          <select id="db-byo-config" class="db-select">
+            <option value="full">Full Holster (Clamp + Channel)</option>
+            <option value="clamp_only">Clamp Only (No Outer Channel)</option>
+            <option value="channel_only">Channel Only</option>
+          </select>
+        </div>
+
+        <div class="db-field">
+          <label class="db-label" for="db-byo-width">Channel Width</label>
+          <select id="db-byo-width" class="db-select">
+            <option value="30">30 mm — Pistol Mag Pouch</option>
+            <option value="60">60 mm — Rifle Mag Pouch</option>
+            <option value="60_div">60 mm — 30/30 Divided</option>
+            <option value="custom">Custom Width (mm)</option>
+          </select>
+        </div>
+
+        <div class="db-field" id="db-byo-custom-width-field" style="display:none;">
+          <label class="db-label" for="db-byo-custom-width">Custom Width (mm)</label>
+          <input type="number" id="db-byo-custom-width" class="db-input" min="15" max="120" value="45" />
+        </div>
+
+        <div class="db-field">
+          <label class="db-label" for="db-byo-height">Channel Height</label>
+          <select id="db-byo-height" class="db-select">
+            <option value="100">100 mm</option>
+            <option value="125" selected>125 mm</option>
+            <option value="150">150 mm</option>
+          </select>
+        </div>
+
+        <div class="db-field">
+          <label class="db-label" for="db-byo-mount">Mount Style</label>
+          <select id="db-byo-mount" class="db-select">
+            <option value="Mag Pouch Insert">Mag Pouch Insert</option>
+            <option value="MOLLE">MOLLE / PALS</option>
+            <option value="Belt Clip">Belt Clip</option>
+          </select>
+        </div>
+
+        <div class="db-field">
+          <label class="db-label" for="db-byo-notes">Tool / Dimensions <span class="db-label__opt">Optional</span></label>
+          <input type="text" id="db-byo-notes" class="db-input" placeholder="e.g. Tool name, width, depth..." />
+        </div>
+
+        <button type="button" class="db-add-btn" id="db-byo-add-btn">
+          Add Custom Build to Cart
+        </button>
       </div>
     </div>
   </section>
