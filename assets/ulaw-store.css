@@ -3189,6 +3189,84 @@ body.db-rig-dragging {
   font-size: 0.8rem;
 }
 
+.db-rig-base-search-wrap {
+  position: relative;
+  width: 100%;
+}
+
+.db-rig-base-search {
+  width: 100%;
+  padding: 8px 10px;
+  font-size: 0.8rem;
+}
+
+.db-rig-base-results {
+  display: none;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 4px;
+  padding: 4px;
+  border: 1px solid var(--db-border);
+  border-radius: 9px;
+  background: var(--db-surface);
+  max-height: 168px;
+  overflow-y: auto;
+  box-shadow: 0 6px 16px rgba(20, 21, 24, 0.06);
+}
+
+.db-rig-base-results.is-open {
+  display: flex;
+}
+
+.db-rig-base-option {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 9px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--db-text);
+  font-size: 0.78rem;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.12s ease, border-color 0.12s ease;
+}
+
+.db-rig-base-option:hover {
+  background: var(--db-bg);
+  border-color: var(--db-border-strong);
+}
+
+.db-rig-base-option.is-selected {
+  background: #FFFBF2;
+  border-color: #D97706;
+}
+
+.db-rig-base-option__name {
+  flex: 1;
+  min-width: 0;
+  line-height: 1.25;
+}
+
+.db-rig-base-option__price {
+  font-family: var(--db-font-mono);
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--db-dark);
+  flex-shrink: 0;
+}
+
+.db-rig-base-no-match {
+  padding: 8px 10px;
+  font-size: 0.76rem;
+  color: var(--db-muted);
+  text-align: center;
+}
+
 .db-rig-pricing {
   margin-top: auto;
   border-top: 1px solid var(--db-well);

@@ -543,8 +543,18 @@
 
           <div class="db-rig-base-options" id="db-rig-base-options" style="display:none;">
             <div class="db-rig-base-field">
-              <label class="db-label" for="db-rig-base-model" id="db-rig-base-model-label">Belt</label>
-              <select id="db-rig-base-model" class="db-select db-rig-base-select"></select>
+              <label class="db-label" for="db-rig-base-search" id="db-rig-base-model-label">Belt</label>
+              <div class="db-rig-base-search-wrap" id="db-rig-base-search-wrap">
+                <input
+                  type="search"
+                  id="db-rig-base-search"
+                  class="db-input db-rig-base-search"
+                  placeholder="Search for a belt..."
+                  autocomplete="off"
+                  aria-label="Search for a belt"
+                />
+                <div class="db-rig-base-results" id="db-rig-base-results" role="listbox" aria-label="Matching belts"></div>
+              </div>
             </div>
             <div class="db-rig-base-field">
               <label class="db-label" for="db-rig-base-size">Size</label>

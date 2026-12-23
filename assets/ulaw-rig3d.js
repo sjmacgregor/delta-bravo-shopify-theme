@@ -111,6 +111,11 @@ window.ULAW_RIG_BUILDER = (function () {
       belt: '',
       carrier: ''
     },
+    baseQuery: {
+      belt: '',
+      carrier: ''
+    },
+    baseDropdownOpen: false,
     baseSize: {
       belt: 'Medium (32–36")',
       carrier: 'Small / Medium (SAPI M)'
@@ -1282,6 +1287,64 @@ window.ULAW_RIG_BUILDER = (function () {
     });
   }
 
+  function getFilteredBaseModels() {
+    const isBelt = state.platform === 'belt';
+    const models = getBaseModels(state.platform);
+    const selectedBase = getSelectedBaseModel(state.platform);
+    const rawQ = (state.baseQuery[state.platform] || '').trim().toLowerCase();
+    const showAll = !rawQ || (selectedBase && rawQ === selectedBase.name.toLowerCase());
+    if (showAll) return models;
+    return models.filter(m => {
+      const hay = `${m.name} $${m.price} ${isBelt ? 'belt' : 'plate carrier'}`.toLowerCase();
+      return rawQ.split(/\s+/).every(tok => hay.includes(tok));
+    });
+  }
+
+  function selectBaseModel(model) {
+    if (!model) return;
+    state.baseModelId[state.platform] = model.id;
+    state.baseQuery[state.platform] = model.name;
+    state.baseDropdownOpen = false;
+    const searchEl = document.getElementById('db-rig-base-search');
+    if (searchEl) searchEl.value = model.name;
+    renderSummary();
+  }
+
+  function renderBaseResults() {
+    const resultsEl = document.getElementById('db-rig-base-results');
+    if (!resultsEl) return;
+    const isBelt = state.platform === 'belt';
+    const isOpen = !!(state.baseDropdownOpen && state.includeBase);
+    resultsEl.classList.toggle('is-open', isOpen);
+    resultsEl.setAttribute('aria-label', isBelt ? 'Matching belts' : 'Matching plate carriers');
+    if (!isOpen) {
+      resultsEl.innerHTML = '';
+      return;
+    }
+
+    const selectedBase = getSelectedBaseModel(state.platform);
+    const matches = getFilteredBaseModels();
+    if (!matches.length) {
+      resultsEl.innerHTML = `<div class="db-rig-base-no-match">No ${isBelt ? 'belts' : 'plate carriers'} matched "${escapeHtml(state.baseQuery[state.platform] || '')}".</div>`;
+      return;
+    }
+
+    resultsEl.innerHTML = matches.map(m => `
+      <button type="button" class="db-rig-base-option ${selectedBase && selectedBase.id === m.id ? 'is-selected' : ''}" role="option" aria-selected="${selectedBase && selectedBase.id === m.id ? 'true' : 'false'}" data-rig-base-pick="${escapeHtml(m.id)}">
+        <span class="db-rig-base-option__name">${escapeHtml(m.name)}</span>
+        <span class="db-rig-base-option__price">${api.formatPrice(m.price)}</span>
+      </button>
+    `).join('');
+
+    resultsEl.querySelectorAll('[data-rig-base-pick]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const id = btn.getAttribute('data-rig-base-pick');
+        const picked = getBaseModels(state.platform).find(m => m.id === id);
+        if (picked) selectBaseModel(picked);
+      });
+    });
+  }
+
   function renderSummary() {
     const plat = BASE_PLATFORMS[state.platform];
     const mounted = state.mounted[state.platform];
@@ -1293,13 +1356,12 @@ window.ULAW_RIG_BUILDER = (function () {
     const baseCheck = document.getElementById('db-rig-include-base');
     const baseOpts = document.getElementById('db-rig-base-options');
     const baseModelLabel = document.getElementById('db-rig-base-model-label');
-    const baseModelSelect = document.getElementById('db-rig-base-model');
+    const baseSearchEl = document.getElementById('db-rig-base-search');
     const baseSizeSelect = document.getElementById('db-rig-base-size');
 
     const isBelt = state.platform === 'belt';
     const baseTypeLabel = isBelt ? 'Belt' : 'Plate Carrier';
     const selectedBase = getSelectedBaseModel(state.platform);
-    const models = getBaseModels(state.platform);
     const sizes = BASE_SIZES[state.platform] || BASE_SIZES.belt;
     if (!sizes.includes(state.baseSize[state.platform])) {
       state.baseSize[state.platform] = sizes[0];
@@ -1319,17 +1381,15 @@ window.ULAW_RIG_BUILDER = (function () {
     if (baseOpts) baseOpts.style.display = state.includeBase ? 'flex' : 'none';
     if (baseModelLabel) baseModelLabel.textContent = baseTypeLabel;
 
-    if (baseModelSelect) {
-      baseModelSelect.innerHTML = `
-        <option value="" disabled ${!selectedBase ? 'selected' : ''}>Select ${baseTypeLabel}</option>
-        ${models.map(m => `
-          <option value="${escapeHtml(m.id)}" ${selectedBase && m.id === selectedBase.id ? 'selected' : ''}>
-            ${escapeHtml(m.name)} — ${api.formatPrice(m.price)}
-          </option>
-        `).join('')}
-      `;
-      baseModelSelect.classList.toggle('is-placeholder', !selectedBase);
+    if (baseSearchEl) {
+      const placeholder = isBelt ? 'Search for a belt...' : 'Search for a plate carrier...';
+      baseSearchEl.placeholder = placeholder;
+      baseSearchEl.setAttribute('aria-label', placeholder);
+      if (document.activeElement !== baseSearchEl) {
+        baseSearchEl.value = selectedBase ? selectedBase.name : (state.baseQuery[state.platform] || '');
+      }
     }
+    renderBaseResults();
 
     if (baseSizeSelect) {
       baseSizeSelect.innerHTML = sizes.map(sz => `
@@ -1612,9 +1672,14 @@ window.ULAW_RIG_BUILDER = (function () {
     state.platform = targetPlatform;
     state.rigColor = RIG_COLORS[preset.rigColor] ? preset.rigColor : 'black';
     state.includeBase = !!preset.includeBase;
+    state.baseDropdownOpen = false;
     if (typeof preset.baseModelId === 'string') {
-      const validModel = getBaseModels(targetPlatform).some(m => m.id === preset.baseModelId);
-      state.baseModelId[targetPlatform] = validModel ? preset.baseModelId : '';
+      const validModel = getBaseModels(targetPlatform).find(m => m.id === preset.baseModelId);
+      state.baseModelId[targetPlatform] = validModel ? validModel.id : '';
+      state.baseQuery[targetPlatform] = validModel ? validModel.name : '';
+    } else {
+      const curModel = getSelectedBaseModel(targetPlatform);
+      state.baseQuery[targetPlatform] = curModel ? curModel.name : '';
     }
     if (typeof preset.baseSize === 'string' && preset.baseSize) {
       const sizes = BASE_SIZES[targetPlatform] || BASE_SIZES.belt;
@@ -1860,6 +1925,7 @@ window.ULAW_RIG_BUILDER = (function () {
         if (!BASE_PLATFORMS[next] || next === state.platform) return;
         state.platform = next;
         state.selectedUid = null;
+        state.baseDropdownOpen = false;
         state.cam.targetYaw = CAMERA_PRESETS.iso.yaw;
         state.cam.targetPitch = next === 'carrier' ? 0.20 : CAMERA_PRESETS.iso.pitch;
         state.cam.targetDist = next === 'carrier' ? 5.6 : CAMERA_PRESETS.iso.dist;
@@ -1919,14 +1985,50 @@ window.ULAW_RIG_BUILDER = (function () {
       renderPaletteList();
     });
 
-    // Base platform add-on checkbox, model & size
+    // Base platform add-on checkbox, search & size
     document.getElementById('db-rig-include-base')?.addEventListener('change', (e) => {
       state.includeBase = !!e.target.checked;
+      if (!state.includeBase) {
+        state.baseDropdownOpen = false;
+      }
       renderSummary();
     });
-    document.getElementById('db-rig-base-model')?.addEventListener('change', (e) => {
-      state.baseModelId[state.platform] = e.target.value;
-      renderSummary();
+    const baseSearchInput = document.getElementById('db-rig-base-search');
+    const baseSearchWrap = document.getElementById('db-rig-base-search-wrap');
+    if (baseSearchInput) {
+      baseSearchInput.addEventListener('focus', () => {
+        state.baseDropdownOpen = true;
+        renderBaseResults();
+      });
+      baseSearchInput.addEventListener('input', (e) => {
+        const val = e.target.value;
+        state.baseQuery[state.platform] = val;
+        const cur = getSelectedBaseModel(state.platform);
+        if (cur && cur.name.toLowerCase() !== val.trim().toLowerCase()) {
+          state.baseModelId[state.platform] = '';
+        }
+        state.baseDropdownOpen = true;
+        renderSummary();
+      });
+      baseSearchInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          state.baseDropdownOpen = false;
+          renderBaseResults();
+        } else if (e.key === 'Enter') {
+          const matches = getFilteredBaseModels();
+          if (matches.length) {
+            e.preventDefault();
+            selectBaseModel(matches[0]);
+            baseSearchInput.blur();
+          }
+        }
+      });
+    }
+    document.addEventListener('click', (e) => {
+      if (state.baseDropdownOpen && baseSearchWrap && !baseSearchWrap.contains(e.target)) {
+        state.baseDropdownOpen = false;
+        renderBaseResults();
+      }
     });
     document.getElementById('db-rig-base-size')?.addEventListener('change', (e) => {
       state.baseSize[state.platform] = e.target.value;
