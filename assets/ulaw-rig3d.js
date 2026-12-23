@@ -60,17 +60,6 @@ window.ULAW_RIG_BUILDER = (function () {
     left: { yaw: -Math.PI / 2, pitch: 0.20, dist: 6.05 }
   };
 
-  const FILTER_CHIPS = [
-    { id: 'all', label: 'All' },
-    { id: 'Pliers', label: 'Pliers' },
-    { id: 'Drivers', label: 'Drivers' },
-    { id: 'Knives', label: 'Knives' },
-    { id: 'Markers', label: 'Markers' },
-    { id: 'Multi-Tool', label: 'Multi-Tool' },
-    { id: 'Tapes', label: 'Tapes' },
-    { id: 'Specialty', label: 'Specialty' }
-  ];
-
   // --------------------------------------------------------------------------
   // STATE
   // --------------------------------------------------------------------------
@@ -79,7 +68,6 @@ window.ULAW_RIG_BUILDER = (function () {
     rigColor: 'black',
     includeBase: false,
     baseSize: 'Medium (32–36")',
-    paletteFilter: 'all',
     paletteQuery: '',
     nextUid: 1,
     selectedUid: null,
@@ -1076,29 +1064,11 @@ window.ULAW_RIG_BUILDER = (function () {
     });
   }
 
-  function renderPaletteFilters() {
-    const el = document.getElementById('db-rig-palette-filters');
-    if (!el) return;
-    el.innerHTML = FILTER_CHIPS.map(chip => `
-      <button type="button" class="db-rig-chip ${chip.id === state.paletteFilter ? 'is-active' : ''}" data-rig-filter="${escapeHtml(chip.id)}">
-        ${escapeHtml(chip.label)}
-      </button>
-    `).join('');
-    el.querySelectorAll('[data-rig-filter]').forEach(btn => {
-      btn.addEventListener('click', () => {
-        state.paletteFilter = btn.getAttribute('data-rig-filter') || 'all';
-        renderPaletteFilters();
-        renderPaletteList();
-      });
-    });
-  }
-
   function renderPaletteList() {
     const el = document.getElementById('db-rig-palette-list');
     if (!el) return;
     const q = (state.paletteQuery || '').trim().toLowerCase();
     const filtered = PALETTE_ITEMS.filter(item => {
-      if (state.paletteFilter !== 'all' && item.filter !== state.paletteFilter) return false;
       if (!q) return true;
       return `${item.name} ${item.sub} ${item.filter}`.toLowerCase().includes(q);
     });
@@ -1669,7 +1639,6 @@ window.ULAW_RIG_BUILDER = (function () {
     initialized = true;
 
     buildPalette();
-    renderPaletteFilters();
     renderPaletteList();
     bindCanvasEvents();
 

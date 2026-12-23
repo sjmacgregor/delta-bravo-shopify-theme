@@ -2585,40 +2585,11 @@ body.db-rig-dragging {
   font-size: 0.86rem;
 }
 
-.db-rig-filters {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 5px;
-}
-
-.db-rig-chip {
-  border: 1px solid var(--db-border);
-  background: var(--db-bg);
-  color: var(--db-slate);
-  border-radius: 999px;
-  padding: 4px 10px;
-  font-size: 0.74rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: background 0.12s ease, color 0.12s ease, border-color 0.12s ease;
-}
-
-.db-rig-chip:hover {
-  border-color: var(--db-border-strong);
-  color: var(--db-dark);
-}
-
-.db-rig-chip.is-active {
-  background: var(--db-dark);
-  color: #FFFFFF;
-  border-color: var(--db-dark);
-}
-
 .db-rig-palette-list {
   display: flex;
   flex-direction: column;
   gap: 7px;
-  max-height: 455px;
+  max-height: 530px;
   overflow-y: auto;
   padding-right: 2px;
 }
