@@ -10,12 +10,15 @@
     MAG_POUCH_OPTIONS,
     STREAM_ITEMS,
     PRODUCT_GALLERY,
+    DEFAULT_HOLSTER_IMAGE: CATALOG_DEFAULT_HOLSTER_IMAGE,
     STORE_CATEGORIES = [],
     CATALOG_PRODUCTS = [],
     getRecommendedChannelId,
     computeUlawConfiguration,
     searchTools
   } = window.ULAW_CATALOG;
+
+  const DEFAULT_HOLSTER_IMAGE = CATALOG_DEFAULT_HOLSTER_IMAGE || (PRODUCT_GALLERY && PRODUCT_GALLERY[0] && PRODUCT_GALLERY[0].src) || TOOLS[0].image;
 
   function isProductImagesEnabled() {
     return window.ULAW_SHOW_IMAGES === true;
@@ -194,6 +197,7 @@
     catalogQuery: '',
     activeItemId: '',
     itemOption: '',
+    itemImage: null,
     productReturnView: 'home',
     cart: []
   };
@@ -485,18 +489,29 @@
   // ==========================================================================
   function renderProductPage() {
     const cfg = getActiveConfig();
-    const previewTool = cfg ? cfg.tool : TOOLS[0];
-    const activeImgSrc = state.customImage || previewTool.image;
+    const selectedTypeObj = state.toolTypeName ? (TOOL_TYPES.find(t => t.name === state.toolTypeName) || null) : null;
+    const typePreviewTool = selectedTypeObj ? (getToolsForType(selectedTypeObj)[0] || null) : null;
+    const previewTool = cfg ? cfg.tool : typePreviewTool;
+    const activeImgSrc = state.customImage || (previewTool && previewTool.image) || DEFAULT_HOLSTER_IMAGE;
 
     if (isProductImagesEnabled()) {
       // Image
       const imgEl = document.getElementById('db-product-img');
       if (imgEl) {
         imgEl.src = activeImgSrc;
-        imgEl.alt = cfg ? `${previewTool.brand} ${previewTool.model} in ULAW Holster` : 'Tool in ULAW Holster';
+        if (state.customImage && PRODUCT_GALLERY) {
+          const matchedPhoto = PRODUCT_GALLERY.find(p => p.src === state.customImage);
+          imgEl.alt = matchedPhoto ? matchedPhoto.alt : 'ULAW Modular Tool Holster';
+        } else if (cfg) {
+          imgEl.alt = `${cfg.tool.brand} ${cfg.tool.model} in ULAW Holster`;
+        } else if (selectedTypeObj) {
+          imgEl.alt = `ULAW ${selectedTypeObj.name} Holster`;
+        } else {
+          imgEl.alt = 'ULAW Modular Tool Holster Lineup';
+        }
       }
 
-      // 5 Real Photo Thumbnails
+      // Studio Photo Thumbnails
       const thumbsEl = document.getElementById('db-thumbs');
       if (thumbsEl && PRODUCT_GALLERY) {
         thumbsEl.innerHTML = PRODUCT_GALLERY.map(photo => `
@@ -687,7 +702,7 @@
         price,
         qty: 1,
         isUlawHolster: true,
-        image: TOOLS[0].image
+        image: DEFAULT_HOLSTER_IMAGE
       });
     }
 
@@ -833,9 +848,17 @@
       const specsHtml = (prod.specs || []).map(spec => `
         <span class="db-spec-chip">${escapeHtml(spec)}</span>
       `).join('');
+      const mediaHtml = (isProductImagesEnabled() && prod.image)
+        ? `
+          <div class="db-product-card__media${prod.imageFit === 'cover' ? ' is-cover' : ''}">
+            <img class="db-product-card__img" src="${escapeHtml(prod.image)}" alt="${escapeHtml(prod.name)}" loading="lazy"${prod.imagePos ? ` style="object-position:${escapeHtml(prod.imagePos)};"` : ''} />
+          </div>
+        `
+        : '';
 
       return `
         <button type="button" class="db-product-card" data-catalog-id="${escapeHtml(prod.id)}">
+          ${mediaHtml}
           <div class="db-product-card__badges">${badges.join('')}</div>
           <div class="db-product-card__title">${escapeHtml(prod.name)}</div>
           <p class="db-product-card__summary">${escapeHtml(prod.summary)}</p>
@@ -876,6 +899,7 @@
     if (!item) return;
     state.activeItemId = item.id;
     state.itemOption = '';
+    state.itemImage = null;
     showView('item');
   }
 
@@ -902,6 +926,44 @@
     if (titleEl) titleEl.textContent = item.name;
     const itemPhotoSubEl = document.getElementById('db-item-photo-sub');
     if (itemPhotoSubEl) itemPhotoSubEl.textContent = item.name;
+
+    if (isProductImagesEnabled()) {
+      const cardEl = document.getElementById('db-item-image-card');
+      const imgEl = document.getElementById('db-item-img');
+      const thumbsEl = document.getElementById('db-item-thumbs');
+      const gallery = Array.isArray(item.gallery) ? item.gallery : [];
+      const activeEntry = (state.itemImage && gallery.find(g => g.src === state.itemImage))
+        || gallery[0]
+        || { src: item.image || DEFAULT_HOLSTER_IMAGE, alt: item.name, fit: item.imageFit || 'contain', pos: item.imagePos || '' };
+      const isCover = activeEntry.fit === 'cover';
+
+      if (cardEl) cardEl.classList.toggle('is-cover', isCover);
+      if (imgEl) {
+        imgEl.src = activeEntry.src;
+        imgEl.alt = activeEntry.alt || item.name;
+        imgEl.style.objectPosition = activeEntry.pos || 'center';
+      }
+      if (thumbsEl) {
+        if (gallery.length > 1) {
+          thumbsEl.style.display = 'grid';
+          thumbsEl.innerHTML = gallery.map(g => `
+            <button type="button" class="db-thumb${g.fit === 'cover' ? ' is-cover' : ''}${g.src === activeEntry.src ? ' is-active' : ''}" data-item-photo-src="${escapeHtml(g.src)}" aria-label="${escapeHtml(g.alt || item.name)}">
+              <img src="${escapeHtml(g.src)}" alt="${escapeHtml(g.alt || item.name)}"${g.pos ? ` style="object-position:${escapeHtml(g.pos)};"` : ''} />
+            </button>
+          `).join('');
+          thumbsEl.querySelectorAll('[data-item-photo-src]').forEach(btn => {
+            btn.addEventListener('click', () => {
+              state.itemImage = btn.getAttribute('data-item-photo-src');
+              renderItemPage();
+            });
+          });
+        } else {
+          thumbsEl.style.display = 'none';
+          thumbsEl.innerHTML = '';
+        }
+      }
+    }
+
     if (priceEl) priceEl.textContent = item.priceDisplay || formatPrice(item.price);
     if (descEl) descEl.textContent = item.description || item.summary || '';
     if (specsEl) {
@@ -957,7 +1019,7 @@
         price: item.price,
         qty: 1,
         isUlawHolster: false,
-        image: TOOLS[0].image
+        image: item.image || DEFAULT_HOLSTER_IMAGE
       });
     }
 
@@ -1005,7 +1067,7 @@
           price: Number(entry.price) || 0,
           qty: entry.qty || 1,
           isUlawHolster: entry.isUlawHolster !== false,
-          image: TOOLS[0].image
+          image: entry.image || resolveCartItemImage(entry)
         });
       }
     });
@@ -1097,16 +1159,25 @@
   }
 
   function resolveCartItemImage(item) {
-    if (!item) return TOOLS[0].image;
+    if (!item) return DEFAULT_HOLSTER_IMAGE;
+    const isLegacyImage = !item.image || typeof item.image !== 'string' ||
+      /(^|\/)(knife-holster|knipex-pliers-ulaw|marker-holster|milwaukee-pliers-ulaw|multitool-holster|pica-dry-ulaw|pliers-holster|scissors-125x30-ulaw|screwdriver-holster|stream-|tapemeasure-holster|ulaw-side-profile)\./i.test(item.image);
+
     const matchedTool = TOOLS.find(t =>
       (item.toolId && t.id === item.toolId) ||
       (item.mpn && t.mpn === item.mpn) ||
       (item.model && t.model === item.model && (!item.brand || t.brand === item.brand))
     );
-    if (matchedTool && matchedTool.category === 'Screwdrivers' && (!item.image || item.image.includes('pica-dry-ulaw'))) {
+    if (matchedTool && isLegacyImage && matchedTool.image) {
       return matchedTool.image;
     }
-    if (item.image && typeof item.image === 'string') {
+
+    const matchedCatalog = CATALOG_PRODUCTS.find(p => p && p.name && item.title && p.name === item.title);
+    if (matchedCatalog && isLegacyImage && matchedCatalog.image) {
+      return matchedCatalog.image;
+    }
+
+    if (item.image && typeof item.image === 'string' && !isLegacyImage) {
       if (window.ULAW_ASSET_URLS && item.image.startsWith('assets/images/')) {
         const fileName = item.image.replace(/^assets\/images\//, '');
         if (window.ULAW_ASSET_URLS[fileName]) {
@@ -1115,7 +1186,7 @@
       }
       return item.image;
     }
-    return matchedTool ? matchedTool.image : TOOLS[0].image;
+    return (matchedTool && matchedTool.image) || (matchedCatalog && matchedCatalog.image) || DEFAULT_HOLSTER_IMAGE;
   }
 
   function addToCart() {

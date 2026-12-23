@@ -467,11 +467,11 @@ button, input, select {
 /* Product Image Card */
 .db-image-card {
   position: relative;
-  background: #DFDCE0;
+  background: #FFFFFF;
   border: 1px solid var(--db-border);
   border-radius: 16px;
   overflow: hidden;
-  height: 440px;
+  height: 460px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -481,8 +481,18 @@ button, input, select {
 .db-image-card__img {
   width: 100%;
   height: 100%;
+  padding: 14px;
   object-fit: contain;
   display: block;
+}
+
+.db-image-card.is-cover {
+  background: #14181E;
+}
+
+.db-image-card.is-cover .db-image-card__img {
+  padding: 0;
+  object-fit: cover;
 }
 
 .db-image-card--placeholder {
@@ -530,18 +540,22 @@ button, input, select {
   max-width: 280px;
 }
 
-/* Real Photo Thumbnails (Whole Tool Visible) */
+/* Studio Photo Thumbnails (Whole Tool Visible) */
 .db-thumbs {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  gap: 10px;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.db-thumbs--item {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
 }
 
 .db-thumb {
-  height: 84px;
+  height: 74px;
   border-radius: 10px;
   border: 2px solid var(--db-border);
-  background: #DFDCE0;
+  background: #FFFFFF;
   padding: 4px;
   overflow: hidden;
   cursor: pointer;
@@ -549,6 +563,10 @@ button, input, select {
   align-items: center;
   justify-content: center;
   transition: border-color 0.15s ease, transform 0.12s ease;
+}
+
+.db-thumb.is-cover {
+  padding: 0;
 }
 
 .db-thumb:hover {
@@ -565,6 +583,10 @@ button, input, select {
   height: 100%;
   object-fit: contain;
   display: block;
+}
+
+.db-thumb.is-cover img {
+  object-fit: cover;
 }
 
 /* Right Configurator Panel */
@@ -971,7 +993,7 @@ button, input, select {
   flex-shrink: 0;
   border-radius: 8px;
   border: 1px solid var(--db-border);
-  background: #DFDCE0;
+  background: #FFFFFF;
   padding: 4px;
   object-fit: contain;
   object-position: center;
@@ -1974,6 +1996,40 @@ button, input, select {
   outline-offset: 2px;
 }
 
+.db-product-card__media {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  border-radius: 10px;
+  overflow: hidden;
+  background: #FFFFFF;
+  border: 1px solid var(--db-well);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.db-product-card__img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  padding: 10px;
+  display: block;
+  transition: transform 0.22s ease;
+}
+
+.db-product-card__media.is-cover {
+  background: #14181E;
+}
+
+.db-product-card__media.is-cover .db-product-card__img {
+  object-fit: cover;
+  padding: 0;
+}
+
+.db-product-card:hover .db-product-card__img {
+  transform: scale(1.03);
+}
+
 .db-product-card__badges {
   display: flex;
   align-items: center;
@@ -2189,6 +2245,39 @@ button, input, select {
   color: var(--db-muted);
 }
 
+.db-about-gallery {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+  margin-bottom: 24px;
+}
+
+.db-about-gallery__item {
+  margin: 0;
+  background: var(--db-surface);
+  border: 1px solid var(--db-border);
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow: 0 8px 22px rgba(20, 21, 24, 0.04);
+}
+
+.db-about-gallery__img {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  display: block;
+}
+
+.db-about-gallery__cap {
+  padding: 10px 14px;
+  font-family: var(--db-font-mono);
+  font-size: 0.74rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--db-slate);
+}
+
 .db-about-pillars {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -2347,6 +2436,7 @@ button, input, select {
 
 @media (max-width: 860px) {
   .db-about-stats,
+  .db-about-gallery,
   .db-about-pillars {
     grid-template-columns: 1fr;
   }
@@ -2391,6 +2481,18 @@ button, input, select {
     padding: 5px 9px;
     font-size: 0.78rem;
     gap: 5px;
+  }
+  .db-image-card {
+    height: 320px;
+  }
+  .db-thumbs {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .db-thumbs--item {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+  .db-thumb {
+    height: 64px;
   }
   .db-catalog {
     padding: 12px 16px 48px;

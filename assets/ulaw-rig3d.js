@@ -60,16 +60,20 @@ window.ULAW_RIG_BUILDER = (function () {
     left: { yaw: -Math.PI / 2, pitch: 0.20, dist: 6.05 }
   };
 
+  function rigAsset(file) {
+    return (window.ULAW_ASSET_URLS && window.ULAW_ASSET_URLS[file]) ? window.ULAW_ASSET_URLS[file] : ('assets/' + file);
+  }
+
   const FALLBACK_BELT_MODELS = [
-    { id: 'belt-operator-molle', name: 'Operator 2-Piece MOLLE Tool Belt', price: 68 },
-    { id: 'belt-edc-work', name: 'Compact 1.5" EDC Trades Belt', price: 42 },
-    { id: 'belt-inner-loop', name: 'Low-Profile Inner Loop Belt', price: 24 }
+    { id: 'belt-operator-molle', name: 'Operator 2-Piece MOLLE Tool Belt', price: 68, image: rigAsset('ulaw-belt-hero-studio-white.jpg') },
+    { id: 'belt-edc-work', name: 'Compact 1.5" EDC Trades Belt', price: 42, image: rigAsset('ulaw-belt-hero-edc-side.jpg') },
+    { id: 'belt-inner-loop', name: 'Low-Profile Inner Loop Belt', price: 24, image: rigAsset('ulaw-belt-hero-studio-dark.jpg') }
   ];
 
   const CARRIER_MODELS = [
-    { id: 'carrier-tactical-molle', name: 'Tactical MOLLE Plate Carrier', price: 129 },
-    { id: 'carrier-low-profile-slick', name: 'Low-Profile Slick Plate Carrier', price: 98 },
-    { id: 'carrier-trades-chest-rig', name: 'Heavy-Duty Trades Chest Rig', price: 89 }
+    { id: 'carrier-tactical-molle', name: 'Tactical MOLLE Plate Carrier', price: 129, image: rigAsset('ulaw-belt-hero-studio-dark.jpg') },
+    { id: 'carrier-low-profile-slick', name: 'Low-Profile Slick Plate Carrier', price: 98, image: rigAsset('ulaw-belt-hero-studio-dark.jpg') },
+    { id: 'carrier-trades-chest-rig', name: 'Heavy-Duty Trades Chest Rig', price: 89, image: rigAsset('ulaw-belt-hero-studio-dark.jpg') }
   ];
 
   const BASE_SIZES = {
@@ -83,7 +87,7 @@ window.ULAW_RIG_BUILDER = (function () {
       if (cat && Array.isArray(cat.CATALOG_PRODUCTS)) {
         const belts = cat.CATALOG_PRODUCTS
           .filter(p => p && p.category === 'belts')
-          .map(p => ({ id: p.id, name: p.name, price: Number(p.price) || 0 }));
+          .map(p => ({ id: p.id, name: p.name, price: Number(p.price) || 0, image: p.image || rigAsset('ulaw-belt-hero-studio-white.jpg') }));
         if (belts.length) return belts;
       }
       return FALLBACK_BELT_MODELS;
@@ -1168,6 +1172,27 @@ window.ULAW_RIG_BUILDER = (function () {
     });
   }
 
+  function resolveRigHolsterImage(mountedItem) {
+    const cat = window.ULAW_CATALOG;
+    if (mountedItem && mountedItem.toolId && cat && Array.isArray(cat.TOOLS)) {
+      const tool = cat.TOOLS.find(t => t.id === mountedItem.toolId);
+      if (tool && tool.image) return tool.image;
+    }
+    const shapeMap = {
+      pliers: 'ulaw-pliers-100x60.jpg',
+      screwdriver: 'ulaw-screwdrivers-100x30.jpg',
+      knife: 'ulaw-knife-100x30.jpg',
+      marker: 'ulaw-marker-125x30.jpg',
+      tape: 'ulaw-tapemeasure-65x100x48.jpg',
+      level: 'ulaw-level-125x60.jpg',
+      multitool: 'ulaw-hero-lineup.jpg',
+      scissors: 'ulaw-hero-lineup.jpg',
+      chisel: 'ulaw-hero-lineup.jpg'
+    };
+    const file = (mountedItem && shapeMap[mountedItem.shape]) || 'ulaw-hero-lineup.jpg';
+    return rigAsset(file);
+  }
+
   function buildCartItemsForSummary() {
     const plat = BASE_PLATFORMS[state.platform];
     const items = state.mounted[state.platform].map(m => {
@@ -1185,7 +1210,8 @@ window.ULAW_RIG_BUILDER = (function () {
         stamp: `${plat.shortName} · ${zone ? zone.name : ''} · ${colLabel} · ${colColor}`,
         price: m.price,
         qty: 1,
-        isUlawHolster: true
+        isUlawHolster: true,
+        image: resolveRigHolsterImage(m)
       };
     });
 
@@ -1205,7 +1231,8 @@ window.ULAW_RIG_BUILDER = (function () {
           stamp: `${baseModel.name} (${rc}, ${sizeVal})`,
           price: baseModel.price,
           qty: 1,
-          isUlawHolster: false
+          isUlawHolster: false,
+          image: baseModel.image || rigAsset('ulaw-belt-hero-studio-white.jpg')
         });
       }
     }
