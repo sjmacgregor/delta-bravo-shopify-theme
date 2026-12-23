@@ -1408,6 +1408,10 @@
       openCatalog('holsters');
     });
 
+    document.getElementById('db-about-custom-btn')?.addEventListener('click', () => {
+      showView('build');
+    });
+
     document.getElementById('db-contact-back-btn')?.addEventListener('click', () => {
       showView('home');
     });
