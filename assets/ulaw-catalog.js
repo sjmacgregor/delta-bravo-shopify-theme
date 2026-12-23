@@ -1344,7 +1344,7 @@ window.ULAW_CATALOG = (function () {
       presetToolType: '',
       isUlawHolster: true,
       summary: 'Choose your exact Tool, Brand, and Model — available as Full Holster or Clamp Only.',
-      specs: ['Wave-Spring Retention', 'Full Holster or Clamp Only', '30 mm / 60 mm Channels']
+      specs: ['Wave-Spring Retention', 'Full Holster or Clamp Only', '30 / 45 / 60 mm Channels']
     },
     {
       id: 'ulaw-cant-find-tool',
