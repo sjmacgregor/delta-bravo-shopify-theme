@@ -512,6 +512,27 @@
 
           <div class="db-rig-mounted-list" id="db-rig-mounted-list"></div>
 
+          <div class="db-rig-presets" id="db-rig-presets">
+            <div class="db-rig-presets__head">
+              <span class="db-rig-presets__title">Presets</span>
+              <span class="db-rig-presets__count" id="db-rig-presets-count"></span>
+            </div>
+            <div class="db-rig-presets__form">
+              <input
+                type="text"
+                id="db-rig-preset-name"
+                class="db-input db-rig-presets__input"
+                placeholder="Preset name..."
+                maxlength="40"
+                aria-label="Preset name"
+              />
+              <button type="button" class="db-rig-mini-btn db-rig-presets__save" id="db-rig-preset-save" disabled>
+                Save Preset
+              </button>
+            </div>
+            <div class="db-rig-presets__list" id="db-rig-preset-list"></div>
+          </div>
+
           <label class="db-rig-base-card" for="db-rig-include-base">
             <input type="checkbox" id="db-rig-include-base" class="db-checkbox-card__input" />
             <span class="db-checkbox-card__body">

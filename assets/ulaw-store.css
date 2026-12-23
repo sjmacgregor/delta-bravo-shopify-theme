@@ -2975,11 +2975,124 @@ body.db-rig-dragging {
   text-align: center;
 }
 
-.db-rig-preset-row {
+.db-rig-presets {
+  border: 1px solid var(--db-border);
+  border-radius: 10px;
+  padding: 10px 12px;
+  background: var(--db-bg);
   display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.db-rig-presets__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.db-rig-presets__title {
+  font-family: var(--db-font-display);
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: var(--db-dark);
+}
+
+.db-rig-presets__count {
+  font-family: var(--db-font-mono);
+  font-size: 0.68rem;
+  color: var(--db-muted);
+}
+
+.db-rig-presets__form {
+  display: flex;
+  align-items: center;
   gap: 6px;
-  flex-wrap: wrap;
-  margin-top: 10px;
+}
+
+.db-rig-presets__input {
+  flex: 1;
+  min-width: 0;
+  padding: 6px 9px;
+  font-size: 0.78rem;
+}
+
+.db-rig-presets__save {
+  white-space: nowrap;
+  flex-shrink: 0;
+  padding: 6px 10px;
+}
+
+.db-rig-presets__list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  max-height: 136px;
+  overflow-y: auto;
+}
+
+.db-rig-presets__empty {
+  font-size: 0.74rem;
+  line-height: 1.4;
+  color: var(--db-muted);
+  padding: 2px 0;
+}
+
+.db-rig-preset-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 9px;
+  border-radius: 8px;
+  border: 1px solid var(--db-border);
+  background: var(--db-surface);
+  cursor: pointer;
+  transition: border-color 0.12s ease, background 0.12s ease;
+}
+
+.db-rig-preset-item:hover {
+  border-color: var(--db-dark);
+  background: #FFFFFF;
+}
+
+.db-rig-preset-item__meta {
+  flex: 1;
+  min-width: 0;
+}
+
+.db-rig-preset-item__name {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--db-dark);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.db-rig-preset-item__sub {
+  font-family: var(--db-font-mono);
+  font-size: 0.64rem;
+  color: var(--db-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  margin-top: 1px;
+}
+
+.db-rig-preset-item__del {
+  border: none;
+  background: transparent;
+  color: var(--db-muted);
+  font-size: 1.05rem;
+  line-height: 1;
+  cursor: pointer;
+  padding: 0 2px;
+  flex-shrink: 0;
+}
+
+.db-rig-preset-item__del:hover {
+  color: #B91C1C;
 }
 
 .db-rig-mounted-item {

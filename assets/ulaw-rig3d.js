@@ -60,6 +60,8 @@ window.ULAW_RIG_BUILDER = (function () {
     left: { yaw: -Math.PI / 2, pitch: 0.20, dist: 6.05 }
   };
 
+  const PRESETS_STORAGE_KEY = 'db_ulaw_rig_presets_v1';
+
   // --------------------------------------------------------------------------
   // STATE
   // --------------------------------------------------------------------------
@@ -69,6 +71,7 @@ window.ULAW_RIG_BUILDER = (function () {
     includeBase: false,
     baseSize: 'Medium (32–36")',
     paletteQuery: '',
+    presets: [],
     nextUid: 1,
     selectedUid: null,
     mounted: {
@@ -1250,15 +1253,9 @@ window.ULAW_RIG_BUILDER = (function () {
       if (!mounted.length) {
         listEl.innerHTML = `
           <div class="db-rig-empty">
-            <p>Drag any holster from the left onto the 3D ${state.platform === 'belt' ? 'belt' : 'plate carrier'}, click <strong>+</strong>, or load a starter setup:</p>
-            <div class="db-rig-preset-row">
-              <button type="button" class="db-rig-mini-btn" id="db-rig-preset-electrician">Electrician Loadout</button>
-              <button type="button" class="db-rig-mini-btn" id="db-rig-preset-edc">Everyday Carry</button>
-            </div>
+            <p>Drag any holster from the left onto the 3D ${state.platform === 'belt' ? 'belt' : 'plate carrier'}, or click <strong>+</strong> to add.</p>
           </div>
         `;
-        listEl.querySelector('#db-rig-preset-electrician')?.addEventListener('click', () => loadPreset('electrician'));
-        listEl.querySelector('#db-rig-preset-edc')?.addEventListener('click', () => loadPreset('edc'));
       } else {
         listEl.innerHTML = mounted.map(m => {
           const zone = getZoneForCol(state.platform, m.startCol);
@@ -1332,6 +1329,7 @@ window.ULAW_RIG_BUILDER = (function () {
     renderPlatformControls();
     renderInspector();
     renderSummary();
+    renderPresets();
     requestRender();
   }
 
@@ -1392,79 +1390,180 @@ window.ULAW_RIG_BUILDER = (function () {
     updateAll();
   }
 
-  function loadPreset(presetKey) {
-    const find = id => PALETTE_ITEMS.find(p => p.id === id);
-    const list = [];
-    const addAt = (id, startCol, color) => {
-      const base = find(id);
-      if (!base) return;
-      if (!validatePlacement(state.platform, startCol, base.cols, null).valid) return;
-      list.push({
-        uid: state.nextUid++,
-        id: base.id,
-        toolId: base.toolId || null,
-        name: base.name,
-        fullTitle: base.fullTitle || base.name,
-        brand: base.brand || 'ULAW',
-        mpn: base.mpn || '',
-        shape: base.shape,
-        widthMm: base.widthMm,
-        cols: base.cols,
-        price: base.price,
-        toolColor: base.toolColor,
-        color: color || 'black',
-        clampOnly: false,
-        startCol
+  function loadStoredPresets() {
+    try {
+      const raw = window.localStorage.getItem(PRESETS_STORAGE_KEY);
+      const parsed = raw ? JSON.parse(raw) : [];
+      state.presets = Array.isArray(parsed)
+        ? parsed.filter(p => p && typeof p.id === 'string' && typeof p.name === 'string' && Array.isArray(p.holsters))
+        : [];
+    } catch (_) {
+      state.presets = [];
+    }
+  }
+
+  function saveStoredPresets() {
+    try {
+      window.localStorage.setItem(PRESETS_STORAGE_KEY, JSON.stringify(state.presets));
+    } catch (_) {}
+  }
+
+  function renderPresets() {
+    const countEl = document.getElementById('db-rig-presets-count');
+    const saveBtn = document.getElementById('db-rig-preset-save');
+    const listEl = document.getElementById('db-rig-preset-list');
+    const mounted = state.mounted[state.platform];
+
+    if (countEl) {
+      countEl.textContent = state.presets.length ? `${state.presets.length} saved` : '';
+    }
+    if (saveBtn) {
+      saveBtn.disabled = mounted.length === 0;
+    }
+    if (!listEl) return;
+
+    if (!state.presets.length) {
+      listEl.innerHTML = `<div class="db-rig-presets__empty">Save your current setup as a preset to reload it anytime.</div>`;
+      return;
+    }
+
+    listEl.innerHTML = state.presets.map(preset => {
+      const plat = BASE_PLATFORMS[preset.platform] || BASE_PLATFORMS.belt;
+      const col = RIG_COLORS[preset.rigColor] || RIG_COLORS.black;
+      const n = preset.holsters.length;
+      return `
+        <div class="db-rig-preset-item" data-rig-preset-id="${escapeHtml(preset.id)}" role="button" tabindex="0">
+          <div class="db-rig-preset-item__meta">
+            <div class="db-rig-preset-item__name">${escapeHtml(preset.name)}</div>
+            <div class="db-rig-preset-item__sub">${escapeHtml(plat.shortName)} · ${escapeHtml(col.label)} · ${n} ${n === 1 ? 'holster' : 'holsters'}</div>
+          </div>
+          <button type="button" class="db-rig-preset-item__del" data-rig-preset-del="${escapeHtml(preset.id)}" aria-label="Delete preset ${escapeHtml(preset.name)}">&times;</button>
+        </div>
+      `;
+    }).join('');
+
+    listEl.querySelectorAll('[data-rig-preset-id]').forEach(row => {
+      const load = (e) => {
+        if (e.target.closest('[data-rig-preset-del]')) return;
+        applyUserPreset(row.getAttribute('data-rig-preset-id'));
+      };
+      row.addEventListener('click', load);
+      row.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          load(e);
+        }
       });
+    });
+
+    listEl.querySelectorAll('[data-rig-preset-del]').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        deleteUserPreset(btn.getAttribute('data-rig-preset-del'));
+      });
+    });
+  }
+
+  function saveCurrentAsPreset() {
+    const mounted = state.mounted[state.platform];
+    if (!mounted.length) return;
+    const plat = BASE_PLATFORMS[state.platform];
+    const inputEl = document.getElementById('db-rig-preset-name');
+    const rawName = inputEl ? inputEl.value.trim() : '';
+    const name = rawName || `${plat.shortName} Preset ${state.presets.length + 1}`;
+    const holsters = mounted.map(m => ({
+      id: m.id,
+      toolId: m.toolId || null,
+      name: m.name,
+      fullTitle: m.fullTitle || m.name,
+      brand: m.brand || 'ULAW',
+      mpn: m.mpn || '',
+      shape: m.shape,
+      widthMm: m.widthMm,
+      cols: m.cols,
+      price: m.price,
+      toolColor: m.toolColor,
+      color: m.color || 'black',
+      clampOnly: !!m.clampOnly,
+      startCol: m.startCol
+    }));
+
+    const existingIdx = state.presets.findIndex(p => p.name.toLowerCase() === name.toLowerCase());
+    const preset = {
+      id: existingIdx >= 0 ? state.presets[existingIdx].id : `preset-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+      name,
+      platform: state.platform,
+      rigColor: state.rigColor,
+      includeBase: !!state.includeBase,
+      baseSize: state.baseSize,
+      holsters
     };
 
-    state.mounted[state.platform] = [];
-    if (presetKey === 'electrician') {
-      if (state.platform === 'belt') {
-        addAt('fam-pliers', 0, 'black');       // Right Hip 1-2
-        addAt('fam-screwdriver', 2, 'black');  // Right Hip 3
-        addAt('fam-knife', 3, 'orange');       // Right Hip 4
-        addAt('fam-marker', 4, 'black');       // Right Hip 5
-        addAt('fam-tape', 7, 'coyote');        // Back 8-9
-        addAt('fam-level', 10, 'black');       // Back 11-12
-        addAt('fam-multitool', 14, 'ranger');  // Left Hip 15-16
-        addAt('fam-precision', 17, 'black');   // Left Hip 18
-      } else {
-        addAt('fam-pliers', 0, 'black');       // Front 1-2
-        addAt('fam-screwdriver', 2, 'black');  // Front 3
-        addAt('fam-marker', 3, 'orange');      // Front 4
-        addAt('fam-knife', 4, 'black');        // Front 5
-        addAt('fam-multitool', 6, 'coyote');   // Right 7-8
-        addAt('fam-tape', 11, 'black');        // Back 12-13
-        addAt('fam-level', 16, 'ranger');      // Left 17-18
-      }
-    } else {
-      // Everyday Carry
-      if (state.platform === 'belt') {
-        addAt('fam-knife', 1, 'black');
-        addAt('fam-marker', 2, 'coyote');
-        addAt('fam-multitool', 14, 'black');
-        addAt('fam-pliers', 16, 'ranger');
-      } else {
-        addAt('fam-multitool', 0, 'black');
-        addAt('fam-knife', 2, 'orange');
-        addAt('fam-marker', 3, 'black');
-        addAt('fam-pliers', 4, 'coyote');
-      }
+    if (existingIdx >= 0) {
+      state.presets.splice(existingIdx, 1);
     }
-    state.mounted[state.platform] = list;
-    state.selectedUid = list.length ? list[0].uid : null;
-    if (state.platform === 'belt') {
-      state.cam.targetYaw = 0.62;
-      state.cam.targetPitch = 0.30;
-    } else {
-      state.cam.targetYaw = 0.42;
-      state.cam.targetPitch = 0.22;
+    state.presets.unshift(preset);
+    saveStoredPresets();
+    if (inputEl) inputEl.value = '';
+    renderPresets();
+    setDropStatus(`Saved preset "${name}"`, 'valid');
+  }
+
+  function applyUserPreset(presetId) {
+    const preset = state.presets.find(p => p.id === presetId);
+    if (!preset) return;
+    const targetPlatform = BASE_PLATFORMS[preset.platform] ? preset.platform : 'belt';
+    state.platform = targetPlatform;
+    state.rigColor = RIG_COLORS[preset.rigColor] ? preset.rigColor : 'black';
+    state.includeBase = !!preset.includeBase;
+    if (preset.baseSize) {
+      state.baseSize = preset.baseSize;
+      const sizeEl = document.getElementById('db-rig-base-size');
+      if (sizeEl) sizeEl.value = preset.baseSize;
     }
+
+    state.mounted[targetPlatform] = [];
+    const loaded = [];
+    preset.holsters.forEach(h => {
+      if (!h || !Number.isFinite(h.startCol) || !Number.isFinite(h.cols)) return;
+      if (!validatePlacement(targetPlatform, h.startCol, h.cols, null).valid) return;
+      const item = {
+        uid: state.nextUid++,
+        id: h.id,
+        toolId: h.toolId || null,
+        name: h.name,
+        fullTitle: h.fullTitle || h.name,
+        brand: h.brand || 'ULAW',
+        mpn: h.mpn || '',
+        shape: h.shape || 'screwdriver',
+        widthMm: h.widthMm || 30,
+        cols: h.cols,
+        price: Number(h.price) || 9,
+        toolColor: h.toolColor || '#D97706',
+        color: HOLSTER_COLORS[h.color] ? h.color : 'black',
+        clampOnly: !!h.clampOnly,
+        startCol: h.startCol
+      };
+      state.mounted[targetPlatform].push(item);
+      loaded.push(item);
+    });
+
+    state.selectedUid = loaded.length ? loaded[0].uid : null;
+    state.cam.targetYaw = CAMERA_PRESETS.iso.yaw;
+    state.cam.targetPitch = targetPlatform === 'carrier' ? 0.20 : CAMERA_PRESETS.iso.pitch;
+    state.cam.targetDist = targetPlatform === 'carrier' ? 5.6 : CAMERA_PRESETS.iso.dist;
     state.activePreset = 'iso';
     syncCameraPresetButtons();
-    setDropStatus('', '');
+    renderPaletteList();
     updateAll();
+    setDropStatus(`Loaded preset "${preset.name}"`, 'valid');
+  }
+
+  function deleteUserPreset(presetId) {
+    state.presets = state.presets.filter(p => p.id !== presetId);
+    saveStoredPresets();
+    renderPresets();
+    setDropStatus('Deleted preset', '');
   }
 
   // --------------------------------------------------------------------------
@@ -1728,6 +1827,15 @@ window.ULAW_RIG_BUILDER = (function () {
       state.baseSize = e.target.value;
     });
 
+    // Custom presets
+    document.getElementById('db-rig-preset-save')?.addEventListener('click', saveCurrentAsPreset);
+    document.getElementById('db-rig-preset-name')?.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        saveCurrentAsPreset();
+      }
+    });
+
     // Clear Rig
     document.getElementById('db-rig-clear-btn')?.addEventListener('click', () => {
       state.mounted[state.platform] = [];
@@ -1749,8 +1857,7 @@ window.ULAW_RIG_BUILDER = (function () {
     }
     window.addEventListener('resize', () => requestRender());
 
-    // Pre-populate a clean Belt starter loadout on initial load? Keep empty so drag-and-drop & presets shine, OR load Electrician on Belt?
-    // Actually keep empty state clean until user drags, clicks +, or clicks a starter preset!
+    loadStoredPresets();
     updateAll();
   }
 
