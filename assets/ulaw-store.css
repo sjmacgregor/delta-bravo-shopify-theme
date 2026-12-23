@@ -1626,6 +1626,13 @@ button, input, select {
   margin-top: 4px;
 }
 
+.db-field-hint {
+  font-size: 0.8rem;
+  color: var(--db-muted);
+  margin-top: 6px;
+  line-height: 1.35;
+}
+
 /* ==========================================================================
    NO-IMAGES MODE (when "Show product & holster images" is disabled)
    ========================================================================== */

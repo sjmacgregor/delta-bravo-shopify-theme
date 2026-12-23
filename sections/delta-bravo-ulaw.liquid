@@ -169,8 +169,9 @@
         </div>
 
         <div class="db-field">
-          <label class="db-label" for="db-byo-notes">Tool (Brand, Model, Part #)</label>
-          <input type="text" id="db-byo-notes" class="db-input" placeholder="e.g. Klein 11-in-1 Screwdriver, Milwaukee Fastback, part #..." />
+          <label class="db-label" for="db-byo-notes">Tool (Brand + Model or Part #)</label>
+          <input type="text" id="db-byo-notes" class="db-input" placeholder="e.g. Klein 11-in-1 Screwdriver or #32500" aria-describedby="db-byo-notes-hint" />
+          <p class="db-field-hint" id="db-byo-notes-hint">Just the model or part number is enough — you don't need both.</p>
         </div>
 
         <button type="button" class="db-add-btn" id="db-byo-add-btn" disabled>
