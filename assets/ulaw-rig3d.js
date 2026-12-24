@@ -1117,13 +1117,26 @@ window.ULAW_RIG_BUILDER = (function () {
   const __rigCutouts = {};
 
   function getCutoutCropForItem(item, src) {
-    if (String(src || '').includes('ulaw-hero-lineup.jpg')) {
+    const s = String(src || '');
+    if (s.includes('ulaw-hero-lineup.jpg')) {
       if (item && item.shape === 'scissors') {
-        return { key: 'scissors', x0: 0.535, x1: 0.745, y0: 0.04, y1: 0.96 };
+        return { key: 'scissors', x0: 0.535, x1: 0.745, y0: 0.04, y1: 0.96, frontX0: 0.07, frontX1: 0.81, frontY0: 0.08, frontY1: 0.85 };
       }
-      return { key: 'single', x0: 0.745, x1: 0.935, y0: 0.42, y1: 0.96 };
+      return { key: 'single', x0: 0.745, x1: 0.935, y0: 0.42, y1: 0.96, frontX0: 0.07, frontX1: 0.81, frontY0: 0.08, frontY1: 0.85 };
     }
-    return { key: 'full', x0: 0, x1: 1, y0: 0, y1: 1 };
+    if (s.includes('ulaw-screwdrivers-100x30.jpg')) {
+      return { key: 'full', x0: 0, x1: 1, y0: 0, y1: 1, frontX0: 0.24, frontX1: 0.95, frontY0: 0.08, frontY1: 0.85 };
+    }
+    if (s.includes('ulaw-tapemeasure-65x100x48.jpg')) {
+      return { key: 'full', x0: 0, x1: 1, y0: 0, y1: 1, frontX0: 0.25, frontX1: 0.94, frontY0: 0.04, frontY1: 0.82 };
+    }
+    if (s.includes('ulaw-pliers-100x60.jpg') || s.includes('ulaw-knife-100x30.jpg') || s.includes('ulaw-marker-125x30.jpg')) {
+      return { key: 'full', x0: 0, x1: 1, y0: 0, y1: 1, frontX0: 0.05, frontX1: 0.77, frontY0: 0.08, frontY1: 0.85 };
+    }
+    if (s.includes('ulaw-level-125x60.jpg')) {
+      return { key: 'full', x0: 0, x1: 1, y0: 0, y1: 1, frontX0: 0.05, frontX1: 0.81, frontY0: 0.08, frontY1: 0.85 };
+    }
+    return { key: 'full', x0: 0, x1: 1, y0: 0, y1: 1, frontX0: 0.08, frontX1: 0.92, frontY0: 0.08, frontY1: 0.85 };
   }
 
   function buildCutoutFromImage(img, crop, colorKey) {
@@ -1319,6 +1332,17 @@ window.ULAW_RIG_BUILDER = (function () {
         bodyMaxX = maxX;
       }
 
+      const bodyW = Math.max(1, bodyMaxX - bodyMinX + 1);
+      const bodyH = Math.max(1, maxY - rimBotY + 1);
+      const fx0 = crop.frontX0 != null ? crop.frontX0 : 0.08;
+      const fx1 = crop.frontX1 != null ? crop.frontX1 : 0.92;
+      const fy0 = crop.frontY0 != null ? crop.frontY0 : 0.08;
+      const fy1 = crop.frontY1 != null ? crop.frontY1 : 0.85;
+      const frontSx = bodyMinX + Math.round(bodyW * fx0);
+      const frontSy = rimBotY + Math.round(bodyH * fy0);
+      const frontSw = Math.max(1, Math.round(bodyW * (fx1 - fx0)));
+      const frontSh = Math.max(1, Math.round(bodyH * (fy1 - fy0)));
+
       return {
         canvas: off,
         sx: minX,
@@ -1330,8 +1354,12 @@ window.ULAW_RIG_BUILDER = (function () {
         bodyMinX,
         bodyMaxX,
         bodyCenterX: (bodyMinX + bodyMaxX) * 0.5,
-        bodyW: Math.max(1, bodyMaxX - bodyMinX + 1),
-        bodyH: Math.max(1, maxY - rimBotY + 1),
+        bodyW,
+        bodyH,
+        frontSx,
+        frontSy,
+        frontSw,
+        frontSh,
         toolH: Math.max(0, rimTopY - minY)
       };
     } catch (e) {
@@ -1401,6 +1429,174 @@ window.ULAW_RIG_BUILDER = (function () {
     return built.failed ? null : built;
   }
 
+  function buildSculptedHolster3D(faces, f, dims, colorObj, opts) {
+    const isGhost = !!(opts && opts.ghost);
+    const isSelected = !!(opts && opts.selected);
+    const ghostValid = !!(opts && opts.valid);
+    const ghostCol = ghostValid ? '#16A34A' : '#DC2626';
+    const housingCol = isGhost ? ghostCol : colorObj.hex;
+    const rimCol = isGhost ? ghostCol : '#8FE2A6';
+    const innerCol = isGhost ? (ghostValid ? '#15803D' : '#991B1B') : colorObj.inner;
+    const alpha = isGhost ? 0.58 : 1;
+    const mountedUid = isGhost ? null : (opts && opts.mountedUid != null ? opts.mountedUid : null);
+
+    const w = dims.w;
+    const d = dims.d;
+    const yBot = dims.yBot;
+    const yRim = dims.yRim;
+    const ch = dims.ch;
+    const wall = dims.wall || 0.036;
+    const zBack = 0.004;
+
+    function makeChamferRing(rw, rd, rch, y, zb) {
+      const hx = rw * 0.5;
+      const zf = zb + rd;
+      const c = Math.max(0.005, Math.min(rch, hx * 0.45, rd * 0.45));
+      return [
+        localToWorld(f, -hx + c, y, zf), // 0 front-left
+        localToWorld(f, hx - c, y, zf),  // 1 front-right
+        localToWorld(f, hx, y, zf - c),  // 2 right-front
+        localToWorld(f, hx, y, zb + c),  // 3 right-back
+        localToWorld(f, hx - c, y, zb),  // 4 back-right
+        localToWorld(f, -hx + c, y, zb), // 5 back-left
+        localToWorld(f, -hx, y, zb + c), // 6 left-back
+        localToWorld(f, -hx, y, zf - c)  // 7 left-front
+      ];
+    }
+
+    function pushOuterBand(rBot, rTop, col, bandOpts) {
+      for (let i = 0; i < 8; i++) {
+        const ni = (i + 1) % 8;
+        const isChamfer = (i % 2) === 1;
+        faces.push({
+          verts: [rBot[i], rBot[ni], rTop[ni], rTop[i]],
+          color: col,
+          alpha,
+          gloss: (bandOpts && bandOpts.gloss != null) ? bandOpts.gloss : isChamfer,
+          ambient: bandOpts && bandOpts.ambient,
+          stroke: (bandOpts && bandOpts.stroke !== undefined)
+            ? bandOpts.stroke
+            : (isGhost ? null : 'rgba(255,255,255,0.035)'),
+          strokeWidth: (bandOpts && bandOpts.strokeWidth) || 0.5,
+          mountedUid
+        });
+      }
+    }
+
+    // 5 vertical profile stations (back wall stays flush against belt at zBack = 0.004)
+    const y0 = yBot;
+    const y1 = yBot + 0.055;
+    const y2 = yRim - 0.132;
+    const y3 = yRim - 0.060;
+    const y4 = yRim;
+
+    const s0 = makeChamferRing(w * 0.86, d * 0.84, ch * 0.75, y0, zBack + 0.014);
+    const s1 = makeChamferRing(w, d, ch, y1, zBack);
+    const s2 = makeChamferRing(w, d, ch, y2, zBack);
+    const s3 = makeChamferRing(w + 0.026, d + 0.022, ch * 1.06, y3, zBack);
+    const s4 = makeChamferRing(w + 0.028, d + 0.024, ch * 1.06, y4, zBack);
+
+    const collarStroke = isSelected ? '#F59E0B' : (isGhost ? (ghostValid ? '#4ADE80' : '#FCA5A5') : 'rgba(0,0,0,0.12)');
+    const collarStrokeW = isSelected ? 1.8 : 0.45;
+
+    // Exterior shell bands: tapered foot, main body, flared shoulder, mint collar
+    pushOuterBand(s0, s1, housingCol, { ambient: 0.30 });
+    pushOuterBand(s1, s2, housingCol);
+    pushOuterBand(s2, s3, housingCol);
+    pushOuterBand(s3, s4, rimCol, { gloss: true, stroke: collarStroke, strokeWidth: collarStrokeW });
+
+    // Hollow 3D top rim & recessed interior cavity
+    const inW = Math.max(0.08, (w + 0.028) - wall * 2);
+    const inD = Math.max(0.06, (d + 0.024) - wall * 2);
+    const inCh = Math.max(0.015, ch * 0.65);
+    const inZb = zBack + wall;
+    const rInTop = makeChamferRing(inW, inD, inCh, yRim, inZb);
+    const rInMid = makeChamferRing(inW, inD, inCh, yRim - 0.068, inZb);
+    const rInDeep = makeChamferRing(inW, inD, inCh, Math.max(yBot + 0.08, yRim - 0.24), inZb);
+
+    for (let i = 0; i < 8; i++) {
+      const ni = (i + 1) % 8;
+      // Top lip ring (normal +Y upward)
+      faces.push({
+        verts: [s4[i], s4[ni], rInTop[ni], rInTop[i]],
+        color: rimCol,
+        alpha,
+        gloss: true,
+        stroke: isSelected ? '#F59E0B' : null,
+        strokeWidth: isSelected ? 1.5 : 0.4,
+        mountedUid
+      });
+      // Inner mint throat walls (inward normal)
+      faces.push({
+        verts: [rInTop[ni], rInTop[i], rInMid[i], rInMid[ni]],
+        color: rimCol,
+        alpha,
+        ambient: 0.28,
+        stroke: null,
+        mountedUid
+      });
+      // Inner dark cavity walls (inward normal)
+      faces.push({
+        verts: [rInMid[ni], rInMid[i], rInDeep[i], rInDeep[ni]],
+        color: innerCol,
+        alpha,
+        ambient: 0.20,
+        stroke: null,
+        mountedUid
+      });
+    }
+
+    // Recessed pocket floor cap (upward normal +Y)
+    faces.push({ verts: [rInDeep[0], rInDeep[1], rInDeep[4], rInDeep[5]], color: innerCol, alpha, ambient: 0.14, stroke: null, mountedUid });
+    faces.push({ verts: [rInDeep[2], rInDeep[3], rInDeep[6], rInDeep[7]], color: innerCol, alpha, ambient: 0.14, stroke: null, mountedUid });
+    // Watertight bottom cap (downward normal -Y)
+    faces.push({ verts: [s0[5], s0[4], s0[1], s0[0]], color: innerCol, alpha, ambient: 0.18, stroke: null, mountedUid });
+    faces.push({ verts: [s0[7], s0[6], s0[3], s0[2]], color: innerCol, alpha, ambient: 0.18, stroke: null, mountedUid });
+
+    // Clamped belt contact shadow (never extends into mid-air above/below belt)
+    if (!isGhost) {
+      const shHw = w * 0.56;
+      const shBot = dims.isBelt ? Math.max(-0.215, yBot) : (yBot - 0.025);
+      const shTop = dims.isBelt ? Math.min(0.215, yRim) : (yRim + 0.015);
+      if (shTop > shBot + 0.01) {
+        faces.push({
+          verts: [
+            localToWorld(f, -shHw, shBot, 0.0025),
+            localToWorld(f, shHw, shBot, 0.0025),
+            localToWorld(f, shHw, shTop, 0.0025),
+            localToWorld(f, -shHw, shTop, 0.0025)
+          ],
+          color: '#000000',
+          alpha: 0.24,
+          stroke: null
+        });
+      }
+    }
+
+    // Rear MOLLE spine + twin vertical retention straps + upper/lower belt hook tabs
+    const hwCol = isGhost ? ghostCol : '#14171D';
+    const strapW = Math.max(0.052, w * 0.19);
+    const strapH = Math.max(0.18, (yRim - yBot) - 0.07);
+    const strapY = (yBot + yRim) * 0.5;
+    pushBox(faces, f, 0, strapY, 0.0055, w * 0.62, strapH * 0.90, 0.008, hwCol, { alpha, stroke: null, mountedUid });
+    pushBox(faces, f, -w * 0.25, strapY, 0.007, strapW, strapH, 0.012, hwCol, { alpha, stroke: null, mountedUid });
+    pushBox(faces, f, w * 0.25, strapY, 0.007, strapW, strapH, 0.012, hwCol, { alpha, stroke: null, mountedUid });
+    if (dims.isBelt) {
+      pushBox(faces, f, 0, 0.12, 0.006, w * 0.72, 0.042, 0.016, hwCol, { alpha, stroke: null, mountedUid });
+      pushBox(faces, f, 0, -0.12, 0.006, w * 0.72, 0.042, 0.016, hwCol, { alpha, stroke: null, mountedUid });
+    }
+
+    return {
+      frontFace: {
+        y1,
+        y2,
+        hwFlat: Math.max(0.04, w * 0.5 - ch),
+        fz: zBack + d + 0.004
+      },
+      zCenter: zBack + d * 0.50
+    };
+  }
+
   function buildHolsterMesh(faces, mounted, frame, opts) {
     const colorObj = HOLSTER_COLORS[mounted.color] || HOLSTER_COLORS.black;
     const isGhost = !!(opts && opts.ghost);
@@ -1408,15 +1604,15 @@ window.ULAW_RIG_BUILDER = (function () {
     const ghostValid = opts && opts.valid;
     const bodyCol = isGhost ? (ghostValid ? '#16A34A' : '#DC2626') : colorObj.hex;
     const innerCol = isGhost ? (ghostValid ? '#15803D' : '#991B1B') : colorObj.inner;
-    const rimCol = isGhost ? bodyCol : '#8CE6A8';
-    const strokeCol = isSelected ? '#F59E0B' : (isGhost ? (ghostValid ? '#4ADE80' : '#FCA5A5') : 'rgba(255,255,255,0.12)');
-    const strokeW = isSelected ? 1.8 : 0.7;
+    const rimCol = isGhost ? bodyCol : '#8FE2A6';
+    const strokeCol = isSelected ? '#F59E0B' : (isGhost ? (ghostValid ? '#4ADE80' : '#FCA5A5') : 'rgba(255,255,255,0.08)');
+    const strokeW = isSelected ? 1.8 : 0.6;
     const alpha = isGhost ? 0.56 : 1;
 
-    const w = mounted.cols >= 2 ? 0.54 : 0.28;
-    const h = mounted.clampOnly ? 0.44 : (mounted.shape === 'tape' ? 0.48 : 0.60);
-    const d = mounted.clampOnly ? 0.13 : (mounted.shape === 'tape' ? 0.24 : 0.17);
-    const yOff = mounted.clampOnly ? 0 : -0.04;
+    const w = mounted.cols >= 2 ? (mounted.shape === 'tape' ? 0.60 : 0.56) : (mounted.widthMm === 45 ? 0.46 : 0.31);
+    const h = mounted.clampOnly ? 0.44 : (mounted.shape === 'tape' ? 0.45 : 0.58);
+    const d = mounted.clampOnly ? 0.24 : (mounted.shape === 'tape' ? 0.36 : 0.27);
+    const yOff = mounted.clampOnly ? 0 : -0.02;
 
     const meta = {
       alpha,
@@ -1425,7 +1621,27 @@ window.ULAW_RIG_BUILDER = (function () {
       mountedUid: isGhost ? null : mounted.uid
     };
 
-    // Outer channel or wave-spring clamp body flush at lz = 0.004
+    // Clamped belt contact shadow behind clamp/fallback holster
+    if (!isGhost) {
+      const shHw = w * 0.56;
+      const shBot = state.platform === 'belt' ? Math.max(-0.215, yOff - h * 0.5) : (yOff - h * 0.5 - 0.02);
+      const shTop = state.platform === 'belt' ? Math.min(0.215, yOff + h * 0.5) : (yOff + h * 0.5 + 0.02);
+      if (shTop > shBot + 0.01) {
+        faces.push({
+          verts: [
+            localToWorld(frame, -shHw, shBot, 0.0025),
+            localToWorld(frame, shHw, shBot, 0.0025),
+            localToWorld(frame, shHw, shTop, 0.0025),
+            localToWorld(frame, -shHw, shTop, 0.0025)
+          ],
+          color: '#000000',
+          alpha: 0.24,
+          stroke: null
+        });
+      }
+    }
+
+    // Outer channel or wave-spring clamp body flush at zBack = 0.004
     pushBox(faces, frame, 0, yOff, 0.004 + d * 0.5, w, h, d, bodyCol, {
       ...meta,
       topColor: isGhost ? bodyCol : innerCol
@@ -1433,14 +1649,14 @@ window.ULAW_RIG_BUILDER = (function () {
 
     if (mounted.clampOnly) {
       [-0.12, 0, 0.12].forEach(ry => {
-        pushBox(faces, frame, 0, yOff + ry, d + 0.016, w * 0.92, 0.045, 0.030, isGhost ? bodyCol : rimCol, meta);
+        pushBox(faces, frame, 0, yOff + ry, 0.004 + d + 0.012, w * 0.92, 0.045, 0.030, isGhost ? bodyCol : rimCol, meta);
       });
     } else {
-      pushBox(faces, frame, 0, yOff + h * 0.5 - 0.02, 0.004 + d * 0.5, w + 0.03, 0.055, d + 0.018, rimCol, {
+      pushBox(faces, frame, 0, yOff + h * 0.5 - 0.02, 0.004 + d * 0.5, w + 0.028, 0.055, d + 0.024, rimCol, {
         ...meta,
         topColor: innerCol
       });
-      pushBox(faces, frame, 0, yOff - h * 0.26, d + 0.014, w * 0.78, 0.055, 0.020, isGhost ? bodyCol : colorObj.accent, meta);
+      pushBox(faces, frame, 0, yOff - h * 0.26, 0.004 + d + 0.010, w * 0.78, 0.055, 0.020, isGhost ? bodyCol : colorObj.accent, meta);
     }
 
     // Back MOLLE snap clip plate
@@ -1593,112 +1809,69 @@ window.ULAW_RIG_BUILDER = (function () {
           const isGhost = !!(opts && opts.ghost);
           const isSelected = !!(opts && opts.selected);
           const ghostValid = !!(opts && opts.valid);
-          const ghostCol = ghostValid ? '#16A34A' : '#DC2626';
-          const housingCol = isGhost ? ghostCol : colorObj.hex;
-          const rimCol = isGhost ? ghostCol : '#8FE2A6';
-          const innerCol = isGhost ? (ghostValid ? '#15803D' : '#991B1B') : colorObj.inner;
-          const alpha = isGhost ? 0.58 : 1;
-          const strokeCol = isSelected ? '#F59E0B' : (isGhost ? (ghostValid ? '#4ADE80' : '#FCA5A5') : null);
-          const strokeW = isSelected ? 1.8 : 0.7;
+          const mountedUid = isGhost ? null : item.uid;
 
-          const w = item.cols >= 2 ? 0.56 : 0.30;
-          const d = item.shape === 'tape' ? 0.24 : 0.17;
+          const w = item.shape === 'tape' ? 0.60 : (item.widthMm === 45 ? 0.46 : (item.cols >= 2 ? 0.56 : 0.31));
+          const d = item.shape === 'tape' ? 0.36 : (item.cols >= 2 ? 0.28 : 0.27);
           const yRim = item.shape === 'tape' ? 0.24 : 0.27;
           const isTall = item.shape === 'marker' || item.shape === 'level' || item.shape === 'scissors';
-          const bodyWorldH = item.shape === 'tape' ? 0.48 : (isTall ? 0.66 : 0.60);
+          const bodyWorldH = item.shape === 'tape' ? 0.45 : (isTall ? 0.66 : 0.58);
           const yBot = yRim - bodyWorldH;
+          const ch = Math.max(0.032, Math.min(0.052, Math.min(w, d) * 0.16));
+
+          const built = buildSculptedHolster3D(
+            faces,
+            f,
+            { w, d, yBot, yRim, ch, wall: 0.036, isBelt: state.platform === 'belt' },
+            colorObj,
+            { ghost: isGhost, selected: isSelected, valid: ghostValid, mountedUid }
+          );
 
           const viewDir = norm(sub(camPos, f.o));
           const facing = dot(f.n, viewDir);
-          const mountedUid = isGhost ? null : item.uid;
-          const meta = { alpha, stroke: strokeCol, strokeWidth: strokeW, mountedUid };
 
-          // Layer 1: Flush belt contact shadow & rear MOLLE lock clip tabs
-          if (!isGhost) {
-            const shHw = w * 0.56;
-            faces.push({
-              verts: [
-                localToWorld(f, -shHw, yBot - 0.03, 0.003),
-                localToWorld(f, shHw, yBot - 0.03, 0.003),
-                localToWorld(f, shHw, yRim + 0.02, 0.003),
-                localToWorld(f, -shHw, yRim + 0.02, 0.003)
-              ],
-              color: '#000000',
-              alpha: 0.22,
-              stroke: null
-            });
-          }
-          const clipW = w * 0.22;
-          const clipH = Math.max(0.18, bodyWorldH - 0.06);
-          const clipY = (yBot + yRim) * 0.5;
-          pushBox(faces, f, -w * 0.28, clipY, 0.009, clipW, clipH, 0.012, isGhost ? ghostCol : '#14171D', {
-            ...meta,
-            stroke: null
-          });
-          pushBox(faces, f, w * 0.28, clipY, 0.009, clipW, clipH, 0.012, isGhost ? ghostCol : '#14171D', {
-            ...meta,
-            stroke: null
-          });
-
-          // Layer 2: Solid watertight 3D holster housing & mint-green top collar (skipFront: false)
-          const rimH = 0.055;
-          const bodyBoxH = Math.max(0.12, bodyWorldH - rimH);
-          pushBox(faces, f, 0, yBot + bodyBoxH * 0.5, 0.004 + d * 0.5, w, bodyBoxH, d, housingCol, {
-            ...meta,
-            topColor: innerCol,
-            skipFront: false
-          });
-          pushBox(faces, f, 0, yRim - rimH * 0.5, 0.004 + d * 0.5, w + 0.012, rimH, d + 0.008, rimCol, {
-            ...meta,
-            topColor: innerCol,
-            skipFront: false
-          });
-
-          // Layer 3: Perspective-locked holster body photo strictly below the mint collar
-          if (facing > 0.05) {
-            const inset = Math.round(cutout.bodyW * 0.03);
-            const bodySrcX = cutout.bodyMinX + inset;
-            const bodySrcW = Math.max(1, cutout.bodyW - inset * 2);
-            const bodySrcY = Math.min(cutout.sy + cutout.sh - 1, cutout.rimBotY);
-            const bodySrcH = Math.max(1, (cutout.sy + cutout.sh) - bodySrcY);
-            const hwPhoto = w * 0.495;
-            const fz = d + 0.007;
-            const pTL = project(localToWorld(f, -hwPhoto, yRim - rimH, fz));
-            const pTR = project(localToWorld(f, hwPhoto, yRim - rimH, fz));
-            const pBR = project(localToWorld(f, hwPhoto, yBot, fz));
-            const pBL = project(localToWorld(f, -hwPhoto, yBot, fz));
+          // Embossed ULAW logo panel mapped strictly onto the flat front chamfered face
+          if (facing > 0.12 && !isGhost) {
+            const ff = built.frontFace;
+            const hwPhoto = Math.max(0.03, ff.hwFlat - 0.004);
+            const pTL = project(localToWorld(f, -hwPhoto, ff.y2 - 0.006, ff.fz));
+            const pTR = project(localToWorld(f, hwPhoto, ff.y2 - 0.006, ff.fz));
+            const pBR = project(localToWorld(f, hwPhoto, ff.y1 + 0.006, ff.fz));
+            const pBL = project(localToWorld(f, -hwPhoto, ff.y1 + 0.006, ff.fz));
             if (pTL && pTR && pBR && pBL) {
               const diffKey = Math.max(0, dot(f.n, LIGHT_KEY));
               const diffFill = Math.max(0, dot(f.n, LIGHT_FILL));
-              const shadeAlpha = Math.max(0, Math.min(0.28, 0.96 - (0.62 + diffKey * 0.30 + diffFill * 0.14)));
+              const shadeAlpha = Math.max(0, Math.min(0.28, 0.94 - (0.62 + diffKey * 0.30 + diffFill * 0.14)));
               spriteEntries.push({
                 kind: 'holsterPhoto',
-                z: (pTL[2] + pTR[2] + pBR[2] + pBL[2]) * 0.25 - 0.006,
+                z: (pTL[2] + pTR[2] + pBR[2] + pBL[2]) * 0.25 - 0.005,
                 canvas: cutout.canvas,
-                sx: bodySrcX,
-                sy: bodySrcY,
-                sw: bodySrcW,
-                sh: bodySrcH,
+                sx: cutout.frontSx,
+                sy: cutout.frontSy,
+                sw: cutout.frontSw,
+                sh: cutout.frontSh,
                 pts: [pTL, pTR, pBR, pBL],
                 shadeAlpha,
-                expandPx: 0.2,
-                alpha,
-                selected: isSelected,
-                ghost: isGhost,
-                valid: ghostValid,
+                expandPx: 0.15,
+                alpha: 1,
+                selected: false,
+                ghost: false,
+                valid: false,
                 mountedUid,
                 isBody: true
               });
             }
           }
 
-          // Layer 4: Perspective-locked protruding tool seated inside the 3D mint collar mouth
+          // Protruding tool photo seated cleanly inside the hollow 3D pocket cavity
           if (cutout.toolH > 6) {
-            const mouthBot = localToWorld(f, 0, yRim - 0.015, d * 0.48);
+            const mouthBot = localToWorld(f, 0, yRim - 0.045, built.zCenter);
             const worldPerPxY = bodyWorldH / Math.max(1, (cutout.sy + cutout.sh) - cutout.rimTopY);
             const toolCropBot = Math.min(cutout.rimTopY + 3, cutout.sy + cutout.sh);
             const toolSrcH = Math.max(1, toolCropBot - cutout.sy);
-            const toolWorldH = Math.min(0.76, toolSrcH * worldPerPxY);
+            const toolScaleY = item.shape === 'tape' ? 1.48 : 1.04;
+            const maxToolH = item.shape === 'tape' ? 0.34 : 0.76;
+            const toolWorldH = Math.min(maxToolH, toolSrcH * worldPerPxY * toolScaleY);
             const worldPerPxX = w / cutout.bodyW;
             const toolLeftW = Math.max(0.08, (cutout.bodyCenterX - cutout.sx) * worldPerPxX);
             const toolRightW = Math.max(0.08, ((cutout.sx + cutout.sw) - cutout.bodyCenterX) * worldPerPxX);
@@ -1946,15 +2119,21 @@ window.ULAW_RIG_BUILDER = (function () {
       }
     }
 
-    // Subtle platform caption top-left on canvas
+    // Subtle platform caption top-left on canvas (compact on mobile so it never clips)
+    const isCompactCaption = cw < 440;
     const dropLabel = dropActive
-      ? (state.dropLeg === 'both' ? ' + DUAL DROP LEGS' : (state.dropLeg === 'right' ? ' + RIGHT DROP LEG' : ' + LEFT DROP LEG'))
+      ? (isCompactCaption
+        ? (state.dropLeg === 'both' ? ' + LEGS' : ' + LEG')
+        : (state.dropLeg === 'both' ? ' + DUAL DROP LEGS' : (state.dropLeg === 'right' ? ' + RIGHT DROP LEG' : ' + LEFT DROP LEG')))
       : '';
+    const platCaption = isCompactCaption && state.platform === 'belt'
+      ? 'CONDOR VECTOR BELT'
+      : plat.shortName.toUpperCase();
     ctx.save();
     ctx.fillStyle = 'rgba(30, 43, 64, 0.62)';
     ctx.font = '600 11px ui-monospace, SFMono-Regular, Menlo, monospace';
     ctx.fillText(
-      `${plat.shortName.toUpperCase()}${dropLabel} · ${mountedList.length} MOUNTED · ${Math.round(state.cam.yaw * 180 / Math.PI)}°`,
+      `${platCaption}${dropLabel} · ${mountedList.length}${isCompactCaption ? '' : ' MOUNTED'} · ${Math.round(state.cam.yaw * 180 / Math.PI)}°`,
       16,
       24
     );
