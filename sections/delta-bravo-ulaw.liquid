@@ -84,9 +84,11 @@
         {% else %}
           <div class="db-hero-bg__reel" role="presentation">
             <img class="db-hero-bg__frame db-hero-bg__frame--1" src="{{ 'ulaw-belt-hero-jobsite.jpg' | asset_url }}" alt="" decoding="async" fetchpriority="high" />
-            <img class="db-hero-bg__frame db-hero-bg__frame--2" src="{{ 'ulaw-belt-hero-studio-dark.jpg' | asset_url }}" alt="" decoding="async" />
-            <img class="db-hero-bg__frame db-hero-bg__frame--3" src="{{ 'ulaw-belt-hero-edc-side.jpg' | asset_url }}" alt="" decoding="async" />
-            <img class="db-hero-bg__frame db-hero-bg__frame--4" src="{{ 'ulaw-belt-hero-hammer-side.jpg' | asset_url }}" alt="" decoding="async" />
+            <img class="db-hero-bg__frame db-hero-bg__frame--2" src="{{ 'ulaw-vest-hero-man-jobsite.jpg' | asset_url }}" alt="" decoding="async" />
+            <img class="db-hero-bg__frame db-hero-bg__frame--3" src="{{ 'ulaw-belt-hero-studio-dark.jpg' | asset_url }}" alt="" decoding="async" />
+            <img class="db-hero-bg__frame db-hero-bg__frame--4" src="{{ 'ulaw-vest-hero-woman-workshop.jpg' | asset_url }}" alt="" decoding="async" />
+            <img class="db-hero-bg__frame db-hero-bg__frame--5" src="{{ 'ulaw-belt-hero-hammer-side.jpg' | asset_url }}" alt="" decoding="async" />
+            <img class="db-hero-bg__frame db-hero-bg__frame--6" src="{{ 'ulaw-vest-hero-trio.jpg' | asset_url }}" alt="" decoding="async" />
           </div>
         {% endif %}
       </div>
@@ -382,7 +384,7 @@
       </div>
 
       {% if show_product_images %}
-        <div class="db-about-gallery" aria-label="DELTA BRAVO modular tool belt photos">
+        <div class="db-about-gallery" aria-label="DELTA BRAVO modular tool belt and plate carrier photos">
           <figure class="db-about-gallery__item">
             <img class="db-about-gallery__img" src="{{ 'ulaw-belt-hero-jobsite.jpg' | asset_url }}" alt="DELTA BRAVO ULAW modular tool belt on a jobsite workbench" loading="lazy" />
             <figcaption class="db-about-gallery__cap">Jobsite Loadout</figcaption>
@@ -394,6 +396,18 @@
           <figure class="db-about-gallery__item">
             <img class="db-about-gallery__img" src="{{ 'ulaw-belt-hero-edc-side.jpg' | asset_url }}" alt="Slim EDC loadout with tape measure, marker, knife, and pliers" loading="lazy" />
             <figcaption class="db-about-gallery__cap">Slim EDC &amp; Tape Setup</figcaption>
+          </figure>
+          <figure class="db-about-gallery__item">
+            <img class="db-about-gallery__img" src="{{ 'ulaw-vest-hero-man-jobsite.jpg' | asset_url }}" alt="Tradesman wearing Black Condor MOPC Gen 2 plate carrier loaded with ULAW tool holsters on a jobsite" loading="lazy" />
+            <figcaption class="db-about-gallery__cap">Jobsite Plate Carrier</figcaption>
+          </figure>
+          <figure class="db-about-gallery__item">
+            <img class="db-about-gallery__img" src="{{ 'ulaw-vest-hero-woman-workshop.jpg' | asset_url }}" alt="Tradeswoman wearing OD Green Condor MOPC Gen 2 plate carrier loaded with ULAW tool holsters in a workshop" loading="lazy" />
+            <figcaption class="db-about-gallery__cap">Workshop Vest Carry</figcaption>
+          </figure>
+          <figure class="db-about-gallery__item">
+            <img class="db-about-gallery__img" src="{{ 'ulaw-vest-hero-trio.jpg' | asset_url }}" alt="Three Condor MOPC Gen 2 plate carriers outfitted with ULAW modular holsters" loading="lazy" />
+            <figcaption class="db-about-gallery__cap">MOPC Gen 2 Loadout Trio</figcaption>
           </figure>
         </div>
       {% endif %}
@@ -632,8 +646,8 @@
       </div>
 
       {% if show_product_images %}
-        <div class="db-rig-showcase" aria-label="ULAW modular belt reference photos">
-          <h2 class="db-rig-showcase__title">ULAW Modular Belt Reference</h2>
+        <div class="db-rig-showcase" aria-label="ULAW modular belt and plate carrier reference photos">
+          <h2 class="db-rig-showcase__title">ULAW Belt &amp; Plate Carrier Reference</h2>
           <div class="db-rig-showcase__grid">
             <figure class="db-rig-showcase__item">
               <img class="db-rig-showcase__img" src="{{ 'ulaw-belt-hero-jobsite.jpg' | asset_url }}" alt="ULAW modular tool belt loaded on a jobsite workbench" loading="lazy" />
@@ -654,6 +668,26 @@
             <figure class="db-rig-showcase__item">
               <img class="db-rig-showcase__img" src="{{ 'ulaw-belt-hero-edc-side.jpg' | asset_url }}" alt="Knife, marker, and tape measure mounted on the ULAW belt" loading="lazy" />
               <figcaption class="db-rig-showcase__cap">Knife, Marker &amp; Tape Side</figcaption>
+            </figure>
+            <figure class="db-rig-showcase__item">
+              <img class="db-rig-showcase__img" src="{{ 'ulaw-vest-hero-man-jobsite.jpg' | asset_url }}" alt="Tradesman wearing Black Condor MOPC Gen 2 plate carrier with ULAW tool holsters on a jobsite" loading="lazy" />
+              <figcaption class="db-rig-showcase__cap">Jobsite Operator Vest</figcaption>
+            </figure>
+            <figure class="db-rig-showcase__item">
+              <img class="db-rig-showcase__img" src="{{ 'ulaw-vest-hero-woman-workshop.jpg' | asset_url }}" alt="Tradeswoman wearing OD Green Condor MOPC Gen 2 plate carrier with ULAW tool holsters in a workshop" loading="lazy" />
+              <figcaption class="db-rig-showcase__cap">Workshop Operator Vest</figcaption>
+            </figure>
+            <figure class="db-rig-showcase__item">
+              <img class="db-rig-showcase__img" src="{{ 'ulaw-vest-hero-trio.jpg' | asset_url }}" alt="Three Condor MOPC Gen 2 plate carriers in OD Green, Black, and Coyote with ULAW holsters" loading="lazy" />
+              <figcaption class="db-rig-showcase__cap">MOPC Gen 2 Trio</figcaption>
+            </figure>
+            <figure class="db-rig-showcase__item">
+              <img class="db-rig-showcase__img" src="{{ 'ulaw-vest-hero-workshop.jpg' | asset_url }}" alt="Black Condor MOPC Gen 2 plate carrier with ULAW tool holsters on a woodworking bench" loading="lazy" />
+              <figcaption class="db-rig-showcase__cap">Black MOPC Workshop</figcaption>
+            </figure>
+            <figure class="db-rig-showcase__item">
+              <img class="db-rig-showcase__img" src="{{ 'ulaw-vest-hero-jobsite.jpg' | asset_url }}" alt="OD Green and Coyote Brown Condor MOPC Gen 2 plate carriers with ULAW holsters on a jobsite" loading="lazy" />
+              <figcaption class="db-rig-showcase__cap">OD &amp; Coyote Jobsite</figcaption>
             </figure>
           </div>
         </div>
@@ -699,6 +733,10 @@
     "condor-lcs-vector-coyote.png": {{ "condor-lcs-vector-coyote.png" | asset_url | json }},
     "condor-lcs-vector-olive.png": {{ "condor-lcs-vector-olive.png" | asset_url | json }},
     "condor-lcs-vector-velcro.png": {{ "condor-lcs-vector-velcro.png" | asset_url | json }},
+    "condor-mopc-gen2-black-back.png": {{ "condor-mopc-gen2-black-back.png" | asset_url | json }},
+    "condor-mopc-gen2-black.png": {{ "condor-mopc-gen2-black.png" | asset_url | json }},
+    "condor-mopc-gen2-coyote.png": {{ "condor-mopc-gen2-coyote.png" | asset_url | json }},
+    "condor-mopc-gen2-olive.png": {{ "condor-mopc-gen2-olive.png" | asset_url | json }},
     "delta-bravo-logo-sm.png": {{ "delta-bravo-logo-sm.png" | asset_url | json }},
     "delta-bravo-logo.png": {{ "delta-bravo-logo.png" | asset_url | json }},
     "knife-holster.jpg": {{ "knife-holster.jpg" | asset_url | json }},
@@ -727,7 +765,12 @@
     "ulaw-pliers-100x60.jpg": {{ "ulaw-pliers-100x60.jpg" | asset_url | json }},
     "ulaw-screwdrivers-100x30.jpg": {{ "ulaw-screwdrivers-100x30.jpg" | asset_url | json }},
     "ulaw-side-profile.jpg": {{ "ulaw-side-profile.jpg" | asset_url | json }},
-    "ulaw-tapemeasure-65x100x48.jpg": {{ "ulaw-tapemeasure-65x100x48.jpg" | asset_url | json }}
+    "ulaw-tapemeasure-65x100x48.jpg": {{ "ulaw-tapemeasure-65x100x48.jpg" | asset_url | json }},
+    "ulaw-vest-hero-jobsite.jpg": {{ "ulaw-vest-hero-jobsite.jpg" | asset_url | json }},
+    "ulaw-vest-hero-man-jobsite.jpg": {{ "ulaw-vest-hero-man-jobsite.jpg" | asset_url | json }},
+    "ulaw-vest-hero-trio.jpg": {{ "ulaw-vest-hero-trio.jpg" | asset_url | json }},
+    "ulaw-vest-hero-woman-workshop.jpg": {{ "ulaw-vest-hero-woman-workshop.jpg" | asset_url | json }},
+    "ulaw-vest-hero-workshop.jpg": {{ "ulaw-vest-hero-workshop.jpg" | asset_url | json }}
   };
 </script>
 <script src="{{ 'ulaw-catalog.js' | asset_url }}" defer></script>

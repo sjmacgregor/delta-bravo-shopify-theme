@@ -12,10 +12,11 @@ window.ULAW_RIG_BUILDER = (function () {
   // CONSTANTS & PALETTES
   // --------------------------------------------------------------------------
   const RIG_COLORS = {
-    black: { label: 'Black', hex: '#23262B', web: '#1A1D22', trim: '#2E3238', inside: '#16181C', buckle: '#1C1F24', swatch: '#202328', condorFile: 'condor-lcs-vector-black.png' },
-    coyote: { label: 'Coyote Brown', hex: '#8F7A5B', web: '#7D6A4E', trim: '#9C8767', inside: '#202225', buckle: '#7A6345', swatch: '#8F7A5B', condorFile: 'condor-lcs-vector-coyote.png' },
-    ranger: { label: 'Olive Drab', hex: '#566142', web: '#495237', trim: '#65714E', inside: '#1E211D', buckle: '#1C1F24', swatch: '#566142', condorFile: 'condor-lcs-vector-olive.png' }
+    black: { label: 'Black', hex: '#23262B', web: '#1A1D22', trim: '#2E3238', inside: '#16181C', buckle: '#1C1F24', swatch: '#202328', condorFile: 'condor-lcs-vector-black.png', mopcFile: 'condor-mopc-gen2-black.png' },
+    coyote: { label: 'Coyote Brown', hex: '#8F7A5B', web: '#7D6A4E', trim: '#9C8767', inside: '#202225', buckle: '#7A6345', swatch: '#8F7A5B', condorFile: 'condor-lcs-vector-coyote.png', mopcFile: 'condor-mopc-gen2-coyote.png' },
+    ranger: { label: 'Olive Drab', hex: '#566142', web: '#495237', trim: '#65714E', inside: '#1E211D', buckle: '#1C1F24', swatch: '#566142', condorFile: 'condor-lcs-vector-olive.png', mopcFile: 'condor-mopc-gen2-olive.png' }
   };
+  const MOPC_BACK_FILE = 'condor-mopc-gen2-black-back.png';
 
   const HOLSTER_COLORS = {
     black: { label: 'Matte Black', hex: '#20242C', inner: '#0F1216', accent: '#404856' },
@@ -39,9 +40,9 @@ window.ULAW_RIG_BUILDER = (function () {
     },
     carrier: {
       id: 'carrier',
-      name: 'Tactical MOLLE Plate Carrier',
-      shortName: 'Plate Carrier',
-      price: 129,
+      name: 'Condor MOPC Gen 2 Plate Carrier',
+      shortName: 'Condor MOPC Gen 2',
+      price: 99,
       cols: 20,
       zones: [
         { id: 'front', name: 'Front Chest', startCol: 0, count: 6 },
@@ -78,9 +79,9 @@ window.ULAW_RIG_BUILDER = (function () {
   ];
 
   const CARRIER_MODELS = [
-    { id: 'carrier-tactical-molle', name: 'Tactical MOLLE Plate Carrier', price: 129, image: rigAsset('ulaw-belt-hero-studio-dark.jpg') },
-    { id: 'carrier-low-profile-slick', name: 'Low-Profile Slick Plate Carrier', price: 98, image: rigAsset('ulaw-belt-hero-studio-dark.jpg') },
-    { id: 'carrier-trades-chest-rig', name: 'Heavy-Duty Trades Chest Rig', price: 89, image: rigAsset('ulaw-belt-hero-studio-dark.jpg') }
+    { id: 'carrier-condor-mopc-gen2', name: 'Condor MOPC Gen 2 Plate Carrier', price: 99, image: rigAsset('condor-mopc-gen2-black.png') },
+    { id: 'carrier-low-profile-slick', name: 'Low-Profile Slick Plate Carrier', price: 98, image: rigAsset('ulaw-vest-hero-trio.jpg') },
+    { id: 'carrier-trades-chest-rig', name: 'Heavy-Duty Trades Chest Rig', price: 89, image: rigAsset('ulaw-vest-hero-workshop.jpg') }
   ];
 
   const BASE_SIZES = {
@@ -105,7 +106,8 @@ window.ULAW_RIG_BUILDER = (function () {
       }
       return FALLBACK_BELT_MODELS.map(m => m.id === 'belt-condor-lcs-vector' ? { ...m, image: condorImg } : m);
     }
-    return CARRIER_MODELS;
+    const mopcImg = rigAsset((RIG_COLORS[state.rigColor] || RIG_COLORS.black).mopcFile);
+    return CARRIER_MODELS.map(m => m.id === 'carrier-condor-mopc-gen2' ? { ...m, image: mopcImg } : m);
   }
 
   function getSelectedBaseModel(platformId) {
@@ -617,6 +619,189 @@ window.ULAW_RIG_BUILDER = (function () {
     return pack;
   }
 
+  // --------------------------------------------------------------------------
+  // CONDOR MOPC GEN 2 PLATE CARRIER TEXTURE EXTRACTION & CACHING
+  // --------------------------------------------------------------------------
+  const MOPC_FRONT_UVS = {
+    black: {
+      lower: [0.165, 0.548, 0.545, 0.556, 0.855, 0.908],
+      upper: [0.215, 0.535, 0.220, 0.215, 0.542, 0.552],
+      cummerbund: [0.565, 0.800, 0.558, 0.548, 0.896, 0.870],
+      mesh: [0.655, 0.775, 0.245, 0.245, 0.485, 0.485],
+      fabric: [0.340, 0.465, 0.230, 0.230, 0.285, 0.285]
+    },
+    ranger: {
+      lower: [0.212, 0.542, 0.538, 0.548, 0.805, 0.850],
+      upper: [0.258, 0.528, 0.256, 0.254, 0.535, 0.545],
+      cummerbund: [0.560, 0.768, 0.550, 0.540, 0.840, 0.818],
+      mesh: [0.638, 0.742, 0.275, 0.275, 0.485, 0.485],
+      fabric: [0.340, 0.465, 0.265, 0.265, 0.312, 0.312]
+    },
+    coyote: {
+      lower: [0.242, 0.542, 0.534, 0.544, 0.778, 0.818],
+      upper: [0.285, 0.528, 0.282, 0.278, 0.530, 0.540],
+      cummerbund: [0.558, 0.744, 0.546, 0.538, 0.810, 0.790],
+      mesh: [0.630, 0.725, 0.300, 0.300, 0.485, 0.485],
+      fabric: [0.355, 0.470, 0.292, 0.292, 0.335, 0.335]
+    }
+  };
+  const MOPC_BACK_UVS = {
+    lower: [0.214, 0.468, 0.562, 0.574, 0.832, 0.870],
+    upper: [0.248, 0.490, 0.258, 0.262, 0.555, 0.565]
+  };
+  const __mopcSrcImgs = {};
+  const __mopcTexPacks = {};
+
+  function tintBackCanvasToFront(backCanvas, fabricCanvas) {
+    try {
+      const fCtx = fabricCanvas.getContext('2d');
+      const bCtx = backCanvas.getContext('2d');
+      if (!fCtx || !bCtx) return backCanvas;
+
+      const fData = fCtx.getImageData(0, 0, fabricCanvas.width, fabricCanvas.height).data;
+      let tr = 0, tg = 0, tb = 0, fc = 0;
+      for (let i = 0; i < fData.length; i += 4) {
+        tr += fData[i];
+        tg += fData[i + 1];
+        tb += fData[i + 2];
+        fc += 1;
+      }
+      if (!fc) return backCanvas;
+      tr /= fc;
+      tg /= fc;
+      tb /= fc;
+
+      const out = document.createElement('canvas');
+      out.width = backCanvas.width;
+      out.height = backCanvas.height;
+      const oCtx = out.getContext('2d');
+      if (!oCtx) return backCanvas;
+
+      const imgData = bCtx.getImageData(0, 0, backCanvas.width, backCanvas.height);
+      const d = imgData.data;
+      let lumSum = 0;
+      const pxCount = d.length / 4;
+      for (let i = 0; i < d.length; i += 4) {
+        lumSum += d[i] * 0.299 + d[i + 1] * 0.587 + d[i + 2] * 0.114;
+      }
+      const meanLum = Math.max(12, lumSum / Math.max(1, pxCount));
+
+      for (let i = 0; i < d.length; i += 4) {
+        const lum = d[i] * 0.299 + d[i + 1] * 0.587 + d[i + 2] * 0.114;
+        const ratio = Math.min(1.65, Math.max(0.28, lum / meanLum));
+        d[i] = Math.min(255, Math.max(0, Math.round(tr * ratio)));
+        d[i + 1] = Math.min(255, Math.max(0, Math.round(tg * ratio)));
+        d[i + 2] = Math.min(255, Math.max(0, Math.round(tb * ratio)));
+      }
+      oCtx.putImageData(imgData, 0, 0);
+      return out;
+    } catch (_) {
+      return backCanvas;
+    }
+  }
+
+  function buildMopcTexPack(colorKey, frontImg, backImg) {
+    try {
+      const uv = MOPC_FRONT_UVS[colorKey] || MOPC_FRONT_UVS.black;
+      const frontLower = extractShearedStrip(frontImg, uv.lower[0], uv.lower[1], uv.lower[2], uv.lower[3], uv.lower[4], uv.lower[5], 256, 224);
+      const frontUpper = extractShearedStrip(frontImg, uv.upper[0], uv.upper[1], uv.upper[2], uv.upper[3], uv.upper[4], uv.upper[5], 256, 240);
+      const cummerbund = extractShearedStrip(frontImg, uv.cummerbund[0], uv.cummerbund[1], uv.cummerbund[2], uv.cummerbund[3], uv.cummerbund[4], uv.cummerbund[5], 224, 192);
+      const mesh = extractShearedStrip(frontImg, uv.mesh[0], uv.mesh[1], uv.mesh[2], uv.mesh[3], uv.mesh[4], uv.mesh[5], 128, 128, { tile2: true });
+      const fabric = extractShearedStrip(frontImg, uv.fabric[0], uv.fabric[1], uv.fabric[2], uv.fabric[3], uv.fabric[4], uv.fabric[5], 128, 128, { tile2: true });
+
+      let backLower = frontLower;
+      let backUpper = frontUpper;
+      let hasBack = false;
+      if (backImg) {
+        const rawBackLower = extractShearedStrip(backImg, MOPC_BACK_UVS.lower[0], MOPC_BACK_UVS.lower[1], MOPC_BACK_UVS.lower[2], MOPC_BACK_UVS.lower[3], MOPC_BACK_UVS.lower[4], MOPC_BACK_UVS.lower[5], 256, 224);
+        const rawBackUpper = extractShearedStrip(backImg, MOPC_BACK_UVS.upper[0], MOPC_BACK_UVS.upper[1], MOPC_BACK_UVS.upper[2], MOPC_BACK_UVS.upper[3], MOPC_BACK_UVS.upper[4], MOPC_BACK_UVS.upper[5], 256, 240);
+        if (colorKey === 'black') {
+          backLower = rawBackLower;
+          backUpper = rawBackUpper;
+        } else {
+          backLower = tintBackCanvasToFront(rawBackLower, fabric);
+          backUpper = tintBackCanvasToFront(rawBackUpper, fabric);
+        }
+        hasBack = true;
+      }
+
+      return { frontLower, frontUpper, backLower, backUpper, cummerbund, mesh, fabric, hasBack };
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function loadMopcSourceImg(file) {
+    const src = rigAsset(file);
+    let entry = __mopcSrcImgs[src];
+    if (!entry) {
+      const img = new Image();
+      try {
+        if (new URL(src, window.location.href).origin !== window.location.origin) {
+          img.crossOrigin = 'anonymous';
+        }
+      } catch (_) {}
+      entry = { img, loaded: false, failed: false, retries: 0 };
+      __mopcSrcImgs[src] = entry;
+      img.onload = () => {
+        entry.loaded = true;
+        // Clear cached packs referencing this file so front/back upgrades immediately
+        Object.keys(__mopcTexPacks).forEach(ck => {
+          const rc = RIG_COLORS[ck];
+          if (file === MOPC_BACK_FILE || (rc && rc.mopcFile === file)) {
+            delete __mopcTexPacks[ck];
+          }
+        });
+        requestRender();
+      };
+      img.onerror = () => {
+        if (entry.retries < 2) {
+          entry.retries += 1;
+          const sep = src.includes('?') ? '&' : '?';
+          setTimeout(() => {
+            img.src = `${src}${sep}retry=${entry.retries}`;
+          }, 350);
+          return;
+        }
+        entry.failed = true;
+        if (file !== MOPC_BACK_FILE) {
+          Object.keys(__mopcTexPacks).forEach(ck => {
+            const rc = RIG_COLORS[ck];
+            if (rc && rc.mopcFile === file) {
+              __mopcTexPacks[ck] = { failed: true };
+            }
+          });
+        }
+      };
+      img.src = src;
+    }
+    return entry;
+  }
+
+  function getCondorCarrierTextures(colorKey) {
+    if (!window.ULAW_SHOW_IMAGES) return null;
+    const ck = RIG_COLORS[colorKey] ? colorKey : 'black';
+    const rc = RIG_COLORS[ck];
+    if (!rc || !rc.mopcFile) return null;
+
+    const frontEntry = loadMopcSourceImg(rc.mopcFile);
+    const backEntry = loadMopcSourceImg(MOPC_BACK_FILE);
+
+    const cached = __mopcTexPacks[ck];
+    if (cached) {
+      if (cached.failed) return null;
+      if (cached.hasBack || !backEntry.loaded) return cached;
+    }
+    if (frontEntry.failed) {
+      __mopcTexPacks[ck] = { failed: true };
+      return null;
+    }
+    if (!frontEntry.loaded) return null;
+    const pack = buildMopcTexPack(ck, frontEntry.img, backEntry.loaded ? backEntry.img : null);
+    __mopcTexPacks[ck] = pack || { failed: true };
+    return pack;
+  }
+
   function drawTexturedTri(targetCtx, img, x0, y0, x1, y1, x2, y2, u0, v0, u1, v1, u2, v2, expandPx) {
     const det = (u1 - u0) * (v2 - v0) - (u2 - u0) * (v1 - v0);
     if (Math.abs(det) < 1e-6) return;
@@ -930,7 +1115,7 @@ window.ULAW_RIG_BUILDER = (function () {
     });
   }
 
-  function buildSapiBag(faces, zDir, rigColorObj) {
+  function buildSapiBag(faces, zDir, rigColorObj, carrierTex) {
     const rows = [
       { y: -0.82, hw: 0.80, bow: 0.02 },
       { y: -0.24, hw: 0.82, bow: 0.055 },
@@ -958,34 +1143,68 @@ window.ULAW_RIG_BUILDER = (function () {
         const p11 = [u1 * r1.hw, r1.y, zOuterBase + b11 * zDir];
         const p10 = [u0 * r1.hw, r1.y, zOuterBase + b10 * zDir];
 
+        let outerTex = null;
+        if (carrierTex) {
+          const isLower = r <= 1;
+          const texImg = zDir > 0
+            ? (isLower ? carrierTex.frontLower : carrierTex.frontUpper)
+            : (isLower ? carrierTex.backLower : carrierTex.backUpper);
+          const colIdx = zDir > 0 ? c : (cols - 1 - c);
+          const sx = (colIdx / cols) * texImg.width;
+          const sw = texImg.width / cols;
+          let sy, sh;
+          if (isLower) {
+            sy = (r === 1 ? 0 : texImg.height * 0.5);
+            sh = texImg.height * 0.5;
+          } else {
+            sy = (r === 3 ? 0 : texImg.height * 0.467);
+            sh = texImg.height * (r === 3 ? 0.467 : 0.533);
+          }
+          outerTex = { img: texImg, sx, sy, sw, sh };
+        }
+
         faces.push({
           verts: zDir > 0 ? [p00, p01, p11, p10] : [p01, p00, p10, p11],
           color: rigColorObj.hex,
-          stroke: 'rgba(0,0,0,0.08)',
+          stroke: carrierTex ? null : 'rgba(0,0,0,0.08)',
           strokeWidth: 0.35,
-          alpha: 1
+          alpha: 1,
+          tex: outerTex,
+          expandPx: outerTex ? 0.9 : 0
         });
 
-        // Inner plate bag face
+        // Inner plate bag face (textured breathable 3D mesh when loaded)
         const i00 = [u0 * r0.hw, r0.y, zInnerBase];
         const i01 = [u1 * r0.hw, r0.y, zInnerBase];
         const i11 = [u1 * r1.hw, r1.y, zInnerBase];
         const i10 = [u0 * r1.hw, r1.y, zInnerBase];
+        const innerTex = carrierTex ? {
+          img: carrierTex.mesh,
+          sx: (c / cols) * carrierTex.mesh.width * 0.5,
+          sy: ((rows.length - 2 - r) / (rows.length - 1)) * carrierTex.mesh.height,
+          sw: carrierTex.mesh.width * 0.5 / cols,
+          sh: carrierTex.mesh.height / (rows.length - 1),
+          isInner: true
+        } : null;
         faces.push({
           verts: zDir > 0 ? [i01, i00, i10, i11] : [i00, i01, i11, i10],
           color: rigColorObj.inside,
-          alpha: 1
+          stroke: null,
+          alpha: 1,
+          tex: innerTex,
+          expandPx: innerTex ? 0.8 : 0
         });
       }
 
       // Left and right side walls
+      const sideCol = carrierTex ? rigColorObj.web : rigColorObj.trim;
       const ol0 = [-r0.hw, r0.y, zOuterBase];
       const ol1 = [-r1.hw, r1.y, zOuterBase];
       const il0 = [-r0.hw, r0.y, zInnerBase];
       const il1 = [-r1.hw, r1.y, zInnerBase];
       faces.push({
         verts: zDir > 0 ? [il0, ol0, ol1, il1] : [ol0, il0, il1, ol1],
-        color: rigColorObj.trim,
+        color: sideCol,
         alpha: 1
       });
       const or0 = [r0.hw, r0.y, zOuterBase];
@@ -994,7 +1213,7 @@ window.ULAW_RIG_BUILDER = (function () {
       const ir1 = [r1.hw, r1.y, zInnerBase];
       faces.push({
         verts: zDir > 0 ? [or0, ir0, ir1, or1] : [ir0, or0, or1, ir1],
-        color: rigColorObj.trim,
+        color: sideCol,
         alpha: 1
       });
     }
@@ -1003,7 +1222,7 @@ window.ULAW_RIG_BUILDER = (function () {
     const top = rows[rows.length - 1];
     faces.push({
       verts: [[-top.hw, top.y, zOuterBase], [top.hw, top.y, zOuterBase], [top.hw, top.y, zInnerBase], [-top.hw, top.y, zInnerBase]],
-      color: rigColorObj.trim,
+      color: carrierTex ? rigColorObj.web : rigColorObj.trim,
       alpha: 1
     });
     const bot = rows[0];
@@ -1013,39 +1232,69 @@ window.ULAW_RIG_BUILDER = (function () {
       alpha: 1
     });
 
-    // Horizontal PALS webbing strips on lower bag
     const panelFrame = {
       o: [0, 0, (0.915) * zDir],
       t: [zDir, 0, 0],
       u: [0, 1, 0],
       n: [0, 0, zDir]
     };
-    const webYs = [-0.60, -0.36, -0.12, 0.12];
-    webYs.forEach(wy => {
-      pushBox(faces, panelFrame, 0, wy, 0.03, 1.50, 0.12, 0.03, rigColorObj.web, { stroke: 'rgba(255,255,255,0.06)' });
-    });
 
-    // Upper Velcro loop admin panel
-    pushBox(faces, panelFrame, 0, 0.58, 0.025, 1.12, 0.44, 0.025, rigColorObj.inside, { stroke: 'rgba(255,255,255,0.08)' });
+    if (!carrierTex) {
+      // Procedural PALS webbing strips & admin panel (fallback before textures load)
+      const webYs = [-0.60, -0.36, -0.12, 0.12];
+      webYs.forEach(wy => {
+        pushBox(faces, panelFrame, 0, wy, 0.03, 1.50, 0.12, 0.03, rigColorObj.web, { stroke: 'rgba(255,255,255,0.06)' });
+      });
+      pushBox(faces, panelFrame, 0, 0.58, 0.025, 1.12, 0.44, 0.025, rigColorObj.inside, { stroke: 'rgba(255,255,255,0.08)' });
+      if (zDir <= 0) {
+        pushBox(faces, panelFrame, 0, 1.04, 0.04, 0.56, 0.11, 0.05, rigColorObj.web, { stroke: 'rgba(0,0,0,0.22)' });
+      }
+    }
 
     if (zDir > 0) {
-      // Subtle brand morale patch on front chest
-      pushBox(faces, panelFrame, 0, 0.58, 0.046, 0.44, 0.22, 0.018, '#171C24', { stroke: '#C8A96E', strokeWidth: 1.0 });
-    } else {
-      // Rear drag handle strap
-      pushBox(faces, panelFrame, 0, 1.04, 0.04, 0.56, 0.11, 0.05, rigColorObj.web, { stroke: 'rgba(0,0,0,0.22)' });
+      // Subtle brand morale patch on front chest over Velcro panel
+      pushBox(faces, panelFrame, 0, 0.58, carrierTex ? 0.038 : 0.046, 0.44, 0.22, 0.016, '#171C24', { stroke: '#C8A96E', strokeWidth: 1.0 });
     }
   }
 
-  function buildPlateCarrierGeometry(faces, rigColorObj) {
-    buildSapiBag(faces, 1, rigColorObj);
-    buildSapiBag(faces, -1, rigColorObj);
+  function buildPlateCarrierGeometry(faces, rigColorObj, carrierTex) {
+    buildSapiBag(faces, 1, rigColorObj, carrierTex);
+    buildSapiBag(faces, -1, rigColorObj, carrierTex);
 
     // Shoulder straps & comfort pads
     [-0.50, 0.50].forEach(sx => {
       const f = { o: [sx, 1.32, 0], t: [1, 0, 0], u: [0, 1, 0], n: [0, 0, 1] };
       pushBox(faces, f, 0, -0.02, 0, 0.28, 0.12, 1.48, rigColorObj.hex, { stroke: 'rgba(0,0,0,0.12)' });
       pushBox(faces, f, 0, 0.055, 0.10, 0.32, 0.06, 0.72, rigColorObj.web);
+      if (carrierTex) {
+        // Textured Cordura top pad face & breathable mesh underside
+        faces.push({
+          verts: [
+            localToWorld(f, -0.16, 0.087, 0.46),
+            localToWorld(f, 0.16, 0.087, 0.46),
+            localToWorld(f, 0.16, 0.087, -0.26),
+            localToWorld(f, -0.16, 0.087, -0.26)
+          ],
+          color: rigColorObj.hex,
+          stroke: null,
+          alpha: 1,
+          tex: { img: carrierTex.fabric, sx: 0, sy: 0, sw: carrierTex.fabric.width * 0.5, sh: carrierTex.fabric.height },
+          expandPx: 0.7
+        });
+        faces.push({
+          verts: [
+            localToWorld(f, -0.14, -0.082, -0.74),
+            localToWorld(f, 0.14, -0.082, -0.74),
+            localToWorld(f, 0.14, -0.082, 0.74),
+            localToWorld(f, -0.14, -0.082, 0.74)
+          ],
+          color: rigColorObj.inside,
+          stroke: null,
+          alpha: 1,
+          tex: { img: carrierTex.mesh, sx: 0, sy: 0, sw: carrierTex.mesh.width * 0.5, sh: carrierTex.mesh.height, isInner: true },
+          expandPx: 0.7
+        });
+      }
       // Shoulder strap quick buckle on front side
       pushBox(faces, f, 0, -0.08, 0.72, 0.30, 0.18, 0.09, '#1A1F26', { metal: true });
       // Vertical connecting tabs down to top corners
@@ -1054,12 +1303,69 @@ window.ULAW_RIG_BUILDER = (function () {
     });
 
     // Left & right 3-row MOLLE cummerbunds
+    const cSegs = 4;
     [-1, 1].forEach(xDir => {
-      const cFrame = { o: [xDir * 0.87, -0.24, 0], t: [0, 0, -xDir], u: [0, 1, 0], n: [xDir, 0, 0] };
-      pushBox(faces, cFrame, 0, 0, 0, 1.38, 0.80, 0.09, rigColorObj.hex, { stroke: 'rgba(0,0,0,0.10)' });
-      [-0.26, 0, 0.26].forEach(wy => {
-        pushBox(faces, cFrame, 0, wy, 0.055, 1.32, 0.13, 0.025, rigColorObj.web);
-      });
+      const cFrame = { o: [xDir * 0.86, -0.24, 0], t: [0, 0, -xDir], u: [0, 1, 0], n: [xDir, 0, 0] };
+      if (!carrierTex) {
+        pushBox(faces, cFrame, 0, 0, 0, 1.38, 0.80, 0.09, rigColorObj.hex, { stroke: 'rgba(0,0,0,0.10)' });
+        [-0.26, 0, 0.26].forEach(wy => {
+          pushBox(faces, cFrame, 0, wy, 0.055, 1.32, 0.13, 0.025, rigColorObj.web);
+        });
+      } else {
+        const hw = 0.78;
+        const hh = 0.40;
+        const hz = 0.045;
+        for (let s = 0; s < cSegs; s++) {
+          const t0 = -hw + (s / cSegs) * (hw * 2);
+          const t1 = -hw + ((s + 1) / cSegs) * (hw * 2);
+          const cTex = {
+            img: carrierTex.cummerbund,
+            sx: (s / cSegs) * carrierTex.cummerbund.width,
+            sy: 0,
+            sw: carrierTex.cummerbund.width / cSegs,
+            sh: carrierTex.cummerbund.height
+          };
+          faces.push({
+            verts: [
+              localToWorld(cFrame, t0, -hh, hz),
+              localToWorld(cFrame, t1, -hh, hz),
+              localToWorld(cFrame, t1, hh, hz),
+              localToWorld(cFrame, t0, hh, hz)
+            ],
+            color: rigColorObj.hex,
+            stroke: null,
+            alpha: 1,
+            tex: cTex,
+            expandPx: 0.9
+          });
+          const mTex = {
+            img: carrierTex.mesh,
+            sx: (s / cSegs) * carrierTex.mesh.width * 0.5,
+            sy: 0,
+            sw: carrierTex.mesh.width * 0.5 / cSegs,
+            sh: carrierTex.mesh.height,
+            isInner: true
+          };
+          faces.push({
+            verts: [
+              localToWorld(cFrame, t1, -hh, -hz),
+              localToWorld(cFrame, t0, -hh, -hz),
+              localToWorld(cFrame, t0, hh, -hz),
+              localToWorld(cFrame, t1, hh, -hz)
+            ],
+            color: rigColorObj.inside,
+            stroke: null,
+            alpha: 1,
+            tex: mTex,
+            expandPx: 0.8
+          });
+        }
+        // Top, bottom, front, and back cummerbund edge caps
+        faces.push({ verts: [localToWorld(cFrame, -hw, hh, hz), localToWorld(cFrame, hw, hh, hz), localToWorld(cFrame, hw, hh, -hz), localToWorld(cFrame, -hw, hh, -hz)], color: rigColorObj.web, alpha: 1 });
+        faces.push({ verts: [localToWorld(cFrame, -hw, -hh, -hz), localToWorld(cFrame, hw, -hh, -hz), localToWorld(cFrame, hw, -hh, hz), localToWorld(cFrame, -hw, -hh, hz)], color: rigColorObj.inside, alpha: 1 });
+        faces.push({ verts: [localToWorld(cFrame, -hw, -hh, -hz), localToWorld(cFrame, -hw, -hh, hz), localToWorld(cFrame, -hw, hh, hz), localToWorld(cFrame, -hw, hh, -hz)], color: rigColorObj.web, alpha: 1 });
+        faces.push({ verts: [localToWorld(cFrame, hw, -hh, hz), localToWorld(cFrame, hw, -hh, -hz), localToWorld(cFrame, hw, hh, -hz), localToWorld(cFrame, hw, hh, hz)], color: rigColorObj.web, alpha: 1 });
+      }
     });
   }
 
@@ -2091,7 +2397,8 @@ window.ULAW_RIG_BUILDER = (function () {
       if (hasDropLegSide('right')) buildDropLegGeometry(faces, 1, rigColorObj, condorTex);
       if (hasDropLegSide('left')) buildDropLegGeometry(faces, -1, rigColorObj, condorTex);
     } else {
-      buildPlateCarrierGeometry(faces, rigColorObj);
+      const carrierTex = getCondorCarrierTextures(state.rigColor);
+      buildPlateCarrierGeometry(faces, rigColorObj, carrierTex);
     }
 
     // Collect projected MOLLE slot anchors (used for snapping + slot indicator dots)
@@ -3567,10 +3874,13 @@ window.ULAW_RIG_BUILDER = (function () {
     }
     window.addEventListener('resize', () => requestRender());
 
-    // Eagerly preload all 3 Condor LCS Vector Belt textures for instant color switching
+    // Eagerly preload all 3 Condor LCS Vector Belt & MOPC Gen 2 textures for instant color switching
     getCondorBeltTextures('black');
     getCondorBeltTextures('coyote');
     getCondorBeltTextures('ranger');
+    getCondorCarrierTextures('black');
+    getCondorCarrierTextures('coyote');
+    getCondorCarrierTextures('ranger');
 
     updateAll();
   }

@@ -1389,25 +1389,37 @@ button, input, select {
 
 .db-hero-bg__frame--1 {
   z-index: 1;
-  animation: db-reel-1 20s ease-in-out infinite;
+  animation: db-reel-1 30s ease-in-out infinite;
 }
 
 .db-hero-bg__frame--2 {
   z-index: 2;
   opacity: 0;
-  animation: db-reel-2 20s ease-in-out infinite;
+  animation: db-reel-2 30s ease-in-out infinite;
 }
 
 .db-hero-bg__frame--3 {
   z-index: 3;
   opacity: 0;
-  animation: db-reel-3 20s ease-in-out infinite;
+  animation: db-reel-3 30s ease-in-out infinite;
 }
 
 .db-hero-bg__frame--4 {
   z-index: 4;
   opacity: 0;
-  animation: db-reel-4 20s ease-in-out infinite;
+  animation: db-reel-4 30s ease-in-out infinite;
+}
+
+.db-hero-bg__frame--5 {
+  z-index: 5;
+  opacity: 0;
+  animation: db-reel-5 30s ease-in-out infinite;
+}
+
+.db-hero-bg__frame--6 {
+  z-index: 6;
+  opacity: 0;
+  animation: db-reel-6 30s ease-in-out infinite;
 }
 
 @keyframes db-reel-1 {
@@ -1415,25 +1427,25 @@ button, input, select {
     opacity: 1;
     transform: scale(1.02) translate3d(0%, 0%, 0);
   }
-  25% {
+  16.67% {
     opacity: 1;
-    transform: scale(1.09) translate3d(-1.5%, -0.5%, 0);
+    transform: scale(1.08) translate3d(-1.4%, -0.4%, 0);
   }
-  30% {
+  20% {
     opacity: 1;
-    transform: scale(1.09) translate3d(-1.5%, -0.5%, 0);
+    transform: scale(1.08) translate3d(-1.4%, -0.4%, 0);
   }
-  30.01% {
+  20.01% {
     opacity: 0;
-    transform: scale(1.00) translate3d(0.5%, 0%, 0);
+    transform: scale(1.00) translate3d(0.4%, 0%, 0);
   }
-  94.99% {
+  96.66% {
     opacity: 0;
-    transform: scale(1.00) translate3d(0.5%, 0%, 0);
+    transform: scale(1.00) translate3d(0.4%, 0%, 0);
   }
-  95% {
+  96.67% {
     opacity: 1;
-    transform: scale(1.00) translate3d(0.5%, 0%, 0);
+    transform: scale(1.00) translate3d(0.4%, 0%, 0);
   }
   100% {
     opacity: 1;
@@ -1442,59 +1454,97 @@ button, input, select {
 }
 
 @keyframes db-reel-2 {
-  0%, 25% {
+  0%, 16.67% {
     opacity: 0;
-    transform: scale(1.04) translate3d(1.5%, 0%, 0);
+    transform: scale(1.03) translate3d(1.2%, 0%, 0);
   }
-  30% {
+  20% {
     opacity: 1;
-    transform: scale(1.055) translate3d(0.9%, -0.2%, 0);
+    transform: scale(1.045) translate3d(0.7%, -0.2%, 0);
   }
-  55% {
+  36.67% {
     opacity: 1;
-    transform: scale(1.12) translate3d(-1.5%, -0.8%, 0);
+    transform: scale(1.10) translate3d(-1.2%, -0.5%, 0);
   }
-  55.01%, 100% {
+  36.68%, 100% {
     opacity: 0;
-    transform: scale(1.12) translate3d(-1.5%, -0.8%, 0);
+    transform: scale(1.10) translate3d(-1.2%, -0.5%, 0);
   }
 }
 
 @keyframes db-reel-3 {
-  0%, 50% {
+  0%, 33.33% {
     opacity: 0;
-    transform: scale(1.00) translate3d(-1%, 0.5%, 0);
+    transform: scale(1.01) translate3d(-1%, 0.4%, 0);
   }
-  55% {
+  36.67% {
     opacity: 1;
-    transform: scale(1.02) translate3d(-0.6%, 0.3%, 0);
+    transform: scale(1.025) translate3d(-0.6%, 0.2%, 0);
   }
-  80% {
+  53.33% {
     opacity: 1;
-    transform: scale(1.11) translate3d(1.2%, -0.6%, 0);
+    transform: scale(1.09) translate3d(1.1%, -0.5%, 0);
   }
-  80.01%, 100% {
+  53.34%, 100% {
     opacity: 0;
-    transform: scale(1.11) translate3d(1.2%, -0.6%, 0);
+    transform: scale(1.09) translate3d(1.1%, -0.5%, 0);
   }
 }
 
 @keyframes db-reel-4 {
-  0%, 75% {
+  0%, 50% {
     opacity: 0;
-    transform: scale(1.09) translate3d(1%, -0.5%, 0);
+    transform: scale(1.08) translate3d(1%, -0.4%, 0);
   }
-  80% {
+  53.33% {
     opacity: 1;
-    transform: scale(1.075) translate3d(0.5%, -0.3%, 0);
+    transform: scale(1.065) translate3d(0.5%, -0.2%, 0);
   }
-  95% {
+  70% {
     opacity: 1;
-    transform: scale(1.02) translate3d(-0.8%, 0.3%, 0);
+    transform: scale(1.02) translate3d(-0.9%, 0.3%, 0);
+  }
+  70.01%, 100% {
+    opacity: 0;
+    transform: scale(1.02) translate3d(-0.9%, 0.3%, 0);
+  }
+}
+
+@keyframes db-reel-5 {
+  0%, 66.67% {
+    opacity: 0;
+    transform: scale(1.02) translate3d(-0.8%, -0.3%, 0);
+  }
+  70% {
+    opacity: 1;
+    transform: scale(1.035) translate3d(-0.4%, -0.1%, 0);
+  }
+  86.67% {
+    opacity: 1;
+    transform: scale(1.10) translate3d(1.1%, 0.4%, 0);
+  }
+  86.68%, 100% {
+    opacity: 0;
+    transform: scale(1.10) translate3d(1.1%, 0.4%, 0);
+  }
+}
+
+@keyframes db-reel-6 {
+  0%, 83.33% {
+    opacity: 0;
+    transform: scale(1.09) translate3d(0.8%, -0.3%, 0);
+  }
+  86.67% {
+    opacity: 1;
+    transform: scale(1.075) translate3d(0.4%, -0.1%, 0);
+  }
+  96.67% {
+    opacity: 1;
+    transform: scale(1.02) translate3d(-0.7%, 0.2%, 0);
   }
   100% {
     opacity: 0;
-    transform: scale(1.00) translate3d(-1.2%, 0.5%, 0);
+    transform: scale(1.00) translate3d(-1.0%, 0.4%, 0);
   }
 }
 
