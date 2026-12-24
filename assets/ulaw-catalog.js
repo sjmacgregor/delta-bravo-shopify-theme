@@ -1369,25 +1369,9 @@ window.ULAW_CATALOG = (function () {
     { id: 'tools', name: 'Tools', shortName: 'Tools', subtitle: 'The best holstering tools built to pair with ULAW holsters.', searchPlaceholder: 'Search for tools...' }
   ];
 
-  // Amazon-style Storefront Catalog Listings (19 items across 4 categories)
+  // Amazon-style Storefront Catalog Listings (18 items across 4 categories)
   const CATALOG_PRODUCTS = [
     // --- HOLSTERS ---
-    {
-      id: 'ulaw-custom-fit',
-      category: 'holsters',
-      name: 'ULAW Custom-Fit Tool Holster',
-      price: 8,
-      priceDisplay: '$8–$15',
-      badge: 'BEST SELLER',
-      dealBadge: 'HUGE DEAL · BOGO',
-      action: 'product',
-      presetToolType: '',
-      isUlawHolster: true,
-      image: __dbAsset('ulaw-hero-lineup.jpg'),
-      imageFit: 'cover',
-      summary: 'Choose your exact Tool, Brand, and Model — available as Full Holster or Clamp Only.',
-      specs: ['Wave-Spring Retention', 'Full Holster or Clamp Only', '30 / 45 / 60 mm Channels']
-    },
     {
       id: 'ulaw-cant-find-tool',
       category: 'holsters',
