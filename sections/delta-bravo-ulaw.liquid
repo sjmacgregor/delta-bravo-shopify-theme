@@ -15,6 +15,10 @@
   assign hero_button_label = section.settings.hero_button_label | default: 'Shop Tool Holsters'
   assign hero_overlay_pct = section.settings.hero_overlay_opacity | default: 45
   assign hero_overlay_alpha = hero_overlay_pct | times: 0.01
+  assign contact_email = section.settings.contact_email | strip
+  if contact_email == blank
+    assign contact_email = 'ulawtools@gmail.com'
+  endif
 %}
 
 <div class="db-shopify-wrapper is-home-view{% unless show_product_images %} db-no-images{% endunless %}" data-shopify-variant-id="{{ active_variant_id }}" data-show-images="{{ show_product_images }}">
@@ -454,7 +458,7 @@
   </section>
 
   <!-- VIEW 7: CONTACT PAGE -->
-  <section class="db-view" id="view-contact">
+  <section class="db-view" id="view-contact" data-contact-email="{{ contact_email | escape }}">
     <div class="db-info-page">
       <button type="button" class="db-back-btn" id="db-contact-back-btn">
         &larr; Home
@@ -480,25 +484,32 @@
             </div>
           {% endif %}
 
+          <div id="db-contact-js-status" class="db-contact-status" role="status" aria-live="polite" hidden></div>
+          <input type="text" id="db-contact-honey" name="_honey" tabindex="-1" autocomplete="off" aria-hidden="true" style="display:none !important;" />
+
           <div class="db-field">
             <label class="db-label" for="db-contact-name">Name</label>
-            <input type="text" id="db-contact-name" name="contact[name]" class="db-input" placeholder="Your name" required />
+            <input type="text" id="db-contact-name" name="contact[name]" class="db-input" placeholder="Your name" autocomplete="name" required />
           </div>
 
           <div class="db-field">
-            <label class="db-label" for="db-contact-email">Email</label>
-            <input type="email" id="db-contact-email" name="contact[email]" class="db-input" placeholder="you@example.com" required />
+            <label class="db-label" for="db-contact-email">Email Address</label>
+            <input type="email" id="db-contact-email" name="contact[email]" class="db-input" placeholder="you@example.com" autocomplete="email" required />
           </div>
 
           <div class="db-field">
-            <label class="db-label" for="db-contact-message">Message</label>
-            <textarea id="db-contact-message" name="contact[body]" class="db-textarea" placeholder="Tell us how we can help..." required></textarea>
+            <label class="db-label" for="db-contact-message">What are you writing about?</label>
+            <textarea id="db-contact-message" name="contact[body]" class="db-textarea" placeholder="Tell us about your tool, fitment question, custom request, or order..." required></textarea>
           </div>
 
-          <button type="submit" class="db-add-btn">
+          <button type="submit" id="db-contact-submit-btn" class="db-add-btn">
             Send Message
           </button>
         {% endform %}
+
+        <p class="db-contact-direct">
+          Or email us directly at <a href="mailto:{{ contact_email | escape }}">{{ contact_email | escape }}</a>
+        </p>
       </div>
     </div>
   </section>
@@ -834,6 +845,13 @@
       "label": "Show product & holster images",
       "default": true,
       "info": "Toggle product, catalog, about, and cart photos across the store. All image files remain safely stored in assets/."
+    },
+    {
+      "type": "text",
+      "id": "contact_email",
+      "label": "Contact form recipient email",
+      "default": "ulawtools@gmail.com",
+      "info": "Email address that receives messages submitted through the Contact page."
     }
   ],
   "presets": [
