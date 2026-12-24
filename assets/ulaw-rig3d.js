@@ -2699,7 +2699,7 @@ window.ULAW_RIG_BUILDER = (function () {
       const zone = getZoneForCol(state.platform, m.startCol);
       const colLabel = formatSlotLabel(zone, m.startCol, m.cols);
       const colColor = (HOLSTER_COLORS[m.color] || HOLSTER_COLORS.black).label;
-      const defaultMount = state.platform === 'carrier' ? 'Vest MOLLE' : 'Laser Cut MOLLE Belt';
+      const defaultMount = state.platform === 'carrier' ? 'MOLLE' : 'Laser Cut MOLLE Belt';
       const mountVal = m.clampOnly ? 'Clamp Only' : (m.mount || defaultMount);
       if (m.isCustom) {
         return {
@@ -2790,7 +2790,7 @@ window.ULAW_RIG_BUILDER = (function () {
     const zone = getZoneForCol(state.platform, sel.startCol);
     const canLeft = validatePlacement(state.platform, sel.startCol - 1, sel.cols, sel.uid).valid;
     const canRight = validatePlacement(state.platform, sel.startCol + 1, sel.cols, sel.uid).valid;
-    const defaultMount = state.platform === 'carrier' ? 'Vest MOLLE' : 'Laser Cut MOLLE Belt';
+    const defaultMount = state.platform === 'carrier' ? 'MOLLE' : 'Laser Cut MOLLE Belt';
     const selMount = sel.mount || defaultMount;
 
     el.style.display = 'block';
@@ -2833,8 +2833,8 @@ window.ULAW_RIG_BUILDER = (function () {
           <select id="db-rig-sel-mount" class="db-rig-inspector__select" aria-label="Mount Style">
             <option value="Mag Pouch Insert" ${selMount === 'Mag Pouch Insert' ? 'selected' : ''}>Mag Pouch Insert</option>
             <option value="Laser Cut MOLLE Belt" ${selMount === 'Laser Cut MOLLE Belt' ? 'selected' : ''}>Laser Cut MOLLE Belt</option>
-            <option value="Belt MOLLE" ${selMount === 'Belt MOLLE' ? 'selected' : ''}>Belt MOLLE</option>
-            <option value="Vest MOLLE" ${selMount === 'Vest MOLLE' ? 'selected' : ''}>Vest MOLLE</option>
+            <option value="Micro MOLLE" ${selMount === 'Micro MOLLE' ? 'selected' : ''}>Micro MOLLE</option>
+            <option value="MOLLE" ${selMount === 'MOLLE' ? 'selected' : ''}>MOLLE</option>
             <option value="Belt Clip" ${selMount === 'Belt Clip' ? 'selected' : ''}>Belt Clip</option>
           </select>
         </div>
@@ -3146,7 +3146,7 @@ window.ULAW_RIG_BUILDER = (function () {
         price: item.price,
         toolColor: item.toolColor,
         color: item.color || 'black',
-        mount: item.mount || (state.platform === 'carrier' ? 'Vest MOLLE' : 'Laser Cut MOLLE Belt'),
+        mount: item.mount || (state.platform === 'carrier' ? 'MOLLE' : 'Laser Cut MOLLE Belt'),
         clampOnly: !!item.clampOnly,
         isCustom: !!item.isCustom,
         startCol
