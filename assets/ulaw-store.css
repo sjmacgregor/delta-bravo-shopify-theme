@@ -2727,9 +2727,10 @@ body.db-rig-dragging {
 
 .db-rig-palette-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 6px 8px;
 }
 
 .db-rig-custom-toggle {
@@ -2737,8 +2738,8 @@ body.db-rig-dragging {
   background: var(--db-bg);
   color: var(--db-dark);
   border-radius: 999px;
-  padding: 5px 10px;
-  font-size: 0.74rem;
+  padding: 5px 9px;
+  font-size: 0.72rem;
   font-weight: 700;
   cursor: pointer;
   white-space: nowrap;
