@@ -220,16 +220,6 @@
           </div>
 
           <div class="db-field">
-            <label class="db-label" for="db-byo-config">Configuration</label>
-            <select id="db-byo-config" class="db-select">
-              <option value="" disabled selected>Select Configuration</option>
-              <option value="full">Full Holster (Clamp + Channel)</option>
-              <option value="clamp_only">Clamp Only (No Outer Channel)</option>
-              <option value="channel_only">Channel Only</option>
-            </select>
-          </div>
-
-          <div class="db-field">
             <label class="db-label" for="db-byo-mount">Mount Style</label>
             <select id="db-byo-mount" class="db-select">
               <option value="" disabled selected>Select Mount Style</option>
@@ -242,6 +232,16 @@
           <div class="db-field">
             <label class="db-label" for="db-byo-notes">Tool</label>
             <input type="text" id="db-byo-notes" class="db-input" placeholder="Brand + Model or Part #" />
+          </div>
+
+          <div class="db-field">
+            <label class="db-checkbox-card" for="db-byo-clamp-only">
+              <input type="checkbox" id="db-byo-clamp-only" class="db-checkbox-card__input" />
+              <span class="db-checkbox-card__body">
+                <span class="db-checkbox-card__title">Clamp Only</span>
+                <span class="db-checkbox-card__sub">Wave-spring clamp insert only (no outer channel)</span>
+              </span>
+            </label>
           </div>
 
           <button type="button" class="db-add-btn" id="db-byo-add-btn" disabled>

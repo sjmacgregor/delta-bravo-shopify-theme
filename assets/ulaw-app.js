@@ -189,7 +189,7 @@
     customImage: null,
     clampOnly: false,
     byo: {
-      config: '',
+      clampOnly: false,
       mount: '',
       notes: ''
     },
@@ -647,15 +647,15 @@
   }
 
   function renderBuildPage() {
-    const configEl = document.getElementById('db-byo-config');
+    const clampOnlyEl = document.getElementById('db-byo-clamp-only');
     const mountEl = document.getElementById('db-byo-mount');
     const notesEl = document.getElementById('db-byo-notes');
     const priceEl = document.getElementById('db-byo-price');
     const addBtn = document.getElementById('db-byo-add-btn');
 
-    if (configEl) {
-      configEl.value = state.byo.config;
-      configEl.classList.toggle('is-placeholder', !state.byo.config);
+    if (clampOnlyEl) {
+      clampOnlyEl.checked = !!state.byo.clampOnly;
+      clampOnlyEl.closest('.db-checkbox-card')?.classList.toggle('is-checked', !!state.byo.clampOnly);
     }
     if (mountEl) {
       mountEl.value = state.byo.mount;
@@ -667,24 +667,21 @@
     if (priceEl) {
       priceEl.textContent = formatPrice(getByoUnitPrice());
     }
-    const isReady = Boolean(state.byo.config && state.byo.mount && String(state.byo.notes || '').trim());
+    const isReady = Boolean((state.byo.mount || state.byo.clampOnly) && String(state.byo.notes || '').trim());
     if (addBtn) {
       addBtn.disabled = !isReady;
     }
   }
 
   function addByoToCart() {
-    const { config, mount, notes } = state.byo;
+    const { clampOnly, mount, notes } = state.byo;
     const cleanNotes = String(notes || '').trim();
-    if (!config || !mount || !cleanNotes) return;
-    const configLabels = {
-      full: 'Full Holster',
-      clamp_only: 'Clamp Only',
-      channel_only: 'Channel Only'
-    };
-    const configLabel = configLabels[config] || 'Full Holster';
+    if ((!mount && !clampOnly) || !cleanNotes) return;
+    const configLabel = clampOnly ? 'Clamp Only' : 'Full Holster';
+    const mountLabel = mount || 'Clamp Only';
+    const title = clampOnly ? 'Custom ULAW Clamp Only' : 'Custom ULAW Holster';
     const price = getByoUnitPrice();
-    const key = `byo-${config}-${mount}-${cleanNotes.toLowerCase()}`;
+    const key = `byo-${clampOnly ? 'clamp' : 'full'}-${mountLabel.toLowerCase()}-${cleanNotes.toLowerCase()}`;
     const existing = state.cart.find(i => i.key === key);
 
     if (existing) {
@@ -693,12 +690,12 @@
       state.cart.push({
         key,
         toolId: null,
-        title: 'Custom ULAW Holster',
+        title,
         brand: configLabel,
         model: `· ${cleanNotes}`,
         mpn: '',
-        pouch: mount,
-        stamp: `BYO · ${configLabel} · ${mount}`,
+        pouch: mountLabel,
+        stamp: `BYO · ${configLabel} · ${mountLabel}`,
         price,
         qty: 1,
         isUlawHolster: true,
@@ -723,7 +720,7 @@
             properties: {
               'Build Type': 'Build Your Own',
               'Configuration': configLabel,
-              'Mount Style': mount,
+              'Mount Style': mountLabel,
               'Tool (Brand / Model / Part #)': cleanNotes,
               'Promo Deal': `Huge Deal: Buy 1 Get 1 Free (${promo.freeCount}/1 Free ULAW Applied)`
             }
@@ -1568,8 +1565,8 @@
       showView('product');
     });
 
-    document.getElementById('db-byo-config')?.addEventListener('change', (e) => {
-      state.byo.config = e.target.value;
+    document.getElementById('db-byo-clamp-only')?.addEventListener('change', (e) => {
+      state.byo.clampOnly = !!e.target.checked;
       renderBuildPage();
     });
 

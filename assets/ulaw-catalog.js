@@ -1399,7 +1399,7 @@ window.ULAW_CATALOG = (function () {
       isUlawHolster: true,
       image: __dbAsset('ulaw-belt-hero-studio-white.jpg'),
       summary: 'Enter any tool brand, model, or part number and we custom-fit a ULAW holster for it.',
-      specs: ['Any Brand / Model / Part #', 'MOLLE, Belt Clip, or Mag Pouch', 'Full, Clamp, or Channel Only']
+      specs: ['Any Brand / Model / Part #', 'MOLLE, Belt Clip, or Mag Pouch', 'Full Holster or Clamp Only']
     },
     {
       id: 'ulaw-screwdriver-holster',
