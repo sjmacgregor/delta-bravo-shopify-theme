@@ -753,10 +753,6 @@
     return STORE_CATEGORIES.filter(c => !c.hidden);
   }
 
-  function getHiddenCategoryIds() {
-    return new Set(STORE_CATEGORIES.filter(c => c.hidden).map(c => c.id));
-  }
-
   function getCategoryInfo(categoryId) {
     const visible = getVisibleStoreCategories();
     return visible.find(c => c.id === categoryId)
@@ -792,7 +788,7 @@
 
   function renderCatalogPage() {
     const visibleCategories = getVisibleStoreCategories();
-    const hiddenCategoryIds = getHiddenCategoryIds();
+    const visibleCategoryIds = new Set(visibleCategories.map(c => c.id));
     const catInfo = getCategoryInfo(state.catalogCategory);
     const titleEl = document.getElementById('db-catalog-title');
     const subEl = document.getElementById('db-catalog-subtitle');
@@ -827,7 +823,7 @@
 
     const q = String(state.catalogQuery || '').trim().toLowerCase();
     let list = CATALOG_PRODUCTS.filter(prod => {
-      if (hiddenCategoryIds.has(prod.category)) {
+      if (!visibleCategoryIds.has(prod.category)) {
         return false;
       }
       if (state.catalogCategory !== 'all' && prod.category !== state.catalogCategory) {
