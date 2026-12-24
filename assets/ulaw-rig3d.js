@@ -1250,11 +1250,6 @@ window.ULAW_RIG_BUILDER = (function () {
         pushBox(faces, panelFrame, 0, 1.04, 0.04, 0.56, 0.11, 0.05, rigColorObj.web, { stroke: 'rgba(0,0,0,0.22)' });
       }
     }
-
-    if (zDir > 0) {
-      // Subtle brand morale patch on front chest over Velcro panel
-      pushBox(faces, panelFrame, 0, 0.58, carrierTex ? 0.038 : 0.046, 0.44, 0.22, 0.016, '#171C24', { stroke: '#C8A96E', strokeWidth: 1.0 });
-    }
   }
 
   function buildPlateCarrierGeometry(faces, rigColorObj, carrierTex) {
@@ -2701,22 +2696,6 @@ window.ULAW_RIG_BUILDER = (function () {
 
       if (df.mountedUid != null) {
         hitPolys.push({ uid: df.mountedUid, pts: df.pts, z: df.z });
-      }
-    }
-
-    // Draw "ΔB" stencil text onto front carrier morale patch when front-facing
-    if (state.platform === 'carrier') {
-      const patchPt = project([0, 0.58, 0.99]);
-      const viewDot = dot([0, 0, 1], norm(sub(camPos, [0, 0.58, 0.99])));
-      if (patchPt && viewDot > 0.2) {
-        ctx.save();
-        ctx.globalAlpha = Math.min(1, viewDot * 1.4);
-        ctx.fillStyle = '#E8D2A3';
-        ctx.font = `700 ${Math.max(10, Math.round(focal * 0.025 / patchPt[2]))}px "Space Grotesk", system-ui, sans-serif`;
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText('ΔB', patchPt[0], patchPt[1]);
-        ctx.restore();
       }
     }
 
