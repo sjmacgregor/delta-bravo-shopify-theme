@@ -848,19 +848,6 @@
     }
 
     gridEl.innerHTML = list.map(prod => {
-      const actionLabel = prod.action === 'item'
-        ? 'View Product'
-        : (prod.action === 'build' ? 'Customize' : 'Configure');
-      const badges = [];
-      if (prod.badge) {
-        badges.push(`<span class="db-product-card__badge">${escapeHtml(prod.badge)}</span>`);
-      }
-      if (prod.dealBadge) {
-        badges.push(`<span class="db-product-card__badge db-product-card__badge--deal">${escapeHtml(prod.dealBadge)}</span>`);
-      }
-      const specsHtml = (prod.specs || []).map(spec => `
-        <span class="db-spec-chip">${escapeHtml(spec)}</span>
-      `).join('');
       const mediaHtml = (isProductImagesEnabled() && prod.image)
         ? `
           <div class="db-product-card__media${prod.imageFit === 'cover' ? ' is-cover' : ''}">
@@ -872,13 +859,12 @@
       return `
         <button type="button" class="db-product-card" data-catalog-id="${escapeHtml(prod.id)}">
           ${mediaHtml}
-          <div class="db-product-card__badges">${badges.join('')}</div>
-          <div class="db-product-card__title">${escapeHtml(prod.name)}</div>
-          <p class="db-product-card__summary">${escapeHtml(prod.summary)}</p>
-          <div class="db-product-card__specs">${specsHtml}</div>
-          <div class="db-product-card__foot">
-            <span class="db-product-card__price">${escapeHtml(prod.priceDisplay || formatPrice(prod.price))}</span>
-            <span class="db-product-card__action">${actionLabel} &rarr;</span>
+          <div class="db-product-card__body">
+            <div class="db-product-card__title">${escapeHtml(prod.name)}</div>
+            <div class="db-product-card__foot">
+              <span class="db-product-card__price">${escapeHtml(prod.priceDisplay || formatPrice(prod.price))}</span>
+              <span class="db-product-card__arrow" aria-hidden="true">&rarr;</span>
+            </div>
           </div>
         </button>
       `;
