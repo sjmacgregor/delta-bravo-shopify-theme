@@ -2725,6 +2725,165 @@ body.db-rig-dragging {
   font-size: 0.86rem;
 }
 
+.db-rig-palette-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.db-rig-custom-toggle {
+  border: 1px solid var(--db-border-strong);
+  background: var(--db-bg);
+  color: var(--db-dark);
+  border-radius: 999px;
+  padding: 5px 10px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+}
+
+.db-rig-custom-toggle:hover,
+.db-rig-custom-toggle.is-active {
+  background: var(--db-dark);
+  color: #FFFFFF;
+  border-color: var(--db-dark);
+}
+
+.db-rig-custom-box {
+  background: #F8F7F4;
+  border: 1px solid var(--db-border-strong);
+  border-radius: 12px;
+  padding: 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.db-rig-custom-box__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.db-rig-custom-box__title {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--db-dark);
+}
+
+.db-rig-custom-box__close {
+  border: none;
+  background: none;
+  color: var(--db-muted);
+  font-size: 1.05rem;
+  line-height: 1;
+  padding: 2px 4px;
+  cursor: pointer;
+}
+
+.db-rig-custom-box__close:hover {
+  color: var(--db-dark);
+}
+
+.db-rig-custom-input {
+  padding: 8px 10px;
+  font-size: 0.84rem;
+}
+
+.db-rig-custom-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.db-rig-custom-label {
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--db-slate);
+}
+
+.db-rig-custom-widths {
+  display: inline-flex;
+  gap: 4px;
+}
+
+.db-rig-custom-width-btn {
+  border: 1px solid var(--db-border-strong);
+  background: #FFFFFF;
+  color: var(--db-slate);
+  border-radius: 999px;
+  padding: 4px 8px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+}
+
+.db-rig-custom-width-btn:hover {
+  border-color: var(--db-dark);
+  color: var(--db-dark);
+}
+
+.db-rig-custom-width-btn.is-active {
+  background: var(--db-dark);
+  border-color: var(--db-dark);
+  color: #FFFFFF;
+}
+
+.db-rig-custom-add-btn {
+  width: 100%;
+  background: var(--db-dark);
+  color: #FFFFFF;
+  border: none;
+  border-radius: 9px;
+  padding: 9px 12px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: opacity 0.12s ease, transform 0.12s ease;
+}
+
+.db-rig-custom-add-btn:hover:not(:disabled) {
+  opacity: 0.92;
+}
+
+.db-rig-custom-add-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.db-rig-empty-custom-btn {
+  margin-top: 8px;
+  width: 100%;
+  border: 1px dashed var(--db-dark);
+  background: #FFFFFF;
+  color: var(--db-dark);
+  border-radius: 9px;
+  padding: 8px 10px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.12s ease, color 0.12s ease;
+}
+
+.db-rig-empty-custom-btn:hover {
+  background: var(--db-dark);
+  color: #FFFFFF;
+}
+
+.db-rig-inspector__input {
+  width: 150px;
+  height: 30px;
+  padding: 0 8px;
+  font-size: 0.78rem;
+}
+
 .db-rig-palette-list {
   display: flex;
   flex-direction: column;

@@ -138,6 +138,10 @@ window.ULAW_RIG_BUILDER = (function () {
       carrier: 'Small / Medium (SAPI M)'
     },
     paletteQuery: '',
+    customOpen: false,
+    customName: '',
+    customWidthMm: 30,
+    nextCustomId: 1,
     nextUid: 1,
     selectedUid: null,
     mounted: {
@@ -177,7 +181,7 @@ window.ULAW_RIG_BUILDER = (function () {
   // --------------------------------------------------------------------------
   // CATALOG / PALETTE BUILDER (ALL HOLSTERS)
   // --------------------------------------------------------------------------
-  function inferToolShape(text) {
+  function inferToolShape(text, fallbackShape) {
     const t = String(text || '').toLowerCase();
     if (/plier|cobra|twingrip|stripper|wrench|linesman|diagonal|cutter|adjustable/.test(t)) return 'pliers';
     if (/scissor|shear/.test(t)) return 'scissors';
@@ -187,7 +191,8 @@ window.ULAW_RIG_BUILDER = (function () {
     if (/tape/.test(t)) return 'tape';
     if (/level|torpedo/.test(t)) return 'level';
     if (/chisel/.test(t)) return 'chisel';
-    return 'screwdriver';
+    if (/screwdriver|driver|phillips|stubby|wera|witte/.test(t)) return 'screwdriver';
+    return fallbackShape || 'screwdriver';
   }
 
   function inferFilterGroup(category, name) {
@@ -1377,6 +1382,22 @@ window.ULAW_RIG_BUILDER = (function () {
       return;
     }
 
+    if (shape === 'custom') {
+      const cW = Math.min(maxW - 0.03, 0.14);
+      const cD = Math.min(maxD - 0.03, 0.095);
+      // In-channel brushed-steel lower core extending all the way down to yFloor
+      pushBox(faces, f, 0, (yFloor + yMidIn) * 0.5, cz, cW * 0.86, yMidIn - yFloor, cD * 0.86, C('#8C96A4'), { ...inMeta, metal: true });
+      pushBox(faces, f, 0, (yMidIn + yRim) * 0.5, cz, cW * 0.94, yRim - yMidIn, cD * 0.94, C('#9EA7B3'), { ...inMeta, metal: true });
+      // Above-rim sleek dark-slate ergonomic handle with steel side plates, amber accent band & rounded cap
+      pushBox(faces, f, 0, yRim + 0.06, cz, cW, 0.12, cD, C('#2C333D'), { ...topMeta, gloss: true });
+      pushBox(faces, f, 0, yRim + 0.175, cz, cW * 1.06, 0.13, cD * 1.02, C('#2C333D'), { ...topMeta, gloss: true });
+      pushBox(faces, f, 0, yRim + 0.225, cz, cW * 1.09, 0.042, cD * 1.06, C('#D99B26'), { ...topMeta, gloss: true });
+      pushBox(faces, f, -cW * 0.50, yRim + 0.13, cz, 0.018, 0.22, cD * 0.72, C('#B4BCC8'), { ...topMeta, metal: true });
+      pushBox(faces, f, cW * 0.50, yRim + 0.13, cz, 0.018, 0.22, cD * 0.72, C('#B4BCC8'), { ...topMeta, metal: true });
+      pushBox(faces, f, 0, yRim + 0.275, cz, cW * 0.88, 0.055, cD * 0.88, C('#1C2128'), topMeta);
+      return;
+    }
+
     // chisel: full-length forged blade + brass ferrule inside throat + octagonal hardwood handle
     pushBox(faces, f, 0, (yFloor + yMidIn) * 0.5, cz, 0.088, yMidIn - yFloor, 0.022, C('#BDC5D0'), { ...inMeta, metal: true });
     pushBox(faces, f, 0, (yMidIn + yRim) * 0.5, cz, 0.094, yRim - yMidIn, 0.026, C('#C6CED8'), { ...inMeta, metal: true });
@@ -2514,6 +2535,84 @@ window.ULAW_RIG_BUILDER = (function () {
     });
   }
 
+  function renderCustomToolBox() {
+    const box = document.getElementById('db-rig-custom-box');
+    const toggle = document.getElementById('db-rig-custom-toggle');
+    const nameEl = document.getElementById('db-rig-custom-name');
+    const addBtn = document.getElementById('db-rig-custom-add-btn');
+    if (box) box.style.display = state.customOpen ? 'flex' : 'none';
+    if (toggle) {
+      toggle.classList.toggle('is-active', !!state.customOpen);
+      toggle.setAttribute('aria-expanded', state.customOpen ? 'true' : 'false');
+    }
+    if (nameEl && document.activeElement !== nameEl) {
+      nameEl.value = state.customName || '';
+    }
+    document.querySelectorAll('[data-rig-custom-width]').forEach(btn => {
+      const w = parseInt(btn.getAttribute('data-rig-custom-width'), 10);
+      const active = w === state.customWidthMm;
+      btn.classList.toggle('is-active', active);
+      btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+    });
+    if (addBtn) {
+      addBtn.disabled = !(state.customName || '').trim();
+    }
+  }
+
+  function openCustomToolBox(prefillName) {
+    state.customOpen = true;
+    if (prefillName != null && String(prefillName).trim()) {
+      state.customName = String(prefillName).trim();
+    }
+    renderCustomToolBox();
+    const nameEl = document.getElementById('db-rig-custom-name');
+    if (nameEl) {
+      nameEl.value = state.customName;
+      nameEl.focus();
+      nameEl.setSelectionRange(nameEl.value.length, nameEl.value.length);
+    }
+  }
+
+  function addCustomToolToRig() {
+    const cleanName = String(state.customName || '').trim();
+    if (!cleanName) return;
+    const widthMm = [30, 45, 60].includes(state.customWidthMm) ? state.customWidthMm : 30;
+    const cols = widthMm >= 45 ? 2 : 1;
+    const shape = inferToolShape(cleanName, 'custom');
+    const customItem = {
+      id: `custom-${state.nextCustomId++}`,
+      toolId: null,
+      name: cleanName,
+      fullTitle: cleanName,
+      sub: `${widthMm} mm · Custom Tool`,
+      filter: 'Custom',
+      shape,
+      widthMm,
+      cols,
+      price: 15,
+      toolColor: '#D99B26',
+      family: false,
+      brand: 'Custom Tool',
+      mpn: '',
+      isCustom: true
+    };
+    PALETTE_ITEMS.unshift(customItem);
+    state.customName = '';
+    state.customWidthMm = 30;
+    state.customOpen = false;
+    if (state.paletteQuery) {
+      const q = state.paletteQuery.trim().toLowerCase();
+      if (!`${customItem.name} ${customItem.sub} ${customItem.filter}`.toLowerCase().includes(q)) {
+        state.paletteQuery = '';
+        const searchEl = document.getElementById('db-rig-palette-search');
+        if (searchEl) searchEl.value = '';
+      }
+    }
+    renderCustomToolBox();
+    renderPaletteList();
+    quickAddHolster(customItem);
+  }
+
   function renderPaletteList() {
     const el = document.getElementById('db-rig-palette-list');
     if (!el) return;
@@ -2524,7 +2623,16 @@ window.ULAW_RIG_BUILDER = (function () {
     });
 
     if (!filtered.length) {
-      el.innerHTML = `<div class="db-rig-empty-note">No holsters matched "${escapeHtml(state.paletteQuery)}".</div>`;
+      const trimmed = (state.paletteQuery || '').trim();
+      el.innerHTML = `
+        <div class="db-rig-empty-note">
+          <div>No holsters matched "${escapeHtml(trimmed)}".</div>
+          <button type="button" class="db-rig-empty-custom-btn" id="db-rig-empty-custom-btn">+ Add "${escapeHtml(trimmed)}" as Custom Tool</button>
+        </div>
+      `;
+      el.querySelector('#db-rig-empty-custom-btn')?.addEventListener('click', () => {
+        openCustomToolBox(trimmed);
+      });
       return;
     }
 
@@ -2578,7 +2686,8 @@ window.ULAW_RIG_BUILDER = (function () {
       level: 'ulaw-level-125x60.jpg',
       multitool: 'ulaw-hero-lineup.jpg',
       scissors: 'ulaw-hero-lineup.jpg',
-      chisel: 'ulaw-hero-lineup.jpg'
+      chisel: 'ulaw-hero-lineup.jpg',
+      custom: 'ulaw-hero-lineup.jpg'
     };
     const file = (mountedItem && shapeMap[mountedItem.shape]) || 'ulaw-hero-lineup.jpg';
     return rigAsset(file);
@@ -2591,6 +2700,22 @@ window.ULAW_RIG_BUILDER = (function () {
       const colLabel = formatSlotLabel(zone, m.startCol, m.cols);
       const colColor = (HOLSTER_COLORS[m.color] || HOLSTER_COLORS.black).label;
       const mountVal = m.clampOnly ? 'Clamp Only' : (m.mount || 'MOLLE');
+      if (m.isCustom) {
+        return {
+          key: `rig-${state.platform}-${m.id}-${m.color}-${m.clampOnly ? 'c' : mountVal.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${m.startCol}`,
+          toolId: null,
+          title: m.clampOnly ? 'Custom ULAW Clamp Only' : 'Custom ULAW Holster',
+          brand: 'Custom Tool',
+          model: `${m.name} · ${m.widthMm} mm · ${mountVal} · ${colColor}`,
+          mpn: '',
+          pouch: `${plat.shortName} · ${zone ? zone.name : ''} (${colLabel})`,
+          stamp: `Custom (${m.name}) · ${plat.shortName} · ${zone ? zone.name : ''} · ${colLabel} · ${mountVal} · ${colColor}`,
+          price: m.price,
+          qty: 1,
+          isUlawHolster: true,
+          image: resolveRigHolsterImage(m)
+        };
+      }
       return {
         key: `rig-${state.platform}-${m.id}-${m.color}-${m.clampOnly ? 'c' : mountVal.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${m.startCol}`,
         toolId: m.toolId || null,
@@ -2672,13 +2797,19 @@ window.ULAW_RIG_BUILDER = (function () {
         <div class="db-rig-inspector__head-left">
           <img class="db-rig-inspector__thumb" src="${escapeHtml(resolveRigHolsterImage(sel))}" alt="${escapeHtml(sel.name)}" />
           <div>
-            <div class="db-rig-inspector__kicker">SELECTED HOLSTER</div>
+            <div class="db-rig-inspector__kicker">${sel.isCustom ? 'CUSTOM TOOL' : 'SELECTED HOLSTER'}</div>
             <div class="db-rig-inspector__title">${escapeHtml(sel.name)}</div>
             <div class="db-rig-inspector__sub">${escapeHtml(zone ? zone.name : '')} · ${formatSlotLabel(zone, sel.startCol, sel.cols)} (${sel.widthMm} mm)</div>
           </div>
         </div>
         <button type="button" class="db-rig-inspector__remove" id="db-rig-remove-sel" aria-label="Remove selected holster">Remove</button>
       </div>
+      ${sel.isCustom ? `
+        <div class="db-rig-inspector__row">
+          <label class="db-rig-inspector__label" for="db-rig-sel-custom-name">Tool</label>
+          <input type="text" id="db-rig-sel-custom-name" class="db-input db-rig-inspector__input" value="${escapeHtml(sel.name)}" placeholder="Brand + Model or Part #" aria-label="Edit custom tool name" />
+        </div>
+      ` : ''}
       <div class="db-rig-inspector__row">
         <span class="db-rig-inspector__label">Shift</span>
         <div class="db-rig-inspector__btns">
@@ -2712,6 +2843,17 @@ window.ULAW_RIG_BUILDER = (function () {
 
     el.querySelector('#db-rig-remove-sel')?.addEventListener('click', () => {
       removeMounted(sel.uid);
+    });
+    el.querySelector('#db-rig-sel-custom-name')?.addEventListener('input', (e) => {
+      const val = e.target.value;
+      const trimmed = val.trim();
+      sel.name = trimmed || 'Custom Tool';
+      sel.fullTitle = sel.name;
+      sel.shape = inferToolShape(sel.name, 'custom');
+      const titleEl = el.querySelector('.db-rig-inspector__title');
+      if (titleEl) titleEl.textContent = sel.name;
+      renderSummary();
+      requestRender();
     });
     el.querySelector('#db-rig-nudge-left')?.addEventListener('click', () => {
       if (canLeft) {
@@ -3002,6 +3144,7 @@ window.ULAW_RIG_BUILDER = (function () {
         color: item.color || 'black',
         mount: item.mount || 'MOLLE',
         clampOnly: !!item.clampOnly,
+        isCustom: !!item.isCustom,
         startCol
       });
       state.selectedUid = uid;
@@ -3303,6 +3446,44 @@ window.ULAW_RIG_BUILDER = (function () {
     document.getElementById('db-rig-palette-search')?.addEventListener('input', (e) => {
       state.paletteQuery = e.target.value;
       renderPaletteList();
+    });
+
+    // Inline custom tool creator
+    document.getElementById('db-rig-custom-toggle')?.addEventListener('click', () => {
+      if (state.customOpen) {
+        state.customOpen = false;
+        renderCustomToolBox();
+      } else {
+        openCustomToolBox(state.paletteQuery);
+      }
+    });
+    document.getElementById('db-rig-custom-close')?.addEventListener('click', () => {
+      state.customOpen = false;
+      renderCustomToolBox();
+    });
+    document.getElementById('db-rig-custom-name')?.addEventListener('input', (e) => {
+      state.customName = e.target.value;
+      renderCustomToolBox();
+    });
+    document.getElementById('db-rig-custom-name')?.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && (state.customName || '').trim()) {
+        e.preventDefault();
+        addCustomToolToRig();
+      } else if (e.key === 'Escape') {
+        state.customOpen = false;
+        renderCustomToolBox();
+      }
+    });
+    document.querySelectorAll('[data-rig-custom-width]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const w = parseInt(btn.getAttribute('data-rig-custom-width'), 10);
+        if (![30, 45, 60].includes(w)) return;
+        state.customWidthMm = w;
+        renderCustomToolBox();
+      });
+    });
+    document.getElementById('db-rig-custom-add-btn')?.addEventListener('click', () => {
+      addCustomToolToRig();
     });
 
     // Base platform add-on checkbox, search & size
