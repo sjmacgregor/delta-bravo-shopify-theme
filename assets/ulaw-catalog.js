@@ -1483,7 +1483,9 @@ window.ULAW_CATALOG = (function () {
       action: 'product',
       presetToolType: 'Marker',
       isUlawHolster: true,
-      image: __dbAsset('ulaw-marker-125x30.jpg'),
+      image: __dbAsset('ulaw-belt-hero-studio-dark.jpg'),
+      imageFit: 'cover',
+      imagePos: '72% center',
       summary: 'Tapered retention for Pica BIG Ink (with nib seal) and Sharpie PRO permanent markers.',
       specs: ['Tapered Wave Spring', 'Optional Conical Nib Seal', 'Clamp Only Option']
     },
@@ -1497,9 +1499,7 @@ window.ULAW_CATALOG = (function () {
       action: 'product',
       presetToolType: 'Carpenter Pencil',
       isUlawHolster: true,
-      image: __dbAsset('ulaw-belt-hero-studio-dark.jpg'),
-      imageFit: 'cover',
-      imagePos: '72% center',
+      image: __dbAsset('ulaw-marker-125x30.jpg'),
       summary: 'Snug tapered retention for Pica-Dry automatic pencils and flat octagonal carpenter pencils.',
       specs: ['30 mm Channel', 'Tapered Wave Spring', 'Clamp Only Option']
     },
