@@ -749,9 +749,18 @@
   // ==========================================================================
   // AMAZON-STYLE CATEGORY CATALOG & DEDICATED ITEM PRODUCT PAGES
   // ==========================================================================
+  function getVisibleStoreCategories() {
+    return STORE_CATEGORIES.filter(c => !c.hidden);
+  }
+
+  function getHiddenCategoryIds() {
+    return new Set(STORE_CATEGORIES.filter(c => c.hidden).map(c => c.id));
+  }
+
   function getCategoryInfo(categoryId) {
-    return STORE_CATEGORIES.find(c => c.id === categoryId)
-      || STORE_CATEGORIES.find(c => c.id === 'holsters')
+    const visible = getVisibleStoreCategories();
+    return visible.find(c => c.id === categoryId)
+      || visible.find(c => c.id === 'holsters')
       || { id: 'holsters', name: 'Holsters', shortName: 'Holsters', subtitle: '' };
   }
 
@@ -771,7 +780,7 @@
   }
 
   function openCatalog(category) {
-    const validIds = STORE_CATEGORIES.map(c => c.id);
+    const validIds = getVisibleStoreCategories().map(c => c.id);
     const nextCat = validIds.includes(category) ? category : 'holsters';
     state.catalogCategory = nextCat;
     state.catalogQuery = '';
@@ -782,6 +791,8 @@
   }
 
   function renderCatalogPage() {
+    const visibleCategories = getVisibleStoreCategories();
+    const hiddenCategoryIds = getHiddenCategoryIds();
     const catInfo = getCategoryInfo(state.catalogCategory);
     const titleEl = document.getElementById('db-catalog-title');
     const subEl = document.getElementById('db-catalog-subtitle');
@@ -792,7 +803,7 @@
     if (titleEl) titleEl.textContent = catInfo.name;
     if (subEl) subEl.textContent = catInfo.subtitle || '';
     if (searchEl) {
-      const placeholderText = catInfo.searchPlaceholder || 'Search holsters, accessories, belts, tools...';
+      const placeholderText = catInfo.searchPlaceholder || 'Search holsters, accessories, tools...';
       searchEl.placeholder = placeholderText;
       searchEl.setAttribute('aria-label', placeholderText);
       if (document.activeElement !== searchEl) {
@@ -801,7 +812,7 @@
     }
 
     if (tabsEl) {
-      tabsEl.innerHTML = STORE_CATEGORIES.map(cat => `
+      tabsEl.innerHTML = visibleCategories.map(cat => `
         <button type="button" class="db-cat-tab ${cat.id === state.catalogCategory ? 'is-active' : ''}" role="tab" aria-selected="${cat.id === state.catalogCategory}" data-cat-tab="${escapeHtml(cat.id)}">
           ${escapeHtml(cat.shortName)}
         </button>
@@ -816,6 +827,9 @@
 
     const q = String(state.catalogQuery || '').trim().toLowerCase();
     let list = CATALOG_PRODUCTS.filter(prod => {
+      if (hiddenCategoryIds.has(prod.category)) {
+        return false;
+      }
       if (state.catalogCategory !== 'all' && prod.category !== state.catalogCategory) {
         return false;
       }
