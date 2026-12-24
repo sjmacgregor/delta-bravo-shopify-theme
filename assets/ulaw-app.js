@@ -1595,6 +1595,7 @@
 
       contactForm.addEventListener('submit', async (e) => {
         e.preventDefault();
+        e.stopPropagation();
         clearContactStatus();
 
         const honey = document.getElementById('db-contact-honey')?.value.trim();
@@ -1625,6 +1626,7 @@
         }
 
         const recipient = (document.getElementById('view-contact')?.dataset.contactEmail || 'ulawtools@gmail.com').trim() || 'ulawtools@gmail.com';
+        const recipientPath = encodeURIComponent(recipient).replace(/%40/gi, '@');
         const mailtoHref = `mailto:${recipient}?subject=${encodeURIComponent(`DELTA BRAVO Contact from ${name}`)}&body=${encodeURIComponent(`Name: ${name}\nEmail: ${email}\n\n${message}`)}`;
 
         if (contactSubmitBtn) {
@@ -1633,7 +1635,7 @@
         }
 
         try {
-          const res = await fetch(`https://formsubmit.co/ajax/${encodeURIComponent(recipient)}`, {
+          const res = await fetch(`https://formsubmit.co/ajax/${recipientPath}`, {
             method: 'POST',
             headers: {
               'Content-Type': 'application/json',
@@ -1647,7 +1649,8 @@
               _subject: `DELTA BRAVO Contact: ${name}`,
               _template: 'table',
               _captcha: 'false',
-              _honey: ''
+              _honey: '',
+              _url: window.location.href
             })
           });
           const data = await res.json().catch(() => ({}));
