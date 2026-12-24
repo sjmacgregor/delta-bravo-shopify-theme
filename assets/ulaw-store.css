@@ -2541,10 +2541,9 @@ body.db-rig-dragging {
 
 .db-rig-head {
   display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 20px;
-  flex-wrap: wrap;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14px;
 }
 
 .db-rig-head__left {
@@ -2618,6 +2617,13 @@ body.db-rig-dragging {
   border: 1px solid var(--db-border);
   border-radius: 999px;
   padding: 4px 6px 4px 12px;
+  transition: opacity 0.14s ease, visibility 0.14s ease;
+}
+
+.db-rig-dropleg-group.is-hidden {
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
 }
 
 .db-rig-dropleg-pills {

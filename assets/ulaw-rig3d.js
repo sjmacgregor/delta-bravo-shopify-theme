@@ -2523,15 +2523,18 @@ window.ULAW_RIG_BUILDER = (function () {
       btn.classList.toggle('is-active', active);
       btn.setAttribute('aria-pressed', active ? 'true' : 'false');
     });
+    const showDropLeg = state.platform === 'belt';
     const dropGroup = document.getElementById('db-rig-dropleg-group');
     if (dropGroup) {
-      dropGroup.style.display = state.platform === 'belt' ? 'inline-flex' : 'none';
+      dropGroup.classList.toggle('is-hidden', !showDropLeg);
+      dropGroup.setAttribute('aria-hidden', showDropLeg ? 'false' : 'true');
     }
     document.querySelectorAll('[data-rig-dropleg]').forEach(btn => {
       const d = btn.getAttribute('data-rig-dropleg');
       const active = d === state.dropLeg;
       btn.classList.toggle('is-active', active);
       btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+      btn.disabled = !showDropLeg;
     });
   }
 
