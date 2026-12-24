@@ -1058,59 +1058,336 @@ window.ULAW_RIG_BUILDER = (function () {
     });
   }
 
-  function buildToolMesh(faces, frame, shape, toolColor, baseY, meta) {
-    const m = { ...meta };
+  function pushLoft3D(faces, f, rings, color, meta) {
+    if (!rings || rings.length < 2) return;
+    const base = {
+      alpha: (meta && meta.alpha != null) ? meta.alpha : 1,
+      stroke: (meta && meta.stroke) ? meta.stroke : null,
+      strokeWidth: (meta && meta.strokeWidth) ? meta.strokeWidth : 0.45,
+      metal: !!(meta && meta.metal),
+      gloss: !!(meta && meta.gloss),
+      ambient: meta && meta.ambient,
+      doubleSided: !!(meta && meta.doubleSided),
+      zBias: (meta && meta.zBias) || 0,
+      mountedUid: (meta && meta.mountedUid != null) ? meta.mountedUid : null
+    };
+    const n = rings[0].length;
+    for (let s = 0; s < rings.length - 1; s++) {
+      const r0 = rings[s];
+      const r1 = rings[s + 1];
+      for (let i = 0; i < n; i++) {
+        const ni = (i + 1) % n;
+        faces.push({
+          ...base,
+          verts: [r0[i], r0[ni], r1[ni], r1[i]],
+          color
+        });
+      }
+    }
+    if (n === 8) {
+      if (meta && meta.capTop) {
+        const rt = rings[rings.length - 1];
+        const tc = meta.topColor || color;
+        faces.push({ ...base, verts: [rt[0], rt[1], rt[2], rt[7]], color: tc });
+        faces.push({ ...base, verts: [rt[2], rt[3], rt[6], rt[7]], color: tc });
+        faces.push({ ...base, verts: [rt[3], rt[4], rt[5], rt[6]], color: tc });
+      }
+      if (meta && meta.capBottom) {
+        const rb = rings[0];
+        const bc = meta.bottomColor || color;
+        faces.push({ ...base, verts: [rb[7], rb[2], rb[1], rb[0]], color: bc });
+        faces.push({ ...base, verts: [rb[7], rb[6], rb[3], rb[2]], color: bc });
+        faces.push({ ...base, verts: [rb[6], rb[5], rb[4], rb[3]], color: bc });
+      }
+    }
+  }
+
+  function makeOvalRing8(f, cx, cz, y, rx, rz) {
+    const pts = [];
+    for (let i = 0; i < 8; i++) {
+      // Ordered CCW from above starting front-left so outward normal = cross(v1-v0, v2-v0)
+      const a = Math.PI * 0.625 - (i * Math.PI * 0.25);
+      pts.push(localToWorld(f, cx + rx * Math.cos(a), y, cz + rz * Math.sin(a)));
+    }
+    return pts;
+  }
+
+  function pushCyl3D(faces, f, cx0, cz0, y0, rx0, rz0, cx1, cz1, y1, rx1, rz1, color, meta) {
+    const r0 = makeOvalRing8(f, cx0, cz0, y0, rx0, rz0);
+    const r1 = makeOvalRing8(f, cx1, cz1, y1, rx1, rz1);
+    pushLoft3D(faces, f, [r0, r1], color, meta);
+  }
+
+  function pushMultiCyl3D(faces, f, stations, color, meta) {
+    const rings = stations.map(st => makeOvalRing8(f, st.cx, st.cz, st.y, st.rx, st.rz));
+    pushLoft3D(faces, f, rings, color, meta);
+  }
+
+  function buildDetailedTool3D(faces, f, item, toolDims, opts) {
+    const isGhost = !!(opts && opts.ghost);
+    const ghostCol = (opts && opts.valid) ? '#16A34A' : '#DC2626';
+    const alpha = isGhost ? 0.58 : 1;
+    const mountedUid = isGhost ? null : (opts && opts.mountedUid != null ? opts.mountedUid : null);
+
+    const shape = (item && item.shape) || 'screwdriver';
+    const yFloor = toolDims.yFloor;
+    const yRim = toolDims.yRim;
+    const yMidIn = (yFloor + yRim) * 0.5;
+    const cz = toolDims.zCenter;
+    const maxW = Math.max(0.10, (toolDims.inW || 0.22) - 0.02);
+    const maxD = Math.max(0.08, (toolDims.inD || 0.18) - 0.02);
+    const clampRx = (v, lim) => Math.max(0.01, Math.min(v, lim * 0.5));
+
+    const inMeta = { alpha, stroke: null, zBias: 0.006, mountedUid };
+    const topMeta = { alpha, stroke: null, zBias: 0, mountedUid };
+    const C = (hex) => isGhost ? ghostCol : hex;
+
     if (shape === 'screwdriver') {
-      pushBox(faces, frame, 0, baseY + 0.12, 0.01, 0.045, 0.28, 0.045, '#AEB6C2', { ...m, metal: true });
-      pushBox(faces, frame, 0, baseY + 0.34, 0.01, 0.125, 0.26, 0.125, toolColor, { ...m, gloss: true });
-      pushBox(faces, frame, 0, baseY + 0.48, 0.01, 0.11, 0.04, 0.11, '#1A1E24', m);
+      const lx = -0.048, lz = cz + 0.008;
+      const rx = 0.052, rz = cz - 0.008;
+      const accent = (item && item.family === false && item.toolColor) ? item.toolColor : '#D4322B';
+
+      // Left Wera insulated driver (full-length inside channel: yFloor -> yRim)
+      pushCyl3D(faces, f, lx, lz, yFloor, 0.016, 0.016, lx, lz, yFloor + 0.10, 0.018, 0.018, C('#B5BEC9'), { ...inMeta, metal: true, capBottom: true });
+      pushCyl3D(faces, f, lx, lz, yFloor + 0.10, 0.022, 0.022, lx, lz, yMidIn, 0.022, 0.022, C('#C9302C'), { ...inMeta, gloss: true });
+      pushCyl3D(faces, f, lx, lz, yMidIn, 0.022, 0.022, lx, lz, yRim, 0.024, 0.024, C('#C9302C'), { ...inMeta, gloss: true });
+      // Collar transition + sculpted Kraftform handle
+      pushCyl3D(faces, f, lx, lz, yRim, 0.024, 0.024, lx, lz, yRim + 0.06, 0.032, 0.032, C('#C9302C'), { ...topMeta, gloss: true });
+      pushMultiCyl3D(faces, f, [
+        { cx: lx, cz: lz, y: yRim + 0.06, rx: 0.052, rz: 0.050 },
+        { cx: lx, cz: lz, y: yRim + 0.11, rx: 0.058, rz: 0.056 },
+        { cx: lx, cz: lz, y: yRim + 0.19, rx: 0.044, rz: 0.042 },
+        { cx: lx, cz: lz, y: yRim + 0.29, rx: 0.060, rz: 0.058 },
+        { cx: lx, cz: lz, y: yRim + 0.37, rx: 0.054, rz: 0.052 },
+        { cx: lx, cz: lz, y: yRim + 0.42, rx: 0.038, rz: 0.036 },
+        { cx: lx, cz: lz, y: yRim + 0.44, rx: 0.020, rz: 0.020 }
+      ], C(accent), { ...topMeta, gloss: true, capTop: true });
+      // 4 raised yellow Wera grip flutes
+      [[0.042, 0.024], [-0.042, 0.024], [0.042, -0.024], [-0.042, -0.024]].forEach(([ox, oz]) => {
+        pushBox(faces, f, lx + ox, yRim + 0.29, lz + oz, 0.024, 0.125, 0.024, C('#FACC15'), { ...topMeta, gloss: true });
+      });
+
+      // Right Witte driver (full-length inside channel: yFloor -> yRim)
+      pushCyl3D(faces, f, rx, rz, yFloor, 0.015, 0.015, rx, rz, yMidIn, 0.019, 0.019, C('#9AA4B2'), { ...inMeta, metal: true, capBottom: true });
+      pushCyl3D(faces, f, rx, rz, yMidIn, 0.019, 0.019, rx, rz, yRim, 0.022, 0.022, C('#2A3038'), { ...inMeta, metal: true });
+      pushCyl3D(faces, f, rx, rz, yRim, 0.044, 0.044, rx, rz, yRim + 0.055, 0.048, 0.048, C('#FACC15'), { ...topMeta, gloss: true });
+      pushMultiCyl3D(faces, f, [
+        { cx: rx, cz: rz, y: yRim + 0.055, rx: 0.044, rz: 0.042 },
+        { cx: rx, cz: rz, y: yRim + 0.16, rx: 0.050, rz: 0.048 },
+        { cx: rx, cz: rz, y: yRim + 0.30, rx: 0.052, rz: 0.050 },
+        { cx: rx, cz: rz, y: yRim + 0.38, rx: 0.040, rz: 0.038 },
+        { cx: rx, cz: rz, y: yRim + 0.40, rx: 0.022, rz: 0.022 }
+      ], C(accent), { ...topMeta, gloss: true, capTop: true });
+      // Yellow side grip stripes on right handle
+      pushBox(faces, f, rx + 0.046, yRim + 0.23, rz, 0.014, 0.17, 0.026, C('#FACC15'), { ...topMeta, gloss: true });
+      pushBox(faces, f, rx - 0.046, yRim + 0.23, rz, 0.014, 0.17, 0.026, C('#FACC15'), { ...topMeta, gloss: true });
       return;
     }
+
     if (shape === 'pliers') {
-      pushBox(faces, frame, -0.10, baseY + 0.20, 0.01, 0.09, 0.36, 0.08, toolColor, { ...m, gloss: true });
-      pushBox(faces, frame, 0.10, baseY + 0.20, 0.01, 0.09, 0.36, 0.08, toolColor, { ...m, gloss: true });
-      pushBox(faces, frame, -0.045, baseY + 0.06, 0.01, 0.10, 0.16, 0.065, '#8B95A3', { ...m, metal: true });
-      pushBox(faces, frame, 0.045, baseY + 0.06, 0.01, 0.10, 0.16, 0.065, '#8B95A3', { ...m, metal: true });
-      pushBox(faces, frame, 0, baseY + 0.04, 0.01, 0.16, 0.07, 0.08, '#4F5966', { ...m, metal: true });
+      const jawW = clampRx(0.068, maxW * 0.45);
+      const jawD = clampRx(0.060, maxD * 0.72);
+      const handleCol = C((item && item.family === false && item.toolColor) ? item.toolColor : '#D4322B');
+      // In-channel forged steel jaws extending all the way down to yFloor
+      pushCyl3D(faces, f, -0.046, cz, yFloor, jawW * 0.72, jawD * 0.78, -0.042, cz, yMidIn, jawW, jawD, C('#6C7582'), { ...inMeta, metal: true, capBottom: true });
+      pushCyl3D(faces, f, 0.046, cz, yFloor, jawW * 0.72, jawD * 0.78, 0.042, cz, yMidIn, jawW, jawD, C('#6C7582'), { ...inMeta, metal: true, capBottom: true });
+      pushCyl3D(faces, f, -0.042, cz, yMidIn, jawW, jawD, -0.048, cz, yRim, jawW, jawD, C('#7B8594'), { ...inMeta, metal: true });
+      pushCyl3D(faces, f, 0.042, cz, yMidIn, jawW, jawD, 0.048, cz, yRim, jawW, jawD, C('#7B8594'), { ...inMeta, metal: true });
+      // Box-joint pivot block & push-button pin inside hollow throat
+      pushBox(faces, f, 0, yRim - 0.08, cz, Math.min(maxW - 0.02, 0.16), 0.11, Math.min(maxD - 0.02, 0.09), C('#525B68'), { ...inMeta, metal: true });
+      pushBox(faces, f, 0, yRim - 0.075, cz + Math.min(maxD - 0.02, 0.09) * 0.5 + 0.008, 0.036, 0.036, 0.022, C('#A7B0BC'), { ...inMeta, metal: true });
+
+      // Above-rim forged shanks spreading cleanly into twin curved red dipped handles
+      pushCyl3D(faces, f, -0.055, cz, yRim, 0.032, 0.028, -0.105, cz, yRim + 0.08, 0.036, 0.032, C('#7E8896'), { ...topMeta, metal: true });
+      pushCyl3D(faces, f, 0.055, cz, yRim, 0.032, 0.028, 0.105, cz, yRim + 0.08, 0.036, 0.032, C('#7E8896'), { ...topMeta, metal: true });
+      [-1, 1].forEach(side => {
+        pushMultiCyl3D(faces, f, [
+          { cx: side * 0.105, cz, y: yRim + 0.08, rx: 0.042, rz: 0.038 },
+          { cx: side * 0.132, cz, y: yRim + 0.21, rx: 0.046, rz: 0.040 },
+          { cx: side * 0.130, cz, y: yRim + 0.34, rx: 0.044, rz: 0.038 },
+          { cx: side * 0.112, cz, y: yRim + 0.43, rx: 0.034, rz: 0.030 },
+          { cx: side * 0.104, cz, y: yRim + 0.455, rx: 0.018, rz: 0.018 }
+        ], handleCol, { ...topMeta, gloss: true, capTop: true });
+      });
       return;
     }
-    if (shape === 'knife') {
-      pushBox(faces, frame, 0, baseY + 0.18, 0.01, 0.13, 0.32, 0.09, toolColor, { ...m, gloss: true });
-      pushBox(faces, frame, 0.01, baseY + 0.19, 0.06, 0.05, 0.22, 0.025, '#BCC4CF', { ...m, metal: true });
-      pushBox(faces, frame, 0, baseY + 0.35, 0.01, 0.11, 0.05, 0.07, '#22272F', m);
-      return;
-    }
-    if (shape === 'marker') {
-      pushBox(faces, frame, 0, baseY + 0.14, 0.01, 0.09, 0.24, 0.09, '#E2E6EC', { ...m, gloss: true });
-      pushBox(faces, frame, 0, baseY + 0.32, 0.01, 0.098, 0.14, 0.098, toolColor, { ...m, gloss: true });
-      pushBox(faces, frame, 0.055, baseY + 0.27, 0.01, 0.025, 0.18, 0.03, toolColor, m);
-      return;
-    }
-    if (shape === 'multitool') {
-      pushBox(faces, frame, -0.075, baseY + 0.16, 0.01, 0.12, 0.28, 0.10, '#B0B8C4', { ...m, metal: true });
-      pushBox(faces, frame, 0.075, baseY + 0.16, 0.01, 0.12, 0.28, 0.10, '#96A0AE', { ...m, metal: true });
-      pushBox(faces, frame, 0, baseY + 0.07, 0.01, 0.26, 0.06, 0.11, '#4C5663', { ...m, metal: true });
-      return;
-    }
+
     if (shape === 'tape') {
-      pushBox(faces, frame, 0, baseY + 0.18, 0.02, 0.42, 0.36, 0.22, toolColor, { ...m, gloss: true });
-      pushBox(faces, frame, 0, baseY + 0.18, 0.14, 0.24, 0.22, 0.04, '#1F242C', m);
-      pushBox(faces, frame, 0, baseY + 0.05, 0.15, 0.12, 0.06, 0.06, '#CFD6DF', { ...m, metal: true });
+      const bodyW = Math.max(0.24, maxW - 0.03);
+      const bodyD = Math.max(0.14, maxD - 0.03);
+      const tapeYellow = C((item && item.family === false && item.toolColor) ? item.toolColor : '#EAB308');
+
+      // In-channel rubberized lower half seated all the way down to yFloor
+      pushBox(faces, f, 0, (yFloor + yMidIn) * 0.5, cz, bodyW, yMidIn - yFloor, bodyD, C('#2B3038'), inMeta);
+      pushBox(faces, f, 0, (yMidIn + yRim) * 0.5, cz, bodyW, yRim - yMidIn, bodyD, C('#2E333B'), inMeta);
+      pushBox(faces, f, bodyW * 0.49, yRim - 0.11, cz, 0.022, 0.14, 0.075, C('#B6BFC9'), { ...inMeta, metal: true });
+
+      // Above-rim sculpted 3D arched Stabila BM 300 drum
+      const drumW = Math.min(0.46, maxW + 0.01);
+      const drumD = 0.21;
+      // Arched dark charcoal rubber bumper segments across the crown
+      const archSegs = [
+        { x: -0.175, y: yRim + 0.06, w: 0.10, h: 0.13 },
+        { x: -0.105, y: yRim + 0.145, w: 0.11, h: 0.11 },
+        { x: 0.0, y: yRim + 0.185, w: 0.17, h: 0.09 },
+        { x: 0.105, y: yRim + 0.145, w: 0.11, h: 0.11 },
+        { x: 0.175, y: yRim + 0.06, w: 0.10, h: 0.13 }
+      ];
+      // Solid inner yellow/black core filling the arch
+      pushBox(faces, f, 0, yRim + 0.075, cz, drumW * 0.84, 0.16, drumD * 0.90, C('#2B3038'), topMeta);
+      archSegs.forEach(seg => {
+        pushBox(faces, f, seg.x, seg.y, cz, seg.w, seg.h, drumD, C('#2E333B'), topMeta);
+      });
+      // Raised grip ribs across the top crown
+      [-0.08, -0.028, 0.028, 0.08].forEach(rx => {
+        pushBox(faces, f, rx, yRim + 0.232, cz, 0.024, 0.018, drumD * 0.84, C('#1F2329'), topMeta);
+      });
+      // Bright yellow bezel plates + dark central hub on BOTH front and back faces
+      [-1, 1].forEach(zSign => {
+        const faceZ = cz + zSign * (drumD * 0.5 + 0.008);
+        pushBox(faces, f, 0, yRim + 0.078, faceZ, 0.24, 0.155, 0.022, tapeYellow, { ...topMeta, gloss: true });
+        pushBox(faces, f, 0, yRim + 0.078, faceZ + zSign * 0.012, 0.135, 0.115, 0.016, C('#23272E'), topMeta);
+        pushBox(faces, f, 0, yRim + 0.078, faceZ + zSign * 0.019, 0.055, 0.032, 0.010, tapeYellow, { ...topMeta, gloss: true });
+      });
+      // Chunky yellow thumb-lock slider on upper-left curve
+      pushBox(faces, f, -0.175, yRim + 0.125, cz, 0.082, 0.078, 0.135, C('#FACC15'), { ...topMeta, gloss: true });
       return;
     }
-    if (shape === 'scissors') {
-      pushBox(faces, frame, -0.06, baseY + 0.20, 0.01, 0.08, 0.30, 0.05, toolColor, { ...m, gloss: true });
-      pushBox(faces, frame, 0.07, baseY + 0.24, 0.01, 0.09, 0.34, 0.05, '#262B33', m);
+
+    if (shape === 'knife') {
+      const kCol = C((item && item.family === false && item.toolColor) ? item.toolColor : '#C9302C');
+      const kW = Math.min(maxW - 0.02, 0.15);
+      const kD = Math.min(maxD - 0.02, 0.085);
+      // In-channel red aluminum body & steel blade carrier extending down to yFloor
+      pushBox(faces, f, 0, (yFloor + yMidIn) * 0.5, cz, kW * 0.84, yMidIn - yFloor, kD * 0.88, C('#23272E'), inMeta);
+      pushBox(faces, f, 0, (yMidIn + yRim) * 0.5, cz, kW * 0.94, yRim - yMidIn, kD, kCol, { ...inMeta, gloss: true });
+      pushBox(faces, f, kW * 0.44, yRim - 0.10, cz, 0.024, 0.14, kD * 0.70, C('#9AA4B2'), { ...inMeta, metal: true });
+
+      // Above-rim chamfered 3D folding utility knife handle
+      pushBox(faces, f, 0, yRim + 0.06, cz, kW, 0.12, kD, kCol, { ...topMeta, gloss: true });
+      pushBox(faces, f, 0, yRim + 0.17, cz, kW * 0.92, 0.12, kD * 0.95, kCol, { ...topMeta, gloss: true });
+      pushBox(faces, f, 0, yRim + 0.255, cz, kW * 0.74, 0.07, kD * 0.88, kCol, { ...topMeta, gloss: true });
+      // Dark inner blade slot spine
+      pushBox(faces, f, -kW * 0.49, yRim + 0.14, cz, 0.018, 0.24, kD * 0.52, C('#1A1E24'), topMeta);
+      // Silver pivot button
+      pushBox(faces, f, 0, yRim + 0.22, cz + kD * 0.5, 0.036, 0.036, 0.016, C('#C6CED8'), { ...topMeta, metal: true });
+      // 3D bent dark-steel wire pocket clip on front face
+      const clipZ = cz + kD * 0.5 + 0.018;
+      pushBox(faces, f, -0.028, yRim + 0.115, clipZ, 0.016, 0.17, 0.012, C('#58616E'), { ...topMeta, metal: true });
+      pushBox(faces, f, 0.028, yRim + 0.115, clipZ, 0.016, 0.17, 0.012, C('#58616E'), { ...topMeta, metal: true });
+      pushBox(faces, f, 0, yRim + 0.03, clipZ, 0.068, 0.018, 0.012, C('#58616E'), { ...topMeta, metal: true });
       return;
     }
+
+    if (shape === 'marker') {
+      // Twin splayed Pica-Dry deep-hole markers extending down to yFloor
+      const markers = [
+        { side: -1, cap: '#57C838' },
+        { side: 1, cap: '#166B44' }
+      ];
+      markers.forEach(({ side, cap }) => {
+        const bx = side * 0.044;
+        const rx = side * 0.048;
+        const tx = side * 0.068;
+        // In-channel nib cone + black barrel
+        pushCyl3D(faces, f, bx, cz, yFloor, 0.012, 0.012, bx, cz, yFloor + 0.08, 0.026, 0.026, C('#C8A24A'), { ...inMeta, metal: true, capBottom: true });
+        pushCyl3D(faces, f, bx, cz, yFloor + 0.08, 0.030, 0.030, bx, cz, yMidIn, 0.032, 0.032, C('#242830'), inMeta);
+        pushCyl3D(faces, f, bx, cz, yMidIn, 0.032, 0.032, rx, cz, yRim, 0.034, 0.034, C('#242830'), inMeta);
+        // Above-rim ribbed barrel + flange collar + colored cap
+        pushCyl3D(faces, f, rx, cz, yRim, 0.034, 0.034, rx + side * 0.010, cz, yRim + 0.14, 0.034, 0.034, C('#242830'), topMeta);
+        pushCyl3D(faces, f, rx + side * 0.007, cz, yRim + 0.095, 0.048, 0.048, rx + side * 0.009, cz, yRim + 0.115, 0.048, 0.048, C('#1A1E24'), { ...topMeta, capTop: true, capBottom: true });
+        pushCyl3D(faces, f, rx + side * 0.010, cz, yRim + 0.14, 0.036, 0.036, tx, cz, yRim + 0.25, 0.034, 0.034, C('#2A2F38'), topMeta);
+        pushCyl3D(faces, f, tx, cz, yRim + 0.25, 0.038, 0.038, tx + side * 0.008, cz, yRim + 0.36, 0.036, 0.036, C(cap), { ...topMeta, gloss: true, capTop: true });
+      });
+      return;
+    }
+
     if (shape === 'level') {
-      pushBox(faces, frame, 0, baseY + 0.22, 0.01, 0.24, 0.44, 0.11, '#333C47', { ...m, metal: true });
-      pushBox(faces, frame, 0, baseY + 0.26, 0.07, 0.10, 0.14, 0.03, '#A3E635', { ...m, gloss: true });
+      const lvCol = C('#EAB308');
+      const lvWeb = C('#C49206');
+      const lvD = Math.min(maxD - 0.03, 0.095);
+      // In-channel billet yellow body + dark magnetic edge strip extending down to yFloor
+      pushBox(faces, f, 0, (yFloor + yMidIn) * 0.5, cz, 0.18, yMidIn - yFloor, lvD, lvCol, { ...inMeta, gloss: true });
+      pushBox(faces, f, 0, (yMidIn + yRim) * 0.5, cz, 0.195, yRim - yMidIn, lvD, lvCol, { ...inMeta, gloss: true });
+      pushBox(faces, f, -0.098, (yFloor + yRim) * 0.5, cz, 0.022, yRim - yFloor, lvD * 0.85, C('#2B3038'), inMeta);
+
+      // Above-rim tapered Stabila torpedo level body
+      pushBox(faces, f, 0, yRim + 0.09, cz, 0.20, 0.18, lvD, lvCol, { ...topMeta, gloss: true });
+      pushBox(faces, f, -0.008, yRim + 0.24, cz, 0.175, 0.14, lvD * 0.96, lvCol, { ...topMeta, gloss: true });
+      pushBox(faces, f, -0.014, yRim + 0.365, cz, 0.145, 0.125, lvD * 0.92, lvCol, { ...topMeta, gloss: true });
+      // Magnetic side rail continuation
+      pushBox(faces, f, -0.098, yRim + 0.09, cz, 0.022, 0.18, lvD * 0.86, C('#2B3038'), topMeta);
+      // Recessed darker-yellow central web & fluorescent green spirit vial on BOTH front & back
+      [-1, 1].forEach(zSign => {
+        const vz = cz + zSign * (lvD * 0.5 + 0.006);
+        pushBox(faces, f, 0.004, yRim + 0.18, vz - zSign * 0.003, 0.11, 0.22, 0.012, lvWeb, topMeta);
+        // Vial frame
+        pushBox(faces, f, 0.008, yRim + 0.17, vz, 0.088, 0.13, 0.014, C('#27302B'), topMeta);
+        pushBox(faces, f, 0.008, yRim + 0.17, vz + zSign * 0.006, 0.064, 0.105, 0.014, C('#A3E635'), { ...topMeta, gloss: true });
+        // Top hang-hole accent
+        pushBox(faces, f, -0.014, yRim + 0.365, vz - zSign * 0.003, 0.052, 0.052, 0.016, C('#1E232A'), topMeta);
+      });
       return;
     }
-    // chisel
-    pushBox(faces, frame, 0, baseY + 0.09, 0.01, 0.09, 0.18, 0.03, '#BCC4CF', { ...m, metal: true });
-    pushBox(faces, frame, 0, baseY + 0.30, 0.01, 0.11, 0.28, 0.10, toolColor, { ...m, gloss: true });
+
+    if (shape === 'scissors') {
+      const sCol = C((item && item.family === false && item.toolColor) ? item.toolColor : '#D4322B');
+      // In-channel tapered stainless blades extending all the way down to yFloor
+      pushBox(faces, f, -0.020, (yFloor + yMidIn) * 0.5, cz + 0.012, 0.042, yMidIn - yFloor, 0.018, C('#B0B8C4'), { ...inMeta, metal: true });
+      pushBox(faces, f, 0.020, (yFloor + yMidIn) * 0.5, cz - 0.012, 0.042, yMidIn - yFloor, 0.018, C('#94A0AE'), { ...inMeta, metal: true });
+      pushBox(faces, f, -0.026, (yMidIn + yRim) * 0.5, cz + 0.010, 0.054, yRim - yMidIn, 0.022, C('#B8C0CC'), { ...inMeta, metal: true });
+      pushBox(faces, f, 0.026, (yMidIn + yRim) * 0.5, cz - 0.010, 0.054, yRim - yMidIn, 0.022, C('#9AA4B2'), { ...inMeta, metal: true });
+      pushBox(faces, f, 0, yRim - 0.03, cz, 0.042, 0.042, 0.056, C('#58616E'), { ...inMeta, metal: true });
+
+      // Above-rim red throat
+      pushBox(faces, f, -0.046, yRim + 0.05, cz, 0.052, 0.10, 0.048, sCol, { ...topMeta, gloss: true });
+      pushBox(faces, f, 0.052, yRim + 0.05, cz, 0.052, 0.10, 0.048, sCol, { ...topMeta, gloss: true });
+      // Open-frame hollow 3D left oval finger loop
+      pushBox(faces, f, -0.108, yRim + 0.225, cz, 0.036, 0.25, 0.044, sCol, { ...topMeta, gloss: true });
+      pushBox(faces, f, -0.020, yRim + 0.225, cz, 0.034, 0.25, 0.044, sCol, { ...topMeta, gloss: true });
+      pushBox(faces, f, -0.064, yRim + 0.35, cz, 0.118, 0.042, 0.044, sCol, { ...topMeta, gloss: true });
+      pushBox(faces, f, -0.064, yRim + 0.10, cz, 0.118, 0.040, 0.044, sCol, { ...topMeta, gloss: true });
+      // Open-frame hollow 3D right thumb loop
+      pushBox(faces, f, 0.022, yRim + 0.195, cz, 0.034, 0.19, 0.044, sCol, { ...topMeta, gloss: true });
+      pushBox(faces, f, 0.110, yRim + 0.195, cz, 0.036, 0.19, 0.044, sCol, { ...topMeta, gloss: true });
+      pushBox(faces, f, 0.066, yRim + 0.29, cz, 0.118, 0.042, 0.044, sCol, { ...topMeta, gloss: true });
+      pushBox(faces, f, 0.066, yRim + 0.10, cz, 0.118, 0.040, 0.044, sCol, { ...topMeta, gloss: true });
+      return;
+    }
+
+    if (shape === 'multitool') {
+      const mW = Math.min(maxW - 0.04, 0.22);
+      const mD = Math.min(maxD - 0.03, 0.11);
+      // In-channel twin stainless steel folding handles extending down to yFloor
+      pushBox(faces, f, -mW * 0.28, (yFloor + yMidIn) * 0.5, cz, mW * 0.42, yMidIn - yFloor, mD, C('#9EA7B3'), { ...inMeta, metal: true });
+      pushBox(faces, f, mW * 0.28, (yFloor + yMidIn) * 0.5, cz, mW * 0.42, yMidIn - yFloor, mD, C('#8C96A4'), { ...inMeta, metal: true });
+      pushBox(faces, f, -mW * 0.28, (yMidIn + yRim) * 0.5, cz, mW * 0.44, yRim - yMidIn, mD, C('#A7B0BC'), { ...inMeta, metal: true });
+      pushBox(faces, f, mW * 0.28, (yMidIn + yRim) * 0.5, cz, mW * 0.44, yRim - yMidIn, mD, C('#949EAD'), { ...inMeta, metal: true });
+      // Dark internal tool spine
+      pushBox(faces, f, 0, (yFloor + yRim) * 0.5, cz, mW * 0.18, yRim - yFloor, mD * 0.78, C('#303742'), inMeta);
+
+      // Above-rim chamfered stainless scales + dark spine + pivot bolts
+      pushBox(faces, f, -mW * 0.28, yRim + 0.135, cz, mW * 0.44, 0.27, mD, C('#B8C0CC'), { ...topMeta, metal: true });
+      pushBox(faces, f, mW * 0.28, yRim + 0.135, cz, mW * 0.44, 0.27, mD, C('#9AA4B2'), { ...topMeta, metal: true });
+      pushBox(faces, f, 0, yRim + 0.125, cz, mW * 0.18, 0.24, mD * 0.78, C('#303742'), topMeta);
+      [-1, 1].forEach(side => {
+        pushBox(faces, f, side * mW * 0.28, yRim + 0.215, cz + mD * 0.5 + 0.004, 0.036, 0.036, 0.014, C('#D1D7E0'), { ...topMeta, metal: true });
+        pushBox(faces, f, side * mW * 0.28, yRim + 0.11, cz + mD * 0.5 + 0.004, 0.022, 0.085, 0.010, C('#4B5563'), topMeta);
+      });
+      return;
+    }
+
+    // chisel: full-length forged blade + brass ferrule inside throat + octagonal hardwood handle
+    pushBox(faces, f, 0, (yFloor + yMidIn) * 0.5, cz, 0.088, yMidIn - yFloor, 0.022, C('#BDC5D0'), { ...inMeta, metal: true });
+    pushBox(faces, f, 0, (yMidIn + yRim) * 0.5, cz, 0.094, yRim - yMidIn, 0.026, C('#C6CED8'), { ...inMeta, metal: true });
+    pushCyl3D(faces, f, 0, cz, yRim - 0.04, 0.036, 0.036, 0, cz, yRim + 0.03, 0.040, 0.040, C('#C8A24A'), { ...topMeta, metal: true, capBottom: true });
+    pushMultiCyl3D(faces, f, [
+      { cx: 0, cz, y: yRim + 0.03, rx: 0.044, rz: 0.044 },
+      { cx: 0, cz, y: yRim + 0.13, rx: 0.058, rz: 0.058 },
+      { cx: 0, cz, y: yRim + 0.27, rx: 0.056, rz: 0.056 },
+      { cx: 0, cz, y: yRim + 0.31, rx: 0.052, rz: 0.052 }
+    ], C('#B57B43'), { ...topMeta, gloss: true });
+    pushCyl3D(faces, f, 0, cz, yRim + 0.31, 0.054, 0.054, 0, cz, yRim + 0.35, 0.046, 0.046, C('#9AA3AE'), { ...topMeta, metal: true, capTop: true });
   }
 
   const __rigSrcImgs = {};
@@ -1483,15 +1760,17 @@ window.ULAW_RIG_BUILDER = (function () {
       }
     }
 
-    // 5 vertical profile stations (back wall stays flush against belt at zBack = 0.004)
+    // 6 vertical profile stations (back wall stays flush against belt at zBack = 0.004)
     const y0 = yBot;
     const y1 = yBot + 0.055;
     const y2 = yRim - 0.132;
+    const y15 = (y1 + y2) * 0.5;
     const y3 = yRim - 0.060;
     const y4 = yRim;
 
     const s0 = makeChamferRing(w * 0.86, d * 0.84, ch * 0.75, y0, zBack + 0.014);
     const s1 = makeChamferRing(w, d, ch, y1, zBack);
+    const s15 = makeChamferRing(w, d, ch, y15, zBack);
     const s2 = makeChamferRing(w, d, ch, y2, zBack);
     const s3 = makeChamferRing(w + 0.026, d + 0.022, ch * 1.06, y3, zBack);
     const s4 = makeChamferRing(w + 0.028, d + 0.024, ch * 1.06, y4, zBack);
@@ -1499,20 +1778,23 @@ window.ULAW_RIG_BUILDER = (function () {
     const collarStroke = isSelected ? '#F59E0B' : (isGhost ? (ghostValid ? '#4ADE80' : '#FCA5A5') : 'rgba(0,0,0,0.12)');
     const collarStrokeW = isSelected ? 1.8 : 0.45;
 
-    // Exterior shell bands: tapered foot, main body, flared shoulder, mint collar
+    // Exterior shell bands: tapered foot, subdivided main body, flared shoulder, mint collar
     pushOuterBand(s0, s1, housingCol, { ambient: 0.30 });
-    pushOuterBand(s1, s2, housingCol);
+    pushOuterBand(s1, s15, housingCol);
+    pushOuterBand(s15, s2, housingCol);
     pushOuterBand(s2, s3, housingCol);
     pushOuterBand(s3, s4, rimCol, { gloss: true, stroke: collarStroke, strokeWidth: collarStrokeW });
 
-    // Hollow 3D top rim & recessed interior cavity
+    // Hollow 3D top rim & full-depth recessed interior cavity down to yBot + 0.08
     const inW = Math.max(0.08, (w + 0.028) - wall * 2);
     const inD = Math.max(0.06, (d + 0.024) - wall * 2);
     const inCh = Math.max(0.015, ch * 0.65);
     const inZb = zBack + wall;
+    const yFloor = yBot + 0.08;
     const rInTop = makeChamferRing(inW, inD, inCh, yRim, inZb);
     const rInMid = makeChamferRing(inW, inD, inCh, yRim - 0.068, inZb);
-    const rInDeep = makeChamferRing(inW, inD, inCh, Math.max(yBot + 0.08, yRim - 0.24), inZb);
+    const rInLow = makeChamferRing(inW, inD, inCh, Math.max(yFloor + 0.05, y15), inZb);
+    const rInDeep = makeChamferRing(inW, inD, inCh, yFloor, inZb);
 
     for (let i = 0; i < 8; i++) {
       const ni = (i + 1) % 8;
@@ -1522,36 +1804,51 @@ window.ULAW_RIG_BUILDER = (function () {
         color: rimCol,
         alpha,
         gloss: true,
+        zBias: 0,
         stroke: isSelected ? '#F59E0B' : null,
         strokeWidth: isSelected ? 1.5 : 0.4,
         mountedUid
       });
-      // Inner mint throat walls (inward normal)
+      // Inner mint throat walls (inward normal, behind outer shell & in-channel tool)
       faces.push({
         verts: [rInTop[ni], rInTop[i], rInMid[i], rInMid[ni]],
         color: rimCol,
         alpha,
         ambient: 0.28,
+        zBias: 0.014,
         stroke: null,
         mountedUid
       });
-      // Inner dark cavity walls (inward normal)
+      // Inner dark cavity upper walls (inward normal)
       faces.push({
-        verts: [rInMid[ni], rInMid[i], rInDeep[i], rInDeep[ni]],
+        verts: [rInMid[ni], rInMid[i], rInLow[i], rInLow[ni]],
         color: innerCol,
         alpha,
-        ambient: 0.20,
+        ambient: 0.22,
+        zBias: 0.018,
+        stroke: null,
+        mountedUid
+      });
+      // Inner dark cavity lower walls down to channel floor (inward normal)
+      faces.push({
+        verts: [rInLow[ni], rInLow[i], rInDeep[i], rInDeep[ni]],
+        color: innerCol,
+        alpha,
+        ambient: 0.18,
+        zBias: 0.018,
         stroke: null,
         mountedUid
       });
     }
 
-    // Recessed pocket floor cap (upward normal +Y)
-    faces.push({ verts: [rInDeep[0], rInDeep[1], rInDeep[4], rInDeep[5]], color: innerCol, alpha, ambient: 0.14, stroke: null, mountedUid });
-    faces.push({ verts: [rInDeep[2], rInDeep[3], rInDeep[6], rInDeep[7]], color: innerCol, alpha, ambient: 0.14, stroke: null, mountedUid });
-    // Watertight bottom cap (downward normal -Y)
-    faces.push({ verts: [s0[5], s0[4], s0[1], s0[0]], color: innerCol, alpha, ambient: 0.18, stroke: null, mountedUid });
-    faces.push({ verts: [s0[7], s0[6], s0[3], s0[2]], color: innerCol, alpha, ambient: 0.18, stroke: null, mountedUid });
+    // Recessed pocket floor cap (3-quad exact 8-gon tiling, upward normal +Y)
+    faces.push({ verts: [rInDeep[0], rInDeep[1], rInDeep[2], rInDeep[7]], color: innerCol, alpha, ambient: 0.14, zBias: 0.026, stroke: null, mountedUid });
+    faces.push({ verts: [rInDeep[2], rInDeep[3], rInDeep[6], rInDeep[7]], color: innerCol, alpha, ambient: 0.14, zBias: 0.026, stroke: null, mountedUid });
+    faces.push({ verts: [rInDeep[3], rInDeep[4], rInDeep[5], rInDeep[6]], color: innerCol, alpha, ambient: 0.14, zBias: 0.026, stroke: null, mountedUid });
+    // Watertight bottom cap (3-quad exact 8-gon tiling, downward normal -Y)
+    faces.push({ verts: [s0[7], s0[2], s0[1], s0[0]], color: innerCol, alpha, ambient: 0.18, zBias: 0, stroke: null, mountedUid });
+    faces.push({ verts: [s0[7], s0[6], s0[3], s0[2]], color: innerCol, alpha, ambient: 0.18, zBias: 0, stroke: null, mountedUid });
+    faces.push({ verts: [s0[6], s0[5], s0[4], s0[3]], color: innerCol, alpha, ambient: 0.18, zBias: 0, stroke: null, mountedUid });
 
     // Clamped belt contact shadow (never extends into mid-air above/below belt)
     if (!isGhost) {
@@ -1593,7 +1890,10 @@ window.ULAW_RIG_BUILDER = (function () {
         hwFlat: Math.max(0.04, w * 0.5 - ch),
         fz: zBack + d + 0.004
       },
-      zCenter: zBack + d * 0.50
+      zCenter: zBack + d * 0.50,
+      yFloor: yBot + 0.09,
+      inW,
+      inD
     };
   }
 
@@ -1662,8 +1962,20 @@ window.ULAW_RIG_BUILDER = (function () {
     // Back MOLLE snap clip plate
     pushBox(faces, frame, 0, yOff + 0.01, 0.009, w * 0.68, h * 0.85, 0.016, isGhost ? bodyCol : '#14171D', meta);
 
-    // Tool silhouette protruding out the top
-    buildToolMesh(faces, frame, mounted.shape, isGhost ? bodyCol : (mounted.toolColor || '#D97706'), yOff + h * 0.5 - 0.03, meta);
+    // Full-length 3D tool seated all the way down inside clamp / fallback body
+    buildDetailedTool3D(
+      faces,
+      frame,
+      mounted,
+      {
+        yFloor: yOff - h * 0.5 + 0.04,
+        yRim: yOff + h * 0.5,
+        zCenter: 0.004 + d * 0.5,
+        inW: w - 0.05,
+        inD: d - 0.05
+      },
+      { ghost: isGhost, valid: ghostValid, mountedUid: meta.mountedUid }
+    );
   }
 
   // --------------------------------------------------------------------------
@@ -1804,112 +2116,73 @@ window.ULAW_RIG_BUILDER = (function () {
     function queueHolsterRender(item, f, opts) {
       if (!item.clampOnly) {
         const cutout = getHolsterCutout(item);
-        if (cutout) {
-          const colorObj = HOLSTER_COLORS[item.color] || HOLSTER_COLORS.black;
-          const isGhost = !!(opts && opts.ghost);
-          const isSelected = !!(opts && opts.selected);
-          const ghostValid = !!(opts && opts.valid);
-          const mountedUid = isGhost ? null : item.uid;
+        const colorObj = HOLSTER_COLORS[item.color] || HOLSTER_COLORS.black;
+        const isGhost = !!(opts && opts.ghost);
+        const isSelected = !!(opts && opts.selected);
+        const ghostValid = !!(opts && opts.valid);
+        const mountedUid = isGhost ? null : item.uid;
 
-          const w = item.shape === 'tape' ? 0.60 : (item.widthMm === 45 ? 0.46 : (item.cols >= 2 ? 0.56 : 0.31));
-          const d = item.shape === 'tape' ? 0.36 : (item.cols >= 2 ? 0.28 : 0.27);
-          const yRim = item.shape === 'tape' ? 0.24 : 0.27;
-          const isTall = item.shape === 'marker' || item.shape === 'level' || item.shape === 'scissors';
-          const bodyWorldH = item.shape === 'tape' ? 0.45 : (isTall ? 0.66 : 0.58);
-          const yBot = yRim - bodyWorldH;
-          const ch = Math.max(0.032, Math.min(0.052, Math.min(w, d) * 0.16));
+        const w = item.shape === 'tape' ? 0.60 : (item.widthMm === 45 ? 0.46 : (item.cols >= 2 ? 0.56 : 0.31));
+        const d = item.shape === 'tape' ? 0.36 : (item.cols >= 2 ? 0.28 : 0.27);
+        const yRim = item.shape === 'tape' ? 0.24 : 0.27;
+        const isTall = item.shape === 'marker' || item.shape === 'level' || item.shape === 'scissors';
+        const bodyWorldH = item.shape === 'tape' ? 0.45 : (isTall ? 0.66 : 0.58);
+        const yBot = yRim - bodyWorldH;
+        const ch = Math.max(0.032, Math.min(0.052, Math.min(w, d) * 0.16));
 
-          const built = buildSculptedHolster3D(
-            faces,
-            f,
-            { w, d, yBot, yRim, ch, wall: 0.036, isBelt: state.platform === 'belt' },
-            colorObj,
-            { ghost: isGhost, selected: isSelected, valid: ghostValid, mountedUid }
-          );
+        const built = buildSculptedHolster3D(
+          faces,
+          f,
+          { w, d, yBot, yRim, ch, wall: 0.036, isBelt: state.platform === 'belt' },
+          colorObj,
+          { ghost: isGhost, selected: isSelected, valid: ghostValid, mountedUid }
+        );
 
-          const viewDir = norm(sub(camPos, f.o));
-          const facing = dot(f.n, viewDir);
+        const viewDir = norm(sub(camPos, f.o));
+        const facing = dot(f.n, viewDir);
 
-          // Embossed ULAW logo panel mapped strictly onto the flat front chamfered face
-          if (facing > 0.12 && !isGhost) {
-            const ff = built.frontFace;
-            const hwPhoto = Math.max(0.03, ff.hwFlat - 0.004);
-            const pTL = project(localToWorld(f, -hwPhoto, ff.y2 - 0.006, ff.fz));
-            const pTR = project(localToWorld(f, hwPhoto, ff.y2 - 0.006, ff.fz));
-            const pBR = project(localToWorld(f, hwPhoto, ff.y1 + 0.006, ff.fz));
-            const pBL = project(localToWorld(f, -hwPhoto, ff.y1 + 0.006, ff.fz));
-            if (pTL && pTR && pBR && pBL) {
-              const diffKey = Math.max(0, dot(f.n, LIGHT_KEY));
-              const diffFill = Math.max(0, dot(f.n, LIGHT_FILL));
-              const shadeAlpha = Math.max(0, Math.min(0.28, 0.94 - (0.62 + diffKey * 0.30 + diffFill * 0.14)));
-              spriteEntries.push({
-                kind: 'holsterPhoto',
-                z: (pTL[2] + pTR[2] + pBR[2] + pBL[2]) * 0.25 - 0.005,
-                canvas: cutout.canvas,
-                sx: cutout.frontSx,
-                sy: cutout.frontSy,
-                sw: cutout.frontSw,
-                sh: cutout.frontSh,
-                pts: [pTL, pTR, pBR, pBL],
-                shadeAlpha,
-                expandPx: 0.15,
-                alpha: 1,
-                selected: false,
-                ghost: false,
-                valid: false,
-                mountedUid,
-                isBody: true
-              });
-            }
+        // Optional embossed ULAW logo panel mapped strictly onto the flat front chamfered face
+        if (cutout && facing > 0.12 && !isGhost) {
+          const ff = built.frontFace;
+          const hwPhoto = Math.max(0.03, ff.hwFlat - 0.004);
+          const pTL = project(localToWorld(f, -hwPhoto, ff.y2 - 0.006, ff.fz));
+          const pTR = project(localToWorld(f, hwPhoto, ff.y2 - 0.006, ff.fz));
+          const pBR = project(localToWorld(f, hwPhoto, ff.y1 + 0.006, ff.fz));
+          const pBL = project(localToWorld(f, -hwPhoto, ff.y1 + 0.006, ff.fz));
+          if (pTL && pTR && pBR && pBL) {
+            const diffKey = Math.max(0, dot(f.n, LIGHT_KEY));
+            const diffFill = Math.max(0, dot(f.n, LIGHT_FILL));
+            const shadeAlpha = Math.max(0, Math.min(0.28, 0.94 - (0.62 + diffKey * 0.30 + diffFill * 0.14)));
+            spriteEntries.push({
+              kind: 'holsterPhoto',
+              z: (pTL[2] + pTR[2] + pBR[2] + pBL[2]) * 0.25 - 0.005,
+              canvas: cutout.canvas,
+              sx: cutout.frontSx,
+              sy: cutout.frontSy,
+              sw: cutout.frontSw,
+              sh: cutout.frontSh,
+              pts: [pTL, pTR, pBR, pBL],
+              shadeAlpha,
+              expandPx: 0.15,
+              alpha: 1,
+              selected: false,
+              ghost: false,
+              valid: false,
+              mountedUid,
+              isBody: true
+            });
           }
-
-          // Protruding tool photo seated cleanly inside the hollow 3D pocket cavity
-          if (cutout.toolH > 6) {
-            const mouthBot = localToWorld(f, 0, yRim - 0.045, built.zCenter);
-            const worldPerPxY = bodyWorldH / Math.max(1, (cutout.sy + cutout.sh) - cutout.rimTopY);
-            const toolCropBot = Math.min(cutout.rimTopY + 3, cutout.sy + cutout.sh);
-            const toolSrcH = Math.max(1, toolCropBot - cutout.sy);
-            const toolScaleY = item.shape === 'tape' ? 1.48 : 1.04;
-            const maxToolH = item.shape === 'tape' ? 0.34 : 0.76;
-            const toolWorldH = Math.min(maxToolH, toolSrcH * worldPerPxY * toolScaleY);
-            const worldPerPxX = w / cutout.bodyW;
-            const toolLeftW = Math.max(0.08, (cutout.bodyCenterX - cutout.sx) * worldPerPxX);
-            const toolRightW = Math.max(0.08, ((cutout.sx + cutout.sw) - cutout.bodyCenterX) * worldPerPxX);
-
-            const camRightXZ = norm([right[0], 0, right[2]]);
-            const absFace = Math.abs(facing);
-            const dirT = facing >= 0 ? f.t : mul(f.t, -1);
-            const sideThick = item.shape === 'tape' ? 0.62 : 0.46;
-            const horizVec = add(mul(dirT, absFace), mul(camRightXZ, (1 - absFace) * sideThick));
-            const mouthTop = add(mouthBot, mul(f.u, toolWorldH));
-
-            const pTL = project(add(mouthTop, mul(horizVec, -toolLeftW)));
-            const pTR = project(add(mouthTop, mul(horizVec, toolRightW)));
-            const pBR = project(add(mouthBot, mul(horizVec, toolRightW)));
-            const pBL = project(add(mouthBot, mul(horizVec, -toolLeftW)));
-            if (pTL && pTR && pBR && pBL) {
-              spriteEntries.push({
-                kind: 'holsterPhoto',
-                z: (pBL[2] + pBR[2]) * 0.5,
-                canvas: cutout.canvas,
-                sx: cutout.sx,
-                sy: cutout.sy,
-                sw: cutout.sw,
-                sh: toolSrcH,
-                pts: [pTL, pTR, pBR, pBL],
-                shadeAlpha: 0,
-                expandPx: 0.2,
-                alpha: isGhost ? 0.65 : 1,
-                selected: false,
-                ghost: isGhost,
-                valid: ghostValid,
-                mountedUid,
-                isBody: false
-              });
-            }
-          }
-          return;
         }
+
+        // Full-length sculpted 3D tool extending all the way down inside the hollow channel
+        buildDetailedTool3D(
+          faces,
+          f,
+          item,
+          { yFloor: built.yFloor, yRim, zCenter: built.zCenter, inW: built.inW, inD: built.inD },
+          { ghost: isGhost, valid: ghostValid, mountedUid }
+        );
+        return;
       }
       buildHolsterMesh(faces, item, f, opts);
     }
@@ -1960,7 +2233,7 @@ window.ULAW_RIG_BUILDER = (function () {
       }
       if (!ok) continue;
 
-      const zAvg = zSum / pts.length;
+      const zAvg = (zSum / pts.length) + (face.zBias || 0);
       if (face.tex) {
         const nView = dot(normal, norm(viewVec)) < 0 ? mul(normal, -1) : normal;
         const diffKey = Math.max(0, dot(nView, LIGHT_KEY));
