@@ -1365,7 +1365,7 @@ window.ULAW_CATALOG = (function () {
     { id: 'all', name: 'All Products', shortName: 'All', subtitle: 'Browse modular ULAW holsters, accessories, belts, and calibrated tools.', searchPlaceholder: 'Search holsters, accessories, belts, tools...' },
     { id: 'holsters', name: 'Holsters', shortName: 'Holsters', subtitle: 'Modular ULAW wave-spring tool holsters & clamp inserts.', searchPlaceholder: 'e.g. screwdriver holster' },
     { id: 'accessories', name: 'Accessories', shortName: 'Accessories', subtitle: 'Mounting clips, dividers, and modular ULAW add-ons.', searchPlaceholder: 'Search for accessories...' },
-    { id: 'belts', name: 'Belts', shortName: 'Belts', subtitle: 'Rigid MOLLE and EDC work belts built for zero-sag tool carry.', searchPlaceholder: 'Search for belts...' },
+    { id: 'belts', name: 'Rigs', shortName: 'Rigs', subtitle: 'Rigid MOLLE belts and rigs built for zero-sag tool carry.', searchPlaceholder: 'Search for rigs...' },
     { id: 'tools', name: 'Tools', shortName: 'Tools', subtitle: 'The best holstering tools built to pair with ULAW holsters.', searchPlaceholder: 'Search for tools...' }
   ];
 
