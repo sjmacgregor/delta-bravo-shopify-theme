@@ -1328,15 +1328,16 @@ window.ULAW_RIG_BUILDER = (function () {
       const zone = getZoneForCol(state.platform, m.startCol);
       const colLabel = formatSlotLabel(zone, m.startCol, m.cols);
       const colColor = (HOLSTER_COLORS[m.color] || HOLSTER_COLORS.black).label;
+      const mountVal = m.clampOnly ? 'Clamp Only' : (m.mount || 'MOLLE');
       return {
-        key: `rig-${state.platform}-${m.id}-${m.color}-${m.clampOnly ? 'c' : 'f'}-${m.startCol}`,
+        key: `rig-${state.platform}-${m.id}-${m.color}-${m.clampOnly ? 'c' : mountVal.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${m.startCol}`,
         toolId: m.toolId || null,
         title: m.fullTitle || m.name,
         brand: m.brand || 'ULAW',
-        model: `${m.widthMm} mm${m.clampOnly ? ' · Clamp Only' : ''} · ${colColor}`,
+        model: `${m.widthMm} mm · ${mountVal} · ${colColor}`,
         mpn: m.mpn || '',
         pouch: `${plat.shortName} · ${zone ? zone.name : ''} (${colLabel})`,
-        stamp: `${plat.shortName} · ${zone ? zone.name : ''} · ${colLabel} · ${colColor}`,
+        stamp: `${plat.shortName} · ${zone ? zone.name : ''} · ${colLabel} · ${mountVal} · ${colColor}`,
         price: m.price,
         qty: 1,
         isUlawHolster: true,
@@ -1401,6 +1402,7 @@ window.ULAW_RIG_BUILDER = (function () {
     const zone = getZoneForCol(state.platform, sel.startCol);
     const canLeft = validatePlacement(state.platform, sel.startCol - 1, sel.cols, sel.uid).valid;
     const canRight = validatePlacement(state.platform, sel.startCol + 1, sel.cols, sel.uid).valid;
+    const selMount = sel.mount || 'MOLLE';
 
     el.style.display = 'block';
     el.innerHTML = `
@@ -1427,6 +1429,16 @@ window.ULAW_RIG_BUILDER = (function () {
           `).join('')}
         </div>
       </div>
+      ${sel.clampOnly ? '' : `
+        <div class="db-rig-inspector__row">
+          <label class="db-rig-inspector__label" for="db-rig-sel-mount">Mount</label>
+          <select id="db-rig-sel-mount" class="db-rig-inspector__select" aria-label="Mount Style">
+            <option value="MOLLE" ${selMount === 'MOLLE' ? 'selected' : ''}>MOLLE / PALS</option>
+            <option value="Mag Pouch Insert" ${selMount === 'Mag Pouch Insert' ? 'selected' : ''}>Mag Pouch Insert</option>
+            <option value="Belt Clip" ${selMount === 'Belt Clip' ? 'selected' : ''}>Belt Clip</option>
+          </select>
+        </div>
+      `}
       <label class="db-rig-inspector__toggle">
         <input type="checkbox" id="db-rig-sel-clamp" ${sel.clampOnly ? 'checked' : ''} />
         <span>Clamp Only (no outer channel)</span>
@@ -1453,6 +1465,10 @@ window.ULAW_RIG_BUILDER = (function () {
         sel.color = btn.getAttribute('data-rig-holster-color') || 'black';
         updateAll();
       });
+    });
+    el.querySelector('#db-rig-sel-mount')?.addEventListener('change', (e) => {
+      sel.mount = e.target.value;
+      updateAll();
     });
     el.querySelector('#db-rig-sel-clamp')?.addEventListener('change', (e) => {
       sel.clampOnly = !!e.target.checked;
@@ -1714,6 +1730,7 @@ window.ULAW_RIG_BUILDER = (function () {
         price: item.price,
         toolColor: item.toolColor,
         color: item.color || 'black',
+        mount: item.mount || 'MOLLE',
         clampOnly: !!item.clampOnly,
         startCol
       });

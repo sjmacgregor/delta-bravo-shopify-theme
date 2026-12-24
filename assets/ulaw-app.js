@@ -188,6 +188,7 @@
     customWidthMm: 45,
     customImage: null,
     clampOnly: false,
+    mount: '',
     byo: {
       clampOnly: false,
       mount: '',
@@ -549,7 +550,7 @@
     // Add to Cart button
     const addBtn = document.getElementById('db-add-btn');
     if (addBtn) {
-      addBtn.disabled = !cfg;
+      addBtn.disabled = !(cfg && (state.clampOnly || state.mount));
     }
 
     // Tool Pop-Down
@@ -622,13 +623,24 @@
       }
     }
 
+    // Mount Style Pop-Down (hidden when Clamp Only is checked)
+    const mountField = document.getElementById('db-mount-field');
+    if (mountField) {
+      mountField.style.display = state.clampOnly ? 'none' : 'block';
+    }
+    const mountSelect = document.getElementById('db-select-mount');
+    if (mountSelect) {
+      mountSelect.value = state.mount;
+      mountSelect.classList.toggle('is-placeholder', !state.mount);
+    }
+
     // Re-sync price and Add to Cart in case brand/model reset cleared toolId
     const refreshedCfg = getActiveConfig();
     if (priceEl) {
       priceEl.textContent = refreshedCfg ? formatPrice(refreshedCfg.unitPrice) : '$8–$15';
     }
     if (addBtn) {
-      addBtn.disabled = !refreshedCfg;
+      addBtn.disabled = !(refreshedCfg && (state.clampOnly || state.mount));
     }
 
     // Clamp Only Checkbox
@@ -648,6 +660,7 @@
 
   function renderBuildPage() {
     const clampOnlyEl = document.getElementById('db-byo-clamp-only');
+    const mountFieldEl = document.getElementById('db-byo-mount-field');
     const mountEl = document.getElementById('db-byo-mount');
     const notesEl = document.getElementById('db-byo-notes');
     const priceEl = document.getElementById('db-byo-price');
@@ -656,6 +669,9 @@
     if (clampOnlyEl) {
       clampOnlyEl.checked = !!state.byo.clampOnly;
       clampOnlyEl.closest('.db-checkbox-card')?.classList.toggle('is-checked', !!state.byo.clampOnly);
+    }
+    if (mountFieldEl) {
+      mountFieldEl.style.display = state.byo.clampOnly ? 'none' : 'block';
     }
     if (mountEl) {
       mountEl.value = state.byo.mount;
@@ -678,7 +694,7 @@
     const cleanNotes = String(notes || '').trim();
     if ((!mount && !clampOnly) || !cleanNotes) return;
     const configLabel = clampOnly ? 'Clamp Only' : 'Full Holster';
-    const mountLabel = mount || 'Clamp Only';
+    const mountLabel = clampOnly ? 'Clamp Only' : mount;
     const title = clampOnly ? 'Custom ULAW Clamp Only' : 'Custom ULAW Holster';
     const price = getByoUnitPrice();
     const key = `byo-${clampOnly ? 'clamp' : 'full'}-${mountLabel.toLowerCase()}-${cleanNotes.toLowerCase()}`;
@@ -879,6 +895,7 @@
           state.brand = '';
           state.toolId = '';
           state.clampOnly = false;
+          state.mount = '';
           state.customImage = null;
           showView('product');
         } else if (prod.action === 'build') {
@@ -1188,10 +1205,11 @@
 
   function addToCart() {
     const cfg = getActiveConfig();
-    if (!cfg) return;
+    if (!cfg || (!state.clampOnly && !state.mount)) return;
     const { tool } = cfg;
     const isClampOnly = !!state.clampOnly;
-    const key = `${cfg.sku}-${state.pouchId}${isClampOnly ? '-clamp-only' : ''}`;
+    const mountLabel = isClampOnly ? 'Clamp Only' : state.mount;
+    const key = `${cfg.sku}-${state.pouchId}-${isClampOnly ? 'clamp-only' : mountLabel.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
     const activeImgSrc = state.customImage || tool.image;
     const existing = state.cart.find(i => i.key === key);
 
@@ -1207,8 +1225,8 @@
         brand: tool.brand,
         model: tool.model,
         mpn: tool.mpn,
-        pouch: isClampOnly ? `Clamp Only · ${cfg.clampMark}` : cfg.pouch.name,
-        stamp: isClampOnly ? `ULAW ${cfg.clampMark} (Clamp Only)` : `ULAW ${cfg.clampMark} · ${cfg.channelMark}`,
+        pouch: isClampOnly ? `Clamp Only · ${cfg.clampMark}` : `${mountLabel} · ${cfg.pouch.name}`,
+        stamp: isClampOnly ? `ULAW ${cfg.clampMark} (Clamp Only)` : `ULAW ${cfg.clampMark} · ${cfg.channelMark} · ${mountLabel}`,
         price: cfg.unitPrice,
         qty: 1,
         isUlawHolster: true,
@@ -1234,6 +1252,7 @@
             quantity: 1,
             properties: {
               'Configuration': isClampOnly ? 'Clamp Only (No Outer Channel)' : 'Full Holster (Clamp + Channel)',
+              'Mount Style': mountLabel,
               'Tool Brand': tool.brand,
               'Tool Model': tool.model,
               'Part Number': tool.mpn,
@@ -1707,6 +1726,11 @@
         state.customWidthMm = match.defaultChannelWidth || 45;
       }
       state.customImage = null;
+      renderProductPage();
+    });
+
+    document.getElementById('db-select-mount')?.addEventListener('change', (e) => {
+      state.mount = e.target.value;
       renderProductPage();
     });
 

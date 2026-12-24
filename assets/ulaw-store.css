@@ -3050,6 +3050,23 @@ body.db-rig-dragging {
   margin-top: 8px;
 }
 
+.db-rig-inspector__select {
+  height: 30px;
+  padding: 0 8px;
+  border-radius: 7px;
+  border: 1px solid var(--db-border-strong);
+  background: #FFFFFF;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--db-text);
+  cursor: pointer;
+}
+
+.db-rig-inspector__select:focus {
+  outline: none;
+  border-color: var(--db-dark);
+}
+
 .db-rig-inspector__label {
   font-size: 0.76rem;
   font-weight: 600;
