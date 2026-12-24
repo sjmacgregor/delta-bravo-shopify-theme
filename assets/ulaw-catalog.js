@@ -1391,7 +1391,7 @@ window.ULAW_CATALOG = (function () {
     {
       id: 'ulaw-cant-find-tool',
       category: 'holsters',
-      name: "Can't Find Your Tool? (Add a Tool)",
+      name: "Can't Find Your Tool? (Add Tool)",
       price: 15,
       priceDisplay: '$15',
       badge: 'CUSTOM FIT',

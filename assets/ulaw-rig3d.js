@@ -2587,7 +2587,7 @@ window.ULAW_RIG_BUILDER = (function () {
       toolId: null,
       name: cleanName,
       fullTitle: cleanName,
-      sub: `${widthMm} mm · Tool Holster`,
+      sub: `${widthMm} mm · Added Tool`,
       filter: 'Custom',
       shape,
       widthMm,
@@ -2595,7 +2595,7 @@ window.ULAW_RIG_BUILDER = (function () {
       price: 15,
       toolColor: '#D99B26',
       family: false,
-      brand: 'Tool Holster',
+      brand: 'Tool:',
       mpn: '',
       isCustom: true
     };
@@ -2630,7 +2630,7 @@ window.ULAW_RIG_BUILDER = (function () {
       el.innerHTML = `
         <div class="db-rig-empty-note">
           <div>No holsters matched "${escapeHtml(trimmed)}".</div>
-          <button type="button" class="db-rig-empty-custom-btn" id="db-rig-empty-custom-btn">+ Add "${escapeHtml(trimmed)}" Tool Holster</button>
+          <button type="button" class="db-rig-empty-custom-btn" id="db-rig-empty-custom-btn">+ Add "${escapeHtml(trimmed)}"</button>
         </div>
       `;
       el.querySelector('#db-rig-empty-custom-btn')?.addEventListener('click', () => {
@@ -2709,7 +2709,7 @@ window.ULAW_RIG_BUILDER = (function () {
           key: `rig-${state.platform}-${m.id}-${m.color}-${m.clampOnly ? 'c' : mountVal.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${m.startCol}`,
           toolId: null,
           title: m.clampOnly ? 'Custom ULAW Clamp Only' : 'Custom ULAW Holster',
-          brand: 'Tool Holster',
+          brand: 'Tool:',
           model: `${m.name} · ${m.widthMm} mm · ${mountVal} · ${colColor}`,
           mpn: '',
           pouch: `${plat.shortName} · ${zone ? zone.name : ''} (${colLabel})`,
@@ -2802,7 +2802,7 @@ window.ULAW_RIG_BUILDER = (function () {
         <div class="db-rig-inspector__head-left">
           <img class="db-rig-inspector__thumb" src="${escapeHtml(resolveRigHolsterImage(sel))}" alt="${escapeHtml(sel.name)}" />
           <div>
-            <div class="db-rig-inspector__kicker">${sel.isCustom ? 'TOOL HOLSTER' : 'SELECTED HOLSTER'}</div>
+            <div class="db-rig-inspector__kicker">${sel.isCustom ? 'ADDED TOOL' : 'SELECTED HOLSTER'}</div>
             <div class="db-rig-inspector__title">${escapeHtml(sel.name)}</div>
             <div class="db-rig-inspector__sub">${escapeHtml(zone ? zone.name : '')} · ${formatSlotLabel(zone, sel.startCol, sel.cols)} (${sel.widthMm} mm)</div>
           </div>
@@ -2812,7 +2812,7 @@ window.ULAW_RIG_BUILDER = (function () {
       ${sel.isCustom ? `
         <div class="db-rig-inspector__row">
           <label class="db-rig-inspector__label" for="db-rig-sel-custom-name">Tool</label>
-          <input type="text" id="db-rig-sel-custom-name" class="db-input db-rig-inspector__input" value="${escapeHtml(sel.name)}" placeholder="Brand + Model or Part #" aria-label="Edit tool holster name" />
+          <input type="text" id="db-rig-sel-custom-name" class="db-input db-rig-inspector__input" value="${escapeHtml(sel.name)}" placeholder="Brand + Model or Part #" aria-label="Edit tool name" />
         </div>
       ` : ''}
       <div class="db-rig-inspector__row">
@@ -2854,7 +2854,7 @@ window.ULAW_RIG_BUILDER = (function () {
     el.querySelector('#db-rig-sel-custom-name')?.addEventListener('input', (e) => {
       const val = e.target.value;
       const trimmed = val.trim();
-      sel.name = trimmed || 'Tool Holster';
+      sel.name = trimmed || 'Tool';
       sel.fullTitle = sel.name;
       sel.shape = inferToolShape(sel.name, 'custom');
       const titleEl = el.querySelector('.db-rig-inspector__title');
