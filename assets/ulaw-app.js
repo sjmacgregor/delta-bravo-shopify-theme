@@ -689,6 +689,174 @@
     }
   }
 
+  function getShopifyVariantId() {
+    const raw = window.SHOPIFY_VARIANT_ID || document.querySelector('[data-shopify-variant-id]')?.getAttribute('data-shopify-variant-id') || '0';
+    const id = parseInt(raw, 10);
+    return Number.isFinite(id) && id > 0 ? id : 0;
+  }
+
+  function isCustomToolCartItem(item) {
+    if (!item) return false;
+    return item.isCustomTool === true
+      || String(item.key || '').startsWith('byo-')
+      || /^Custom ULAW/i.test(String(item.title || ''));
+  }
+
+  function formatCustomToolLine(item) {
+    const qty = Math.max(1, parseInt(item.qty, 10) || 1);
+    const toolText = String(item.customToolInput || String(item.model || '').replace(/^·\s*/, '') || item.title || '').trim();
+    const configText = item.customConfig || (/clamp only/i.test(String(item.title || '')) ? 'Clamp Only' : 'Full Holster');
+    const mountText = item.customMount || item.pouch || '';
+    const rawParts = [
+      toolText,
+      configText,
+      mountText,
+      item.customChannelWidth,
+      item.customColor,
+      item.customRigPlacement
+    ].filter(Boolean);
+    const parts = [];
+    rawParts.forEach(part => {
+      const clean = String(part).trim();
+      if (!clean) return;
+      const isDuplicate = parts.some(existing => existing.toLowerCase() === clean.toLowerCase());
+      if (!isDuplicate) parts.push(clean);
+    });
+    return `[${qty}x] ${parts.join(' | ')}`;
+  }
+
+  function buildCustomToolOrderMetadata(cart) {
+    const customItems = (Array.isArray(cart) ? cart : []).filter(isCustomToolCartItem);
+    if (customItems.length > 0) {
+      const totalQty = customItems.reduce((sum, i) => sum + Math.max(1, parseInt(i.qty, 10) || 1), 0);
+      const lines = customItems.map(formatCustomToolLine);
+      return {
+        hasCustomTools: true,
+        note: `CUSTOM TOOL HOLSTER ORDER (Can't Find Your Tool):\n${lines.map(l => `- ${l}`).join('\n')}`,
+        attributes: {
+          'Custom Tool Order': 'Yes',
+          'Custom Tool Count': String(totalQty),
+          'Custom Tool Details': lines.join('; ')
+        }
+      };
+    }
+    return {
+      hasCustomTools: false,
+      note: '',
+      attributes: {
+        'Custom Tool Order': 'No',
+        'Custom Tool Count': '0',
+        'Custom Tool Details': ''
+      }
+    };
+  }
+
+  function buildShopifyLineProperties(item, promo) {
+    const props = item && item.shopifyProperties && typeof item.shopifyProperties === 'object'
+      ? { ...item.shopifyProperties }
+      : {};
+    const isCustom = isCustomToolCartItem(item);
+
+    if (!Object.keys(props).length && item) {
+      if (isCustom) {
+        const configText = item.customConfig || (/clamp only/i.test(String(item.title || '')) ? 'Clamp Only' : 'Full Holster');
+        const mountText = item.customMount || item.pouch || configText;
+        const toolText = String(item.customToolInput || String(item.model || '').replace(/^·\s*/, '') || item.title || '').trim();
+        props['Custom Tool Request'] = 'Yes';
+        props['Build Source'] = item.customBuildSource || "Can't Find Your Tool";
+        props['Configuration'] = configText;
+        props['Mount Style'] = mountText;
+        if (item.customChannelWidth) props['Channel Width'] = item.customChannelWidth;
+        if (item.customColor) props['Holster Color'] = item.customColor;
+        if (item.customRigPlacement) props['Rig Placement'] = item.customRigPlacement;
+        props['Tool (Brand / Model / Part #)'] = toolText;
+      } else {
+        props['Product'] = item.title || 'DELTA BRAVO Item';
+        if (item.pouch || item.stamp) {
+          props['Configuration'] = item.stamp || item.pouch;
+        }
+        if (item.brand) props['Tool Brand'] = item.brand;
+        if (item.model) props['Tool Model'] = String(item.model).replace(/^·\s*/, '').trim();
+        if (item.mpn) props['Part Number'] = item.mpn;
+      }
+    }
+
+    if (isCustom) {
+      props['Custom Tool Request'] = 'Yes';
+      if (!props['Build Source']) {
+        props['Build Source'] = item.customBuildSource || "Can't Find Your Tool";
+      }
+    }
+
+    if (item && item.isUlawHolster !== false && promo) {
+      props['Promo Deal'] = `Huge Deal: Buy 1 Get 1 Free (${promo.freeCount}/1 Free ULAW Applied)`;
+    }
+
+    return props;
+  }
+
+  function syncShopifyCartAttributes() {
+    if (getShopifyVariantId() <= 0) return Promise.resolve();
+    const meta = buildCustomToolOrderMetadata(state.cart);
+    return fetch('/cart/update.js', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json'
+      },
+      body: JSON.stringify({
+        note: meta.note,
+        attributes: meta.attributes
+      })
+    }).catch(() => {});
+  }
+
+  async function syncShopifyCartForCheckout() {
+    const variantId = getShopifyVariantId();
+    if (variantId <= 0 || !state.cart.length) {
+      return { synced: false, hasCustomTools: false };
+    }
+    const promo = computeCartBogo(state.cart);
+    const meta = buildCustomToolOrderMetadata(state.cart);
+
+    await fetch('/cart/clear.js', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json'
+      }
+    });
+
+    await fetch('/cart/add.js', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json'
+      },
+      body: JSON.stringify({
+        items: state.cart.map(item => ({
+          id: variantId,
+          quantity: Math.max(1, parseInt(item.qty, 10) || 1),
+          properties: buildShopifyLineProperties(item, promo)
+        }))
+      })
+    });
+
+    await fetch('/cart/update.js', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json'
+      },
+      body: JSON.stringify({
+        note: meta.note,
+        attributes: meta.attributes
+      })
+    });
+
+    return { synced: true, hasCustomTools: meta.hasCustomTools };
+  }
+
   function addByoToCart() {
     const { clampOnly, mount, notes } = state.byo;
     const cleanNotes = String(notes || '').trim();
@@ -699,11 +867,25 @@
     const price = getByoUnitPrice();
     const key = `byo-${clampOnly ? 'clamp' : 'full'}-${mountLabel.toLowerCase()}-${cleanNotes.toLowerCase()}`;
     const existing = state.cart.find(i => i.key === key);
+    const shopifyProperties = {
+      'Custom Tool Request': 'Yes',
+      'Build Source': "Can't Find Your Tool",
+      'Configuration': configLabel,
+      'Mount Style': mountLabel,
+      'Tool (Brand / Model / Part #)': cleanNotes
+    };
 
+    let cartEntry = existing;
     if (existing) {
       existing.qty += 1;
+      existing.isCustomTool = true;
+      existing.customToolInput = cleanNotes;
+      existing.customConfig = configLabel;
+      existing.customMount = mountLabel;
+      existing.customBuildSource = "Can't Find Your Tool";
+      existing.shopifyProperties = shopifyProperties;
     } else {
-      state.cart.push({
+      cartEntry = {
         key,
         toolId: null,
         title,
@@ -715,8 +897,15 @@
         price,
         qty: 1,
         isUlawHolster: true,
+        isCustomTool: true,
+        customToolInput: cleanNotes,
+        customConfig: configLabel,
+        customMount: mountLabel,
+        customBuildSource: "Can't Find Your Tool",
+        shopifyProperties,
         image: DEFAULT_HOLSTER_IMAGE
-      });
+      };
+      state.cart.push(cartEntry);
     }
 
     saveCart();
@@ -724,25 +913,21 @@
     openCart();
 
     const promo = computeCartBogo(state.cart);
-    const variantId = window.SHOPIFY_VARIANT_ID || document.querySelector('[data-shopify-variant-id]')?.getAttribute('data-shopify-variant-id');
-    if (variantId && parseInt(variantId, 10) > 0) {
+    const variantId = getShopifyVariantId();
+    if (variantId > 0) {
       fetch('/cart/add.js', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           items: [{
-            id: parseInt(variantId, 10),
+            id: variantId,
             quantity: 1,
-            properties: {
-              'Build Type': 'Build Your Own',
-              'Configuration': configLabel,
-              'Mount Style': mountLabel,
-              'Tool (Brand / Model / Part #)': cleanNotes,
-              'Promo Deal': `Huge Deal: Buy 1 Get 1 Free (${promo.freeCount}/1 Free ULAW Applied)`
-            }
+            properties: buildShopifyLineProperties(cartEntry, promo)
           }]
         })
-      }).catch(err => console.log('Shopify Cart Notice:', err));
+      })
+        .then(() => syncShopifyCartAttributes())
+        .catch(err => console.log('Shopify Cart Notice:', err));
     }
   }
 
@@ -1013,11 +1198,18 @@
     const catInfo = getCategoryInfo(item.category);
     const key = `cat-${item.id}${optionText ? '-' + optionText.toLowerCase().replace(/[^a-z0-9]+/g, '-') : ''}`;
     const existing = state.cart.find(i => i.key === key);
+    const shopifyProperties = {
+      'Category': catInfo.name,
+      'Product': item.name,
+      ...(optionText ? { [item.optionLabel || 'Option']: optionText } : {})
+    };
 
+    let cartEntry = existing;
     if (existing) {
       existing.qty += 1;
+      existing.shopifyProperties = shopifyProperties;
     } else {
-      state.cart.push({
+      cartEntry = {
         key,
         toolId: null,
         title: item.name,
@@ -1029,31 +1221,31 @@
         price: item.price,
         qty: 1,
         isUlawHolster: false,
+        shopifyProperties,
         image: item.image || DEFAULT_HOLSTER_IMAGE
-      });
+      };
+      state.cart.push(cartEntry);
     }
 
     saveCart();
     renderCart();
     openCart();
 
-    const variantId = window.SHOPIFY_VARIANT_ID || document.querySelector('[data-shopify-variant-id]')?.getAttribute('data-shopify-variant-id');
-    if (variantId && parseInt(variantId, 10) > 0) {
+    const variantId = getShopifyVariantId();
+    if (variantId > 0) {
       fetch('/cart/add.js', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           items: [{
-            id: parseInt(variantId, 10),
+            id: variantId,
             quantity: 1,
-            properties: {
-              'Category': catInfo.name,
-              'Product': item.name,
-              ...(optionText ? { [item.optionLabel || 'Option']: optionText } : {})
-            }
+            properties: buildShopifyLineProperties(cartEntry, computeCartBogo(state.cart))
           }]
         })
-      }).catch(err => console.log('Shopify Cart Notice:', err));
+      })
+        .then(() => syncShopifyCartAttributes())
+        .catch(err => console.log('Shopify Cart Notice:', err));
     }
   }
 
@@ -1064,6 +1256,15 @@
       const existing = state.cart.find(i => i.key === entry.key);
       if (existing) {
         existing.qty += (entry.qty || 1);
+        if (entry.isCustomTool) existing.isCustomTool = true;
+        if (entry.customToolInput) existing.customToolInput = entry.customToolInput;
+        if (entry.customConfig) existing.customConfig = entry.customConfig;
+        if (entry.customMount) existing.customMount = entry.customMount;
+        if (entry.customChannelWidth) existing.customChannelWidth = entry.customChannelWidth;
+        if (entry.customColor) existing.customColor = entry.customColor;
+        if (entry.customRigPlacement) existing.customRigPlacement = entry.customRigPlacement;
+        if (entry.customBuildSource) existing.customBuildSource = entry.customBuildSource;
+        if (entry.shopifyProperties) existing.shopifyProperties = { ...entry.shopifyProperties };
       } else {
         state.cart.push({
           key: entry.key,
@@ -1077,6 +1278,15 @@
           price: Number(entry.price) || 0,
           qty: entry.qty || 1,
           isUlawHolster: entry.isUlawHolster !== false,
+          ...(entry.isCustomTool ? { isCustomTool: true } : {}),
+          ...(entry.customToolInput ? { customToolInput: entry.customToolInput } : {}),
+          ...(entry.customConfig ? { customConfig: entry.customConfig } : {}),
+          ...(entry.customMount ? { customMount: entry.customMount } : {}),
+          ...(entry.customChannelWidth ? { customChannelWidth: entry.customChannelWidth } : {}),
+          ...(entry.customColor ? { customColor: entry.customColor } : {}),
+          ...(entry.customRigPlacement ? { customRigPlacement: entry.customRigPlacement } : {}),
+          ...(entry.customBuildSource ? { customBuildSource: entry.customBuildSource } : {}),
+          ...(entry.shopifyProperties ? { shopifyProperties: { ...entry.shopifyProperties } } : {}),
           image: entry.image || resolveCartItemImage(entry)
         });
       }
@@ -1086,22 +1296,22 @@
     renderCart();
     openCart();
 
-    const variantId = window.SHOPIFY_VARIANT_ID || document.querySelector('[data-shopify-variant-id]')?.getAttribute('data-shopify-variant-id');
-    if (variantId && parseInt(variantId, 10) > 0) {
+    const promo = computeCartBogo(state.cart);
+    const variantId = getShopifyVariantId();
+    if (variantId > 0) {
       fetch('/cart/add.js', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           items: items.map(entry => ({
-            id: parseInt(variantId, 10),
+            id: variantId,
             quantity: entry.qty || 1,
-            properties: {
-              'Product': entry.title,
-              'Configuration': entry.stamp || entry.pouch || ''
-            }
+            properties: buildShopifyLineProperties(entry, promo)
           }))
         })
-      }).catch(err => console.log('Shopify Cart Notice:', err));
+      })
+        .then(() => syncShopifyCartAttributes())
+        .catch(err => console.log('Shopify Cart Notice:', err));
     }
   }
 
@@ -1208,13 +1418,24 @@
     const key = `${cfg.sku}-${state.pouchId}-${isClampOnly ? 'clamp-only' : mountLabel.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
     const activeImgSrc = state.customImage || tool.image;
     const existing = state.cart.find(i => i.key === key);
+    const shopifyProperties = {
+      'Configuration': isClampOnly ? 'Clamp Only (No Outer Channel)' : 'Full Holster (Clamp + Channel)',
+      'Mount Style': mountLabel,
+      'Tool Brand': tool.brand,
+      'Tool Model': tool.model,
+      'Part Number': tool.mpn,
+      'Channel': isClampOnly ? 'None (Clamp Only)' : cfg.pouch.name,
+      'Holster Spec': isClampOnly ? `ULAW ${cfg.clampMark} (Clamp Only)` : `ULAW ${cfg.clampMark} · ${cfg.channelMark}`
+    };
 
+    let cartEntry = existing;
     if (existing) {
       existing.qty += 1;
       existing.toolId = tool.id;
       existing.image = activeImgSrc;
+      existing.shopifyProperties = shopifyProperties;
     } else {
-      state.cart.push({
+      cartEntry = {
         key,
         toolId: tool.id,
         title: isClampOnly ? 'ULAW Clamp Only' : 'ULAW Holster',
@@ -1226,8 +1447,10 @@
         price: cfg.unitPrice,
         qty: 1,
         isUlawHolster: true,
+        shopifyProperties,
         image: activeImgSrc
-      });
+      };
+      state.cart.push(cartEntry);
     }
 
     saveCart();
@@ -1237,28 +1460,21 @@
     const promo = computeCartBogo(state.cart);
 
     // Live Shopify Cart API Integration (POST /cart/add.js)
-    const variantId = window.SHOPIFY_VARIANT_ID || document.querySelector('[data-shopify-variant-id]')?.getAttribute('data-shopify-variant-id');
-    if (variantId && parseInt(variantId, 10) > 0) {
+    const variantId = getShopifyVariantId();
+    if (variantId > 0) {
       fetch('/cart/add.js', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           items: [{
-            id: parseInt(variantId, 10),
+            id: variantId,
             quantity: 1,
-            properties: {
-              'Configuration': isClampOnly ? 'Clamp Only (No Outer Channel)' : 'Full Holster (Clamp + Channel)',
-              'Mount Style': mountLabel,
-              'Tool Brand': tool.brand,
-              'Tool Model': tool.model,
-              'Part Number': tool.mpn,
-              'Channel': isClampOnly ? 'None (Clamp Only)' : cfg.pouch.name,
-              'Holster Spec': isClampOnly ? `ULAW ${cfg.clampMark} (Clamp Only)` : `ULAW ${cfg.clampMark} · ${cfg.channelMark}`,
-              'Promo Deal': `Huge Deal: Buy 1 Get 1 Free (${promo.freeCount}/1 Free ULAW Applied)`
-            }
+            properties: buildShopifyLineProperties(cartEntry, promo)
           }]
         })
-      }).catch(err => console.log('Shopify Cart Notice:', err));
+      })
+        .then(() => syncShopifyCartAttributes())
+        .catch(err => console.log('Shopify Cart Notice:', err));
     }
   }
 
@@ -1277,6 +1493,10 @@
     const discountLabelEl = document.getElementById('db-cart-discount-label');
     const discountEl = document.getElementById('db-cart-discount');
     const totalEl = document.getElementById('db-cart-total');
+    const checkoutBtn = document.querySelector('.db-checkout-btn');
+    if (checkoutBtn) {
+      checkoutBtn.disabled = state.cart.length === 0;
+    }
 
     if (subtotalRowEl && subtotalEl) {
       subtotalRowEl.style.display = promo.discount > 0 ? 'flex' : 'none';
@@ -1320,6 +1540,7 @@
               state.cart[i].qty += 1;
               saveCart();
               renderCart();
+              syncShopifyCartAttributes();
               break;
             }
           }
@@ -1389,6 +1610,7 @@
         }
         saveCart();
         renderCart();
+        syncShopifyCartAttributes();
       });
     });
 
@@ -1399,6 +1621,7 @@
         state.cart[idx].qty += 1;
         saveCart();
         renderCart();
+        syncShopifyCartAttributes();
       });
     });
 
@@ -1408,6 +1631,7 @@
         state.cart.splice(idx, 1);
         saveCart();
         renderCart();
+        syncShopifyCartAttributes();
       });
     });
   }
@@ -1762,8 +1986,21 @@
     document.getElementById('db-drawer-close')?.addEventListener('click', closeCart);
     document.getElementById('db-backdrop')?.addEventListener('click', closeCart);
 
-    document.querySelector('.db-checkout-btn')?.addEventListener('click', () => {
-      if (window.Shopify || window.SHOPIFY_VARIANT_ID || window.location.pathname.includes('/pages/')) {
+    document.querySelector('.db-checkout-btn')?.addEventListener('click', async (e) => {
+      if (!state.cart.length) return;
+      if (window.Shopify || getShopifyVariantId() > 0 || window.location.pathname.includes('/pages/')) {
+        const btn = e.currentTarget;
+        const origLabel = btn.textContent || 'Checkout';
+        btn.disabled = true;
+        btn.textContent = 'Preparing Checkout...';
+        try {
+          await syncShopifyCartForCheckout();
+        } catch (err) {
+          console.log('Shopify Checkout Sync Notice:', err);
+        } finally {
+          btn.textContent = origLabel;
+          btn.disabled = false;
+        }
         window.location.href = '/checkout';
       } else {
         alert('Cart Total: ' + (document.getElementById('db-cart-total')?.textContent || '$0') + '\n\nWhen connected to Shopify, this redirects straight to Shopify Checkout (/checkout).');

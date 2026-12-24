@@ -2990,6 +2990,8 @@ window.ULAW_RIG_BUILDER = (function () {
       const colColor = (HOLSTER_COLORS[m.color] || HOLSTER_COLORS.black).label;
       const defaultMount = state.platform === 'carrier' ? 'MOLLE' : 'Laser Cut MOLLE';
       const mountVal = m.clampOnly ? 'Clamp Only' : (m.mount || defaultMount);
+      const placementLabel = `${plat.shortName} · ${zone ? zone.name : ''} (${colLabel})`;
+      const configLabel = m.clampOnly ? 'Clamp Only' : 'Full Holster';
       if (m.isCustom) {
         return {
           key: `rig-${state.platform}-${m.id}-${m.color}-${m.clampOnly ? 'c' : mountVal.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${m.startCol}`,
@@ -2998,11 +3000,29 @@ window.ULAW_RIG_BUILDER = (function () {
           brand: 'Tool:',
           model: `${m.name} · ${m.widthMm} mm · ${mountVal} · ${colColor}`,
           mpn: '',
-          pouch: `${plat.shortName} · ${zone ? zone.name : ''} (${colLabel})`,
+          pouch: placementLabel,
           stamp: `Custom (${m.name}) · ${plat.shortName} · ${zone ? zone.name : ''} · ${colLabel} · ${mountVal} · ${colColor}`,
           price: m.price,
           qty: 1,
           isUlawHolster: true,
+          isCustomTool: true,
+          customToolInput: m.name,
+          customConfig: configLabel,
+          customMount: mountVal,
+          customChannelWidth: `${m.widthMm} mm`,
+          customColor: colColor,
+          customRigPlacement: placementLabel,
+          customBuildSource: "Rig Builder — Can't Find Your Tool",
+          shopifyProperties: {
+            'Custom Tool Request': 'Yes',
+            'Build Source': "Rig Builder — Can't Find Your Tool",
+            'Configuration': configLabel,
+            'Mount Style': mountVal,
+            'Channel Width': `${m.widthMm} mm`,
+            'Holster Color': colColor,
+            'Rig Placement': placementLabel,
+            'Tool (Brand / Model / Part #)': m.name
+          },
           image: resolveRigHolsterImage(m)
         };
       }
@@ -3013,11 +3033,21 @@ window.ULAW_RIG_BUILDER = (function () {
         brand: m.brand || 'ULAW',
         model: `${m.widthMm} mm · ${mountVal} · ${colColor}`,
         mpn: m.mpn || '',
-        pouch: `${plat.shortName} · ${zone ? zone.name : ''} (${colLabel})`,
+        pouch: placementLabel,
         stamp: `${plat.shortName} · ${zone ? zone.name : ''} · ${colLabel} · ${mountVal} · ${colColor}`,
         price: m.price,
         qty: 1,
         isUlawHolster: true,
+        shopifyProperties: {
+          'Product': m.fullTitle || m.name,
+          'Configuration': configLabel,
+          'Mount Style': mountVal,
+          'Channel Width': `${m.widthMm} mm`,
+          'Holster Color': colColor,
+          'Rig Placement': placementLabel,
+          ...(m.brand ? { 'Tool Brand': m.brand } : {}),
+          ...(m.mpn ? { 'Part Number': m.mpn } : {})
+        },
         image: resolveRigHolsterImage(m)
       };
     });
@@ -3039,6 +3069,10 @@ window.ULAW_RIG_BUILDER = (function () {
           price: baseModel.price,
           qty: 1,
           isUlawHolster: false,
+          shopifyProperties: {
+            'Product': baseModel.name,
+            'Configuration': `${rc} · ${sizeVal}`
+          },
           image: baseModel.image || rigAsset('ulaw-belt-hero-studio-white.jpg')
         });
       }
@@ -3048,10 +3082,11 @@ window.ULAW_RIG_BUILDER = (function () {
       const isBoth = state.dropLeg === 'both';
       const rc = (RIG_COLORS[state.rigColor] || RIG_COLORS.black).label;
       const sideLabel = isBoth ? 'Left & Right' : (state.dropLeg === 'right' ? 'Right Thigh' : 'Left Thigh');
+      const title = isBoth ? 'Drop-Leg MOLLE Panels (Pair)' : 'Drop-Leg MOLLE Panel';
       items.push({
         key: `rig-dropleg-${state.dropLeg}-${state.rigColor}`,
         toolId: null,
-        title: isBoth ? 'Drop-Leg MOLLE Panels (Pair)' : 'Drop-Leg MOLLE Panel',
+        title,
         brand: 'Accessories',
         model: `· ${sideLabel} · ${rc}`,
         mpn: '',
@@ -3060,6 +3095,10 @@ window.ULAW_RIG_BUILDER = (function () {
         price: isBoth ? DROP_LEG_UNIT_PRICE * 2 : DROP_LEG_UNIT_PRICE,
         qty: 1,
         isUlawHolster: false,
+        shopifyProperties: {
+          'Product': title,
+          'Configuration': `${sideLabel} · ${rc}`
+        },
         image: rigAsset('ulaw-belt-hero-studio-dark.jpg')
       });
     }

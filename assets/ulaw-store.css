@@ -1310,6 +1310,17 @@ button, input, select {
   background: var(--db-accent);
 }
 
+.db-checkout-btn:disabled {
+  background: var(--db-well);
+  color: var(--db-muted);
+  cursor: not-allowed;
+  opacity: 0.75;
+}
+
+.db-checkout-btn:disabled:hover {
+  background: var(--db-well);
+}
+
 /* ==========================================================================
    FULL-BLEED HOME VIDEO HERO & FLOATING HEADER
    ========================================================================== */
