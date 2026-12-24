@@ -1479,8 +1479,7 @@
     });
 
     document.getElementById('db-hero-cta')?.addEventListener('click', () => {
-      state.productReturnView = 'home';
-      showView('product');
+      openCatalog('holsters');
     });
 
     // Top Navigation Bar & Shop Dropdown
