@@ -803,7 +803,7 @@
     if (titleEl) titleEl.textContent = catInfo.name;
     if (subEl) subEl.textContent = catInfo.subtitle || '';
     if (searchEl) {
-      const placeholderText = catInfo.searchPlaceholder || 'Search holsters, accessories, tools...';
+      const placeholderText = catInfo.searchPlaceholder || 'Search holsters, accessories...';
       searchEl.placeholder = placeholderText;
       searchEl.setAttribute('aria-label', placeholderText);
       if (document.activeElement !== searchEl) {

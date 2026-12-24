@@ -1362,11 +1362,11 @@ window.ULAW_CATALOG = (function () {
 
   // Store Navigation Categories (Shop dropdown + Amazon-style catalog tabs)
   const STORE_CATEGORIES = [
-    { id: 'all', name: 'All Products', shortName: 'All', subtitle: 'Browse modular ULAW holsters, accessories, and calibrated tools.', searchPlaceholder: 'Search holsters, accessories, tools...' },
+    { id: 'all', name: 'All Products', shortName: 'All', subtitle: 'Browse modular ULAW holsters and accessories.', searchPlaceholder: 'Search holsters, accessories...' },
     { id: 'holsters', name: 'Holsters', shortName: 'Holsters', subtitle: 'Modular ULAW wave-spring tool holsters & clamp inserts.', searchPlaceholder: 'e.g. screwdriver holster' },
     { id: 'accessories', name: 'Accessories', shortName: 'Accessories', subtitle: 'Mounting clips, dividers, and modular ULAW add-ons.', searchPlaceholder: 'Search for accessories...' },
     { id: 'belts', name: 'Rigs', shortName: 'Rigs', subtitle: 'Rigid MOLLE belts and rigs built for zero-sag tool carry.', searchPlaceholder: 'Search for rigs...', hidden: true }, // Set hidden: false when ready to sell belts/rigs
-    { id: 'tools', name: 'Tools', shortName: 'Tools', subtitle: 'The best holstering tools built to pair with ULAW holsters.', searchPlaceholder: 'Search for tools...' }
+    { id: 'tools', name: 'Tools', shortName: 'Tools', subtitle: 'The best holstering tools built to pair with ULAW holsters.', searchPlaceholder: 'Search for tools...', hidden: true } // Set hidden: false when ready to sell tools
   ];
 
   // Amazon-style Storefront Catalog Listings (18 items across 4 categories)
