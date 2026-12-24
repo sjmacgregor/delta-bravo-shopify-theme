@@ -12,9 +12,9 @@ window.ULAW_RIG_BUILDER = (function () {
   // CONSTANTS & PALETTES
   // --------------------------------------------------------------------------
   const RIG_COLORS = {
-    black: { label: 'Matte Black', hex: '#232830', web: '#14181E', trim: '#38414E', inside: '#12151A', swatch: '#20252D' },
-    coyote: { label: 'Coyote Tan', hex: '#9A8362', web: '#756248', trim: '#B39C79', inside: '#544532', swatch: '#9A8362' },
-    ranger: { label: 'Ranger Green', hex: '#555E4B', web: '#3F4737', trim: '#6D7860', inside: '#2E3428', swatch: '#555E4B' }
+    black: { label: 'Black', hex: '#23262B', web: '#1A1D22', trim: '#2E3238', inside: '#16181C', buckle: '#1C1F24', swatch: '#202328', condorFile: 'condor-lcs-vector-black.png' },
+    coyote: { label: 'Coyote Brown', hex: '#8F7A5B', web: '#7D6A4E', trim: '#9C8767', inside: '#202225', buckle: '#7A6345', swatch: '#8F7A5B', condorFile: 'condor-lcs-vector-coyote.png' },
+    ranger: { label: 'Olive Drab', hex: '#566142', web: '#495237', trim: '#65714E', inside: '#1E211D', buckle: '#1C1F24', swatch: '#566142', condorFile: 'condor-lcs-vector-olive.png' }
   };
 
   const HOLSTER_COLORS = {
@@ -27,14 +27,14 @@ window.ULAW_RIG_BUILDER = (function () {
   const BASE_PLATFORMS = {
     belt: {
       id: 'belt',
-      name: 'Operator 2-Piece MOLLE Tool Belt',
-      shortName: 'MOLLE Tool Belt',
-      price: 68,
+      name: 'Condor LCS Vector Belt',
+      shortName: 'Condor LCS Vector Belt',
+      price: 47,
       cols: 20,
       zones: [
-        { id: 'right', name: 'Right Hip', startCol: 0, count: 6, thetaStart: 0.48, thetaEnd: 1.96 },
-        { id: 'back', name: 'Back', startCol: 6, count: 8, thetaStart: 2.16, thetaEnd: 4.12 },
-        { id: 'left', name: 'Left Hip', startCol: 14, count: 6, thetaStart: 4.32, thetaEnd: 5.80 }
+        { id: 'right', name: 'Right Hip', startCol: 0, count: 6, thetaStart: 0.54, thetaEnd: 2.00 },
+        { id: 'back', name: 'Back', startCol: 6, count: 8, thetaStart: 2.12, thetaEnd: 4.16 },
+        { id: 'left', name: 'Left Hip', startCol: 14, count: 6, thetaStart: 4.28, thetaEnd: 5.74 }
       ]
     },
     carrier: {
@@ -59,7 +59,7 @@ window.ULAW_RIG_BUILDER = (function () {
   const DROP_LEG_UNIT_PRICE = 34;
 
   const CAMERA_PRESETS = {
-    iso: { yaw: 0.56, pitch: 0.30, dist: 6.45 },
+    iso: { yaw: 0.42, pitch: 0.28, dist: 6.15 },
     front: { yaw: 0.0, pitch: 0.18, dist: 6.30 },
     right: { yaw: Math.PI / 2, pitch: 0.20, dist: 6.05 },
     back: { yaw: Math.PI, pitch: 0.22, dist: 6.30 },
@@ -71,6 +71,7 @@ window.ULAW_RIG_BUILDER = (function () {
   }
 
   const FALLBACK_BELT_MODELS = [
+    { id: 'belt-condor-lcs-vector', name: 'Condor LCS Vector Belt', price: 47, image: rigAsset('condor-lcs-vector-black.png') },
     { id: 'belt-operator-molle', name: 'Operator 2-Piece MOLLE Tool Belt', price: 68, image: rigAsset('ulaw-belt-hero-studio-white.jpg') },
     { id: 'belt-edc-work', name: 'Compact 1.5" EDC Trades Belt', price: 42, image: rigAsset('ulaw-belt-hero-edc-side.jpg') },
     { id: 'belt-inner-loop', name: 'Low-Profile Inner Loop Belt', price: 24, image: rigAsset('ulaw-belt-hero-studio-dark.jpg') }
@@ -83,20 +84,26 @@ window.ULAW_RIG_BUILDER = (function () {
   ];
 
   const BASE_SIZES = {
-    belt: ['Small (28–32")', 'Medium (32–36")', 'Large (36–40")', 'XL (40–44")'],
+    belt: ['XS/S (26–28" Waist)', 'S/M (30–32" Waist)', 'M/L (34–36" Waist)', 'L/XL (38–40" Waist)', 'XL/XXL (42–44" Waist)'],
     carrier: ['Small / Medium (SAPI M)', 'Large (SAPI L)', 'XL (SAPI XL)']
   };
 
   function getBaseModels(platformId) {
     if (platformId === 'belt') {
+      const condorImg = rigAsset((RIG_COLORS[state.rigColor] || RIG_COLORS.black).condorFile);
       const cat = window.ULAW_CATALOG;
       if (cat && Array.isArray(cat.CATALOG_PRODUCTS)) {
         const belts = cat.CATALOG_PRODUCTS
           .filter(p => p && p.category === 'belts')
-          .map(p => ({ id: p.id, name: p.name, price: Number(p.price) || 0, image: p.image || rigAsset('ulaw-belt-hero-studio-white.jpg') }));
+          .map(p => ({
+            id: p.id,
+            name: p.name,
+            price: Number(p.price) || 0,
+            image: p.id === 'belt-condor-lcs-vector' ? condorImg : (p.image || rigAsset('ulaw-belt-hero-studio-white.jpg'))
+          }));
         if (belts.length) return belts;
       }
-      return FALLBACK_BELT_MODELS;
+      return FALLBACK_BELT_MODELS.map(m => m.id === 'belt-condor-lcs-vector' ? { ...m, image: condorImg } : m);
     }
     return CARRIER_MODELS;
   }
@@ -127,7 +134,7 @@ window.ULAW_RIG_BUILDER = (function () {
     },
     baseDropdownOpen: false,
     baseSize: {
-      belt: 'Medium (32–36")',
+      belt: 'M/L (34–36" Waist)',
       carrier: 'Small / Medium (SAPI M)'
     },
     paletteQuery: '',
@@ -338,6 +345,7 @@ window.ULAW_RIG_BUILDER = (function () {
       [4, 5, 1, 0]  // bottom (-ly)
     ];
     for (let i = 0; i < quads.length; i++) {
+      if (i === 0 && meta && meta.skipFront) continue;
       const q = quads[i];
       const verts = [p[q[0]], p[q[1]], p[q[2]], p[q[3]]];
       const col = (i === 4 && meta && meta.topColor) ? meta.topColor : color;
@@ -394,8 +402,8 @@ window.ULAW_RIG_BUILDER = (function () {
   }
 
   function getBeltPointAndFrame(theta) {
-    const rx = 1.56;
-    const rz = 1.14;
+    const rx = 1.66;
+    const rz = 1.12;
     const x = rx * Math.sin(theta);
     const z = rz * Math.cos(theta);
     const t = norm([rx * Math.cos(theta), 0, -rz * Math.sin(theta)]);
@@ -415,14 +423,14 @@ window.ULAW_RIG_BUILDER = (function () {
       if (zone.id === 'drop-right' || zone.id === 'drop-left') {
         const side = zone.side;
         const z = side > 0 ? (0.42 - frac * 0.84) : (-0.42 + frac * 0.84);
-        return { o: [side * 1.615, -1.22, z], t: [0, 0, -side], u: [0, 1, 0], n: [side, 0, 0], zone };
+        return { o: [side * 1.71, -1.22, z], t: [0, 0, -side], u: [0, 1, 0], n: [side, 0, 0], zone };
       }
       const pad = 0.08;
       const tVal = pad + frac * (1 - pad * 2);
       const theta = zone.thetaStart + tVal * (zone.thetaEnd - zone.thetaStart);
       const f = getBeltPointAndFrame(theta);
       return {
-        o: add(f.o, mul(f.n, 0.055)),
+        o: add(f.o, mul(f.n, 0.043)),
         t: f.t,
         u: f.u,
         n: f.n,
@@ -506,110 +514,359 @@ window.ULAW_RIG_BUILDER = (function () {
   // --------------------------------------------------------------------------
   // 3D GEOMETRY: BELT, PLATE CARRIER, HOLSTERS & TOOLS
   // --------------------------------------------------------------------------
-  function buildBeltGeometry(faces, rigColorObj) {
-    const segs = 44;
-    const outerH = 0.50;
-    const innerH = 0.36;
-    const thick = 0.095;
-    const yOut = outerH * 0.5;
-    const yIn = innerH * 0.5;
+  // --------------------------------------------------------------------------
+  // CONDOR LCS VECTOR BELT TEXTURE EXTRACTION & AFFINE QUAD RENDERER
+  // --------------------------------------------------------------------------
+  const __condorSrcImgs = {};
+  const __condorTexPacks = {};
 
-    for (let i = 0; i < segs; i++) {
-      const a0 = (i / segs) * Math.PI * 2;
-      const a1 = ((i + 1) / segs) * Math.PI * 2;
-      const f0 = getBeltPointAndFrame(a0);
-      const f1 = getBeltPointAndFrame(a1);
+  function extractShearedStrip(img, x0, x1, yTop0, yTop1, yBot0, yBot1, outW, outH, opts) {
+    const iw = img.naturalWidth || img.width;
+    const ih = img.naturalHeight || img.height;
+    const tile2 = !!(opts && opts.tile2);
+    const flipX = !!(opts && opts.flipX);
+    const tileW = Math.max(1, outW);
+    const c = document.createElement('canvas');
+    c.width = tile2 ? tileW * 2 : tileW;
+    c.height = Math.max(1, outH);
+    const octx = c.getContext('2d');
+    if (!octx) return c;
+    octx.imageSmoothingEnabled = true;
 
-      const o0 = add(f0.o, mul(f0.n, thick * 0.5));
-      const o1 = add(f1.o, mul(f1.n, thick * 0.5));
-      const b0 = add(f0.o, mul(f0.n, -thick * 0.5));
-      const b1 = add(f1.o, mul(f1.n, -thick * 0.5));
+    for (let ox = 0; ox < tileW; ox++) {
+      const u = tileW > 1 ? ox / (tileW - 1) : 0;
+      const su = flipX ? (1 - u) : u;
+      const sx = Math.min(iw - 1, Math.max(0, (x0 + su * (x1 - x0)) * iw));
+      const yt = (yTop0 + su * (yTop1 - yTop0)) * ih;
+      const yb = (yBot0 + su * (yBot1 - yBot0)) * ih;
+      const sh = Math.max(1, yb - yt);
+      octx.drawImage(img, sx, yt, 1, sh, ox, 0, 1, c.height);
+    }
+    if (tile2) {
+      octx.drawImage(c, 0, 0, tileW, c.height, tileW, 0, tileW, c.height);
+    }
+    return c;
+  }
 
-      // Outer strap face
-      faces.push({
-        verts: [[o0[0], -yOut, o0[2]], [o1[0], -yOut, o1[2]], [o1[0], yOut, o1[2]], [o0[0], yOut, o0[2]]],
-        color: rigColorObj.hex,
-        stroke: 'rgba(0,0,0,0.12)',
-        strokeWidth: 0.4,
-        alpha: 1
-      });
-      // Inner loop belt face
-      faces.push({
-        verts: [[b1[0], -yIn, b1[2]], [b0[0], -yIn, b0[2]], [b0[0], yIn, b0[2]], [b1[0], yIn, b1[2]]],
-        color: rigColorObj.inside,
-        alpha: 1
-      });
-      // Top edge
-      faces.push({
-        verts: [[o0[0], yOut, o0[2]], [o1[0], yOut, o1[2]], [b1[0], yOut, b1[2]], [b0[0], yOut, b0[2]]],
-        color: rigColorObj.trim,
-        alpha: 1
-      });
-      // Bottom edge
-      faces.push({
-        verts: [[b0[0], -yOut, b0[2]], [b1[0], -yOut, b1[2]], [o1[0], -yOut, o1[2]], [o0[0], -yOut, o0[2]]],
-        color: rigColorObj.inside,
-        alpha: 1
-      });
+  function buildCondorTexPack(img) {
+    try {
+      return {
+        lcs: extractShearedStrip(img, 0.676, 0.778, 0.597, 0.576, 0.720, 0.699, 140, 150, { tile2: true }),
+        lcsEnd: extractShearedStrip(img, 0.604, 0.678, 0.606, 0.597, 0.727, 0.720, 110, 150),
+        lcsEndFlip: extractShearedStrip(img, 0.604, 0.678, 0.606, 0.597, 0.727, 0.720, 110, 150, { flipX: true }),
+        web: extractShearedStrip(img, 0.448, 0.592, 0.604, 0.608, 0.733, 0.732, 120, 150, { tile2: true }),
+        pad: extractShearedStrip(img, 0.360, 0.620, 0.329, 0.334, 0.460, 0.463, 160, 150, { tile2: true }),
+        buckle: extractShearedStrip(img, 0.205, 0.438, 0.560, 0.583, 0.760, 0.783, 220, 180)
+      };
+    } catch (e) {
+      return null;
+    }
+  }
 
-      // 2 Horizontal PALS/MOLLE webbing rows outside the buckle zone
-      const midA = (a0 + a1) * 0.5;
-      if (midA > 0.40 && midA < Math.PI * 2 - 0.40) {
-        const w0 = add(f0.o, mul(f0.n, thick * 0.5 + 0.015));
-        const w1 = add(f1.o, mul(f1.n, thick * 0.5 + 0.015));
-        const rows = [[0.03, 0.17], [-0.17, -0.03]];
-        for (let r = 0; r < rows.length; r++) {
-          faces.push({
-            verts: [
-              [w0[0], rows[r][0], w0[2]],
-              [w1[0], rows[r][0], w1[2]],
-              [w1[0], rows[r][1], w1[2]],
-              [w0[0], rows[r][1], w0[2]]
-            ],
-            color: rigColorObj.web,
-            stroke: 'rgba(255,255,255,0.06)',
-            strokeWidth: 0.4,
-            alpha: 1
-          });
+  function getCondorBeltTextures(colorKey) {
+    if (!window.ULAW_SHOW_IMAGES) return null;
+    const rc = RIG_COLORS[colorKey] || RIG_COLORS.black;
+    if (!rc.condorFile) return null;
+    const key = rc.condorFile;
+    if (__condorTexPacks[key]) {
+      return __condorTexPacks[key].failed ? null : __condorTexPacks[key];
+    }
+    const src = rigAsset(key);
+    let entry = __condorSrcImgs[src];
+    if (!entry) {
+      const img = new Image();
+      try {
+        if (new URL(src, window.location.href).origin !== window.location.origin) {
+          img.crossOrigin = 'anonymous';
         }
+      } catch (_) {}
+      entry = { img, loaded: false, failed: false, retries: 0 };
+      __condorSrcImgs[src] = entry;
+      img.onload = () => {
+        entry.loaded = true;
+        const pack = buildCondorTexPack(img);
+        __condorTexPacks[key] = pack || { failed: true };
+        requestRender();
+      };
+      img.onerror = () => {
+        if (entry.retries < 2) {
+          entry.retries += 1;
+          const sep = src.includes('?') ? '&' : '?';
+          setTimeout(() => {
+            img.src = `${src}${sep}retry=${entry.retries}`;
+          }, 350);
+          return;
+        }
+        entry.failed = true;
+        __condorTexPacks[key] = { failed: true };
+      };
+      img.src = src;
+    }
+    if (entry.failed) {
+      __condorTexPacks[key] = { failed: true };
+      return null;
+    }
+    if (!entry.loaded) return null;
+    const pack = buildCondorTexPack(entry.img);
+    __condorTexPacks[key] = pack || { failed: true };
+    return pack;
+  }
+
+  function drawTexturedTri(targetCtx, img, x0, y0, x1, y1, x2, y2, u0, v0, u1, v1, u2, v2, expandPx) {
+    const det = (u1 - u0) * (v2 - v0) - (u2 - u0) * (v1 - v0);
+    if (Math.abs(det) < 1e-6) return;
+    const cxT = (x0 + x1 + x2) / 3;
+    const cyT = (y0 + y1 + y2) / 3;
+    const exp = expandPx || 0;
+
+    function pushVert(x, y) {
+      const dx = x - cxT;
+      const dy = y - cyT;
+      const len = Math.hypot(dx, dy) || 1;
+      return [x + (dx / len) * exp, y + (dy / len) * exp];
+    }
+
+    const c0 = exp > 0 ? pushVert(x0, y0) : [x0, y0];
+    const c1 = exp > 0 ? pushVert(x1, y1) : [x1, y1];
+    const c2 = exp > 0 ? pushVert(x2, y2) : [x2, y2];
+
+    const a = ((x1 - x0) * (v2 - v0) - (x2 - x0) * (v1 - v0)) / det;
+    const b = ((y1 - y0) * (v2 - v0) - (y2 - y0) * (v1 - v0)) / det;
+    const c = ((u1 - u0) * (x2 - x0) - (u2 - u0) * (x1 - x0)) / det;
+    const d = ((u1 - u0) * (y2 - y0) - (u2 - u0) * (y1 - y0)) / det;
+    const e = x0 - a * u0 - c * v0;
+    const f = y0 - b * u0 - d * v0;
+
+    targetCtx.save();
+    targetCtx.beginPath();
+    targetCtx.moveTo(c0[0], c0[1]);
+    targetCtx.lineTo(c1[0], c1[1]);
+    targetCtx.lineTo(c2[0], c2[1]);
+    targetCtx.closePath();
+    targetCtx.clip();
+    targetCtx.transform(a, b, c, d, e, f);
+    targetCtx.drawImage(img, 0, 0);
+    targetCtx.restore();
+  }
+
+  function drawTexturedQuad(targetCtx, img, sx, sy, sw, sh, pTL, pTR, pBR, pBL, expandPx) {
+    drawTexturedTri(
+      targetCtx, img,
+      pTL[0], pTL[1], pTR[0], pTR[1], pBR[0], pBR[1],
+      sx, sy, sx + sw, sy, sx + sw, sy + sh,
+      expandPx
+    );
+    drawTexturedTri(
+      targetCtx, img,
+      pTL[0], pTL[1], pBR[0], pBR[1], pBL[0], pBL[1],
+      sx, sy, sx + sw, sy + sh, sx, sy + sh,
+      expandPx
+    );
+  }
+
+  function buildBeltGeometry(faces, rigColorObj, condorTex) {
+    const outerH = 0.44;
+    const padH = 0.51;
+    const thick = 0.085;
+    const yOut = outerH * 0.5;
+    const yPadFull = padH * 0.5;
+    const twoPi = Math.PI * 2;
+    const kWebEnd = 0.42;
+    const kLcsStart = 0.52;
+
+    function padProfile(a) {
+      const distFromFront = Math.min(a, twoPi - a);
+      if (distFromFront <= 0.40) return 0;
+      if (distFromFront >= kLcsStart) return 1;
+      const t = (distFromFront - 0.40) / (kLcsStart - 0.40);
+      return t * t * (3 - 2 * t);
+    }
+
+    const bands = [
+      { a0: 0, a1: kWebEnd, count: 8, kind: 'web' },
+      { a0: kWebEnd, a1: kLcsStart, count: 2, kind: 'lcsEnd' },
+      { a0: kLcsStart, a1: twoPi - kLcsStart, count: 48, kind: 'lcs' },
+      { a0: twoPi - kLcsStart, a1: twoPi - kWebEnd, count: 2, kind: 'lcsEndFlip' },
+      { a0: twoPi - kWebEnd, a1: twoPi, count: 8, kind: 'web' }
+    ];
+
+    for (let bi = 0; bi < bands.length; bi++) {
+      const band = bands[bi];
+      for (let i = 0; i < band.count; i++) {
+        const a0 = band.a0 + ((band.a1 - band.a0) * i) / band.count;
+        const a1 = band.a0 + ((band.a1 - band.a0) * (i + 1)) / band.count;
+        const midA = (a0 + a1) * 0.5;
+        const f0 = getBeltPointAndFrame(a0);
+        const f1 = getBeltPointAndFrame(a1);
+
+        const o0 = add(f0.o, mul(f0.n, thick * 0.5));
+        const o1 = add(f1.o, mul(f1.n, thick * 0.5));
+        const b0 = add(f0.o, mul(f0.n, -thick * 0.5));
+        const b1 = add(f1.o, mul(f1.n, -thick * 0.5));
+
+        const p0 = padProfile(a0);
+        const p1 = padProfile(a1);
+        const yPad0 = yOut + (yPadFull - yOut) * p0;
+        const yPad1 = yOut + (yPadFull - yOut) * p1;
+        const pMid = (p0 + p1) * 0.5;
+
+        // Outer strap face ([BL, BR, TR, TL] -> normal outward +n)
+        let outerTex = null;
+        if (condorTex) {
+          if (band.kind === 'lcs') {
+            const span = twoPi - kLcsStart * 2;
+            const s0 = ((a0 - kLcsStart) / span) * 20;
+            const u0 = ((s0 % 1) + 1) % 1;
+            const du = ((a1 - a0) / span) * 20;
+            outerTex = { img: condorTex.lcs, sx: u0 * 140, sy: 0, sw: du * 140, sh: 150, hasAlpha: false };
+          } else if (band.kind === 'lcsEnd') {
+            const u0 = (a0 - kWebEnd) / (kLcsStart - kWebEnd);
+            const du = (a1 - a0) / (kLcsStart - kWebEnd);
+            outerTex = { img: condorTex.lcsEnd, sx: u0 * 110, sy: 0, sw: du * 110, sh: 150, hasAlpha: false };
+          } else if (band.kind === 'lcsEndFlip') {
+            const u0 = (a0 - (twoPi - kLcsStart)) / (kLcsStart - kWebEnd);
+            const du = (a1 - a0) / (kLcsStart - kWebEnd);
+            outerTex = { img: condorTex.lcsEndFlip, sx: u0 * 110, sy: 0, sw: du * 110, sh: 150, hasAlpha: false };
+          } else {
+            const u0 = ((a0 * 6) % 1 + 1) % 1;
+            const du = (a1 - a0) * 6;
+            outerTex = { img: condorTex.web, sx: u0 * 120, sy: 0, sw: du * 120, sh: 150, hasAlpha: false };
+          }
+        }
+        faces.push({
+          verts: [[o0[0], -yOut, o0[2]], [o1[0], -yOut, o1[2]], [o1[0], yOut, o1[2]], [o0[0], yOut, o0[2]]],
+          color: rigColorObj.hex,
+          stroke: null,
+          alpha: 1,
+          tex: outerTex,
+          expandPx: 0.85
+        });
+
+        // Inner anti-slip pad / front bare webbing face ([BL, BR, TR, TL] -> normal inward)
+        let innerTex = null;
+        if (condorTex) {
+          if (pMid > 0.1) {
+            const padSpan = twoPi - 0.80;
+            const u0 = ((((a0 - 0.40) / padSpan) * 8) % 1 + 1) % 1;
+            const du = ((a1 - a0) / padSpan) * 8;
+            innerTex = { img: condorTex.pad, sx: u0 * 160, sy: 0, sw: du * 160, sh: 150, hasAlpha: false, isInner: true };
+          } else {
+            const u0 = ((a0 * 6) % 1 + 1) % 1;
+            const du = (a1 - a0) * 6;
+            innerTex = { img: condorTex.web, sx: u0 * 120, sy: 0, sw: du * 120, sh: 150, hasAlpha: false, isInner: true };
+          }
+        }
+        faces.push({
+          verts: [[b1[0], -yPad1, b1[2]], [b0[0], -yPad0, b0[2]], [b0[0], yPad0, b0[2]], [b1[0], yPad1, b1[2]]],
+          color: rigColorObj.inside,
+          stroke: null,
+          alpha: 1,
+          tex: innerTex,
+          expandPx: 0.85
+        });
+
+        // Top & bottom edges (matte rim, no wireframe grid)
+        faces.push({
+          verts: [[o0[0], yOut, o0[2]], [o1[0], yOut, o1[2]], [b1[0], yPad1, b1[2]], [b0[0], yPad0, b0[2]]],
+          color: rigColorObj.trim,
+          stroke: null,
+          alpha: 1
+        });
+        faces.push({
+          verts: [[b0[0], -yPad0, b0[2]], [b1[0], -yPad1, b1[2]], [o1[0], -yOut, o1[2]], [o0[0], -yOut, o0[2]]],
+          color: rigColorObj.inside,
+          stroke: null,
+          alpha: 1
+        });
       }
     }
 
-    // Front quick-release Cobra buckle
+    // Front 2" Condor self-aligning magnetic Vector buckle
     const bf = getBeltPointAndFrame(0);
-    const buckleFrame = { o: add(bf.o, mul(bf.n, 0.075)), t: bf.t, u: bf.u, n: bf.n };
-    pushBox(faces, buckleFrame, 0, 0, 0.02, 0.68, 0.56, 0.11, '#1C2026', { metal: true, stroke: 'rgba(255,255,255,0.16)' });
-    pushBox(faces, buckleFrame, 0, 0, 0.07, 0.34, 0.40, 0.05, '#2E343D', { metal: true });
-    // Brass release ears
-    pushBox(faces, buckleFrame, -0.27, 0.28, 0.04, 0.16, 0.09, 0.07, '#C49A45', { metal: true });
-    pushBox(faces, buckleFrame, -0.27, -0.28, 0.04, 0.16, 0.09, 0.07, '#C49A45', { metal: true });
-    pushBox(faces, buckleFrame, 0.27, 0.28, 0.04, 0.16, 0.09, 0.07, '#C49A45', { metal: true });
-    pushBox(faces, buckleFrame, 0.27, -0.28, 0.04, 0.16, 0.09, 0.07, '#C49A45', { metal: true });
-    // Center tactical buckle bar
-    pushBox(faces, buckleFrame, 0, 0, 0.095, 0.08, 0.48, 0.03, '#4B5563', { metal: true });
+    const buckleFrame = { o: add(bf.o, mul(bf.n, 0.048)), t: bf.t, u: bf.u, n: bf.n };
+    const hasBuckleTex = !!(condorTex && condorTex.buckle);
+    pushBox(faces, buckleFrame, 0, 0, 0, hasBuckleTex ? 0.60 : 0.72, hasBuckleTex ? 0.44 : 0.54, 0.088, rigColorObj.buckle || '#1C1F24', {
+      metal: false,
+      gloss: false,
+      stroke: null,
+      skipFront: hasBuckleTex
+    });
+    if (hasBuckleTex) {
+      const bw = 0.78 * 0.5;
+      const bh = 0.60 * 0.5;
+      const bz = 0.052;
+      faces.push({
+        verts: [
+          localToWorld(buckleFrame, -bw, -bh, bz),
+          localToWorld(buckleFrame, bw, -bh, bz),
+          localToWorld(buckleFrame, bw, bh, bz),
+          localToWorld(buckleFrame, -bw, bh, bz)
+        ],
+        color: rigColorObj.buckle || '#1C1F24',
+        alpha: 1,
+        stroke: null,
+        tex: { img: condorTex.buckle, sx: 0, sy: 0, sw: 220, sh: 180, hasAlpha: true },
+        expandPx: 0.2
+      });
+    } else {
+      pushBox(faces, buckleFrame, 0, 0, 0.05, 0.36, 0.38, 0.04, rigColorObj.web, { metal: false, gloss: false, stroke: null });
+    }
   }
 
-  function buildDropLegGeometry(faces, side, rigColorObj) {
-    // Vertical hanger strap & belt loop from belt down to drop-leg yoke
-    const strapFrame = { o: [side * 1.56, -0.49, 0], t: [0, 0, -side], u: [0, 1, 0], n: [side, 0, 0] };
-    pushBox(faces, strapFrame, 0, 0, 0, 0.26, 0.66, 0.045, rigColorObj.web, { stroke: 'rgba(0,0,0,0.16)' });
-    pushBox(faces, strapFrame, 0, 0.49, 0.055, 0.28, 0.36, 0.05, rigColorObj.web, { stroke: 'rgba(0,0,0,0.14)' });
+  function buildDropLegGeometry(faces, side, rigColorObj, condorTex) {
+    // Vertical hanger strap & belt loop from Condor belt (rx = 1.66) down to drop-leg yoke
+    const strapFrame = { o: [side * 1.66, -0.49, 0], t: [0, 0, -side], u: [0, 1, 0], n: [side, 0, 0] };
+    pushBox(faces, strapFrame, 0, 0, 0, 0.26, 0.66, 0.045, rigColorObj.web, { stroke: null });
+    pushBox(faces, strapFrame, 0, 0.49, 0.052, 0.28, 0.36, 0.048, rigColorObj.web, { stroke: null });
 
-    // Quick-release swivel drop buckle
-    const dropBuckleFrame = { o: [side * 1.585, -0.52, 0], t: [0, 0, -side], u: [0, 1, 0], n: [side, 0, 0] };
-    pushBox(faces, dropBuckleFrame, 0, 0, 0, 0.32, 0.20, 0.075, '#1C2026', { metal: true, stroke: 'rgba(255,255,255,0.14)' });
-    pushBox(faces, dropBuckleFrame, 0, 0, 0.042, 0.16, 0.07, 0.025, '#C49A45', { metal: true });
+    // Matte polymer quick-release swivel drop buckle
+    const dropBuckleFrame = { o: [side * 1.685, -0.52, 0], t: [0, 0, -side], u: [0, 1, 0], n: [side, 0, 0] };
+    pushBox(faces, dropBuckleFrame, 0, 0, 0, 0.32, 0.20, 0.072, rigColorObj.buckle || '#1C1F24', { metal: false, gloss: false, stroke: null });
+    pushBox(faces, dropBuckleFrame, 0, 0, 0.040, 0.16, 0.07, 0.022, rigColorObj.trim, { metal: false, gloss: false, stroke: null });
 
-    // Rigid MOLLE thigh backing panel
-    const panelFrame = { o: [side * 1.57, -1.22, 0], t: [0, 0, -side], u: [0, 1, 0], n: [side, 0, 0] };
-    pushBox(faces, panelFrame, 0, 0, 0, 1.18, 0.84, 0.07, rigColorObj.hex, { stroke: 'rgba(0,0,0,0.14)' });
-    pushBox(faces, panelFrame, 0, 0.44, 0, 0.56, 0.12, 0.06, rigColorObj.trim, { stroke: 'rgba(0,0,0,0.12)' });
-    [0.24, 0, -0.24].forEach(wy => {
-      pushBox(faces, panelFrame, 0, wy, 0.045, 1.10, 0.12, 0.03, rigColorObj.web, { stroke: 'rgba(255,255,255,0.06)' });
-    });
+    // Rigid Condor LCS MOLLE thigh backing panel (4 laser-cut columns aligned with DROP_LEG_ZONES)
+    const panelFrame = { o: [side * 1.67, -1.22, 0], t: [0, 0, -side], u: [0, 1, 0], n: [side, 0, 0] };
+    const hasLcsTex = !!(condorTex && condorTex.lcs);
+    pushBox(faces, panelFrame, 0, 0, 0, 1.18, 0.84, 0.07, rigColorObj.hex, { stroke: null, skipFront: hasLcsTex });
+    pushBox(faces, panelFrame, 0, 0.44, 0, 0.56, 0.12, 0.06, rigColorObj.trim, { stroke: null });
+    if (hasLcsTex) {
+      const pz = 0.036;
+      const ph = 0.42;
+      // Left 2 LCS columns & right 2 LCS columns
+      faces.push({
+        verts: [
+          localToWorld(panelFrame, -0.59, -ph, pz),
+          localToWorld(panelFrame, 0, -ph, pz),
+          localToWorld(panelFrame, 0, ph, pz),
+          localToWorld(panelFrame, -0.59, ph, pz)
+        ],
+        color: rigColorObj.hex,
+        alpha: 1,
+        stroke: null,
+        tex: { img: condorTex.lcs, sx: 0, sy: 0, sw: 280, sh: 150, hasAlpha: false },
+        expandPx: 0.65
+      });
+      faces.push({
+        verts: [
+          localToWorld(panelFrame, 0, -ph, pz),
+          localToWorld(panelFrame, 0.59, -ph, pz),
+          localToWorld(panelFrame, 0.59, ph, pz),
+          localToWorld(panelFrame, 0, ph, pz)
+        ],
+        color: rigColorObj.hex,
+        alpha: 1,
+        stroke: null,
+        tex: { img: condorTex.lcs, sx: 0, sy: 0, sw: 280, sh: 150, hasAlpha: false },
+        expandPx: 0.65
+      });
+    } else {
+      [0.24, 0, -0.24].forEach(wy => {
+        pushBox(faces, panelFrame, 0, wy, 0.045, 1.10, 0.12, 0.03, rigColorObj.web, { stroke: null });
+      });
+    }
 
-    // Twin thigh retention straps wrapping around thigh cylinder centered at [side * 0.96, yStrap, 0]
-    const cx = side * 0.96;
+    // Twin thigh retention straps wrapping around thigh cylinder centered at [side * 1.06, yStrap, 0]
+    const cx = side * 1.06;
     const outerR = 0.56;
     const innerR = 0.522;
     const segs = 18;
@@ -629,38 +886,42 @@ window.ULAW_RIG_BUILDER = (function () {
         const ix0 = cx + innerR * s0, iz0 = innerR * c0;
         const ix1 = cx + innerR * s1, iz1 = innerR * c1;
 
-        // Outer strap face
+        const strapTex = (condorTex && condorTex.web)
+          ? { img: condorTex.web, sx: (((a0 * 4) % 1 + 1) % 1) * 120, sy: 0, sw: ((a1 - a0) * 4) * 120, sh: 150, hasAlpha: false }
+          : null;
+
         faces.push({
           verts: [[ox0, yBot, oz0], [ox1, yBot, oz1], [ox1, yTop, oz1], [ox0, yTop, oz0]],
           color: rigColorObj.web,
-          stroke: 'rgba(0,0,0,0.12)',
-          strokeWidth: 0.35,
-          alpha: 1
+          stroke: null,
+          alpha: 1,
+          tex: strapTex,
+          expandPx: 0.7
         });
-        // Inner strap face
         faces.push({
           verts: [[ix1, yBot, iz1], [ix0, yBot, iz0], [ix0, yTop, iz0], [ix1, yTop, iz1]],
           color: rigColorObj.inside,
+          stroke: null,
           alpha: 1
         });
-        // Top edge
         faces.push({
           verts: [[ox0, yTop, oz0], [ox1, yTop, oz1], [ix1, yTop, iz1], [ix0, yTop, iz0]],
           color: rigColorObj.trim,
+          stroke: null,
           alpha: 1
         });
-        // Bottom edge
         faces.push({
           verts: [[ix0, yBot, iz0], [ix1, yBot, iz1], [ox1, yBot, oz1], [ox0, yBot, oz0]],
           color: rigColorObj.inside,
+          stroke: null,
           alpha: 1
         });
       }
 
-      // Front side-release matte-black buckle on each thigh strap
+      // Front side-release matte polymer buckle on each thigh strap
       const buckleF = { o: [cx, yStrap, 0.57], t: [1, 0, 0], u: [0, 1, 0], n: [0, 0, 1] };
-      pushBox(faces, buckleF, 0, 0, 0, 0.24, 0.16, 0.06, '#1C2026', { metal: true, stroke: 'rgba(255,255,255,0.14)' });
-      pushBox(faces, buckleF, 0, 0, 0.032, 0.08, 0.12, 0.02, '#3D4652', { metal: true });
+      pushBox(faces, buckleF, 0, 0, 0, 0.24, 0.16, 0.06, rigColorObj.buckle || '#1C1F24', { metal: false, gloss: false, stroke: null });
+      pushBox(faces, buckleF, 0, 0, 0.032, 0.08, 0.12, 0.02, rigColorObj.trim, { metal: false, gloss: false, stroke: null });
     });
   }
 
@@ -858,9 +1119,9 @@ window.ULAW_RIG_BUILDER = (function () {
   function getCutoutCropForItem(item, src) {
     if (String(src || '').includes('ulaw-hero-lineup.jpg')) {
       if (item && item.shape === 'scissors') {
-        return { key: 'scissors', x0: 0.52, x1: 0.77, y0: 0.04, y1: 0.96 };
+        return { key: 'scissors', x0: 0.535, x1: 0.745, y0: 0.04, y1: 0.96 };
       }
-      return { key: 'single', x0: 0.74, x1: 0.95, y0: 0.42, y1: 0.96 };
+      return { key: 'single', x0: 0.745, x1: 0.935, y0: 0.42, y1: 0.96 };
     }
     return { key: 'full', x0: 0, x1: 1, y0: 0, y1: 1 };
   }
@@ -894,18 +1155,20 @@ window.ULAW_RIG_BUILDER = (function () {
       const queue = new Int32Array(total);
       let head = 0, tail = 0;
 
-      function isBg(idx) {
+      function isBg(x, y, idx) {
         const p = idx * 4;
         const r = d[p], g = d[p + 1], b = d[p + 2];
         const mx = Math.max(r, g, b);
         const mn = Math.min(r, g, b);
-        return r >= 224 && g >= 224 && b >= 224 && (mx - mn) <= 20;
+        if (r >= 216 && g >= 216 && b >= 216 && (mx - mn) <= 22) return true;
+        if (y >= ch * 0.86 && r >= 188 && g >= 188 && b >= 188 && (mx - mn) <= 18) return true;
+        return false;
       }
 
       function enqueue(x, y) {
         if (x < 0 || x >= cw || y < 0 || y >= ch) return;
         const idx = y * cw + x;
-        if (cleared[idx] || !isBg(idx)) return;
+        if (cleared[idx] || !isBg(x, y, idx)) return;
         cleared[idx] = 1;
         queue[tail++] = idx;
       }
@@ -946,26 +1209,63 @@ window.ULAW_RIG_BUILDER = (function () {
         }
       }
 
-      // Detect mint-green rim row and optionally recolor dark neutral holster shell below it
-      let rimY = ch;
-      if (colorKey && colorKey !== 'black' && HOLSTER_COLORS[colorKey]) {
-        for (let y = 0; y < ch; y++) {
-          let mintHits = 0;
-          for (let x = 0; x < cw; x++) {
-            const idx = y * cw + x;
-            if (cleared[idx]) continue;
-            const p = idx * 4;
-            if (d[p + 1] > d[p] + 16 && d[p + 1] > d[p + 2] + 10) {
-              mintHits++;
-            }
-          }
-          if (mintHits >= 5) {
-            rimY = y;
-            break;
+      // Always locate mint-green top collar band using pastel-mint filter + strongest contiguous band
+      let rimTopY = -1;
+      let rimBotY = -1;
+      let bestScore = 0;
+      let curTop = -1;
+      let curBot = -1;
+      let curScore = 0;
+      const maxRimSpan = Math.max(10, Math.round(ch * 0.16));
+      for (let y = 0; y < ch; y++) {
+        let mintHits = 0;
+        for (let x = 0; x < cw; x++) {
+          const idx = y * cw + x;
+          if (cleared[idx]) continue;
+          const p = idx * 4;
+          const r = d[p], g = d[p + 1], b = d[p + 2];
+          if (g >= 165 && r >= 115 && b >= 115 && (g - r) >= 18 && (g - b) >= 12) {
+            mintHits++;
           }
         }
+        if (mintHits >= 4) {
+          if (curTop < 0) {
+            curTop = y;
+            curBot = y;
+            curScore = mintHits;
+          } else if (y - curBot <= 2 && (y - curTop) <= maxRimSpan) {
+            curBot = y;
+            curScore += mintHits;
+          } else {
+            if (curScore > bestScore) {
+              rimTopY = curTop;
+              rimBotY = curBot;
+              bestScore = curScore;
+            }
+            curTop = y;
+            curBot = y;
+            curScore = mintHits;
+          }
+        } else if (curTop >= 0 && y - curBot > 2) {
+          if (curScore > bestScore) {
+            rimTopY = curTop;
+            rimBotY = curBot;
+            bestScore = curScore;
+          }
+          curTop = -1;
+          curBot = -1;
+          curScore = 0;
+        }
+      }
+      if (curTop >= 0 && curScore > bestScore) {
+        rimTopY = curTop;
+        rimBotY = curBot;
+      }
+
+      // Optionally recolor dark neutral holster shell below the mint collar
+      if (colorKey && colorKey !== 'black' && HOLSTER_COLORS[colorKey] && rimBotY >= 0) {
         const [tr, tg, tb] = hexToRgb(HOLSTER_COLORS[colorKey].hex);
-        for (let y = rimY; y < ch; y++) {
+        for (let y = Math.max(0, rimBotY - 1); y < ch; y++) {
           for (let x = 0; x < cw; x++) {
             const idx = y * cw + x;
             if (cleared[idx]) continue;
@@ -998,12 +1298,41 @@ window.ULAW_RIG_BUILDER = (function () {
         }
       }
       if (maxX < minX || maxY < minY) return { failed: true };
+
+      if (rimTopY < 0) {
+        rimTopY = Math.round(minY + (maxY - minY) * 0.42);
+        rimBotY = Math.min(maxY, rimTopY + 8);
+      }
+      const bStart = Math.min(maxY, rimBotY + 2);
+      const bEnd = Math.min(maxY, rimBotY + Math.max(6, Math.round((maxY - rimBotY) * 0.78)));
+      let bodyMinX = cw, bodyMaxX = -1;
+      for (let y = bStart; y <= bEnd; y++) {
+        for (let x = 0; x < cw; x++) {
+          if (d[(y * cw + x) * 4 + 3] > 120) {
+            if (x < bodyMinX) bodyMinX = x;
+            if (x > bodyMaxX) bodyMaxX = x;
+          }
+        }
+      }
+      if (bodyMaxX < bodyMinX) {
+        bodyMinX = minX;
+        bodyMaxX = maxX;
+      }
+
       return {
         canvas: off,
         sx: minX,
         sy: minY,
         sw: maxX - minX + 1,
-        sh: maxY - minY + 1
+        sh: maxY - minY + 1,
+        rimTopY,
+        rimBotY,
+        bodyMinX,
+        bodyMaxX,
+        bodyCenterX: (bodyMinX + bodyMaxX) * 0.5,
+        bodyW: Math.max(1, bodyMaxX - bodyMinX + 1),
+        bodyH: Math.max(1, maxY - rimBotY + 1),
+        toolH: Math.max(0, rimTopY - minY)
       };
     } catch (e) {
       return { failed: true };
@@ -1024,8 +1353,12 @@ window.ULAW_RIG_BUILDER = (function () {
     let entry = __rigSrcImgs[src];
     if (!entry) {
       const img = new Image();
-      img.crossOrigin = 'anonymous';
-      entry = { img, loaded: false, failed: false, pendingKeys: [] };
+      try {
+        if (new URL(src, window.location.href).origin !== window.location.origin) {
+          img.crossOrigin = 'anonymous';
+        }
+      } catch (_) {}
+      entry = { img, loaded: false, failed: false, retries: 0, pendingKeys: [] };
       __rigSrcImgs[src] = entry;
       img.onload = () => {
         entry.loaded = true;
@@ -1036,6 +1369,14 @@ window.ULAW_RIG_BUILDER = (function () {
         requestRender();
       };
       img.onerror = () => {
+        if (entry.retries < 2) {
+          entry.retries += 1;
+          const sep = src.includes('?') ? '&' : '?';
+          setTimeout(() => {
+            img.src = `${src}${sep}retry=${entry.retries}`;
+          }, 350);
+          return;
+        }
         entry.failed = true;
         entry.pendingKeys.forEach(pk => {
           __rigCutouts[pk.cacheKey] = { failed: true };
@@ -1072,10 +1413,10 @@ window.ULAW_RIG_BUILDER = (function () {
     const strokeW = isSelected ? 1.8 : 0.7;
     const alpha = isGhost ? 0.56 : 1;
 
-    const w = mounted.cols >= 2 ? 0.52 : 0.27;
-    const h = mounted.clampOnly ? 0.44 : (mounted.shape === 'tape' ? 0.52 : 0.62);
-    const d = mounted.clampOnly ? 0.14 : (mounted.shape === 'tape' ? 0.28 : 0.22);
-    const yOff = mounted.clampOnly ? -0.02 : -0.06;
+    const w = mounted.cols >= 2 ? 0.54 : 0.28;
+    const h = mounted.clampOnly ? 0.44 : (mounted.shape === 'tape' ? 0.48 : 0.60);
+    const d = mounted.clampOnly ? 0.13 : (mounted.shape === 'tape' ? 0.24 : 0.17);
+    const yOff = mounted.clampOnly ? 0 : -0.04;
 
     const meta = {
       alpha,
@@ -1084,29 +1425,26 @@ window.ULAW_RIG_BUILDER = (function () {
       mountedUid: isGhost ? null : mounted.uid
     };
 
-    // Outer channel or wave-spring clamp body
-    pushBox(faces, frame, 0, yOff, d * 0.5 + 0.01, w, h, d, bodyCol, {
+    // Outer channel or wave-spring clamp body flush at lz = 0.004
+    pushBox(faces, frame, 0, yOff, 0.004 + d * 0.5, w, h, d, bodyCol, {
       ...meta,
       topColor: isGhost ? bodyCol : innerCol
     });
 
     if (mounted.clampOnly) {
-      // Distinctive side wave-spring ribs
       [-0.12, 0, 0.12].forEach(ry => {
-        pushBox(faces, frame, 0, yOff + ry, d + 0.022, w * 0.92, 0.045, 0.032, isGhost ? bodyCol : rimCol, meta);
+        pushBox(faces, frame, 0, yOff + ry, d + 0.016, w * 0.92, 0.045, 0.030, isGhost ? bodyCol : rimCol, meta);
       });
     } else {
-      // Top flared rim collar
-      pushBox(faces, frame, 0, yOff + h * 0.5 - 0.02, d * 0.5 + 0.015, w + 0.045, 0.055, d + 0.03, rimCol, {
+      pushBox(faces, frame, 0, yOff + h * 0.5 - 0.02, 0.004 + d * 0.5, w + 0.03, 0.055, d + 0.018, rimCol, {
         ...meta,
         topColor: innerCol
       });
-      // Lower embossed front accent bar
-      pushBox(faces, frame, 0, yOff - h * 0.26, d + 0.018, w * 0.78, 0.055, 0.022, isGhost ? bodyCol : colorObj.accent, meta);
+      pushBox(faces, frame, 0, yOff - h * 0.26, d + 0.014, w * 0.78, 0.055, 0.020, isGhost ? bodyCol : colorObj.accent, meta);
     }
 
     // Back MOLLE snap clip plate
-    pushBox(faces, frame, 0, yOff + 0.02, 0.015, w * 0.68, h * 0.85, 0.03, isGhost ? bodyCol : '#14171D', meta);
+    pushBox(faces, frame, 0, yOff + 0.01, 0.009, w * 0.68, h * 0.85, 0.016, isGhost ? bodyCol : '#14171D', meta);
 
     // Tool silhouette protruding out the top
     buildToolMesh(faces, frame, mounted.shape, isGhost ? bodyCol : (mounted.toolColor || '#D97706'), yOff + h * 0.5 - 0.03, meta);
@@ -1177,7 +1515,7 @@ window.ULAW_RIG_BUILDER = (function () {
     if (shadowCenter) {
       const sScale = focal / shadowCenter[2];
       ctx.save();
-      const sRadX = (state.platform === 'carrier' ? 1.3 : 1.85) * sScale;
+      const sRadX = (state.platform === 'carrier' ? 1.3 : 1.92) * sScale;
       const sRadY = sRadX * Math.max(0.18, Math.abs(Math.sin(state.cam.pitch)) * 0.92 + 0.14);
       const sg = ctx.createRadialGradient(shadowCenter[0], shadowCenter[1], sRadX * 0.12, shadowCenter[0], shadowCenter[1], sRadX);
       sg.addColorStop(0, 'rgba(20, 24, 30, 0.22)');
@@ -1187,7 +1525,6 @@ window.ULAW_RIG_BUILDER = (function () {
       ctx.beginPath();
       ctx.ellipse(shadowCenter[0], shadowCenter[1], sRadX, sRadY, 0, 0, Math.PI * 2);
       ctx.fill();
-      // Subtle CAD ring
       ctx.strokeStyle = 'rgba(30, 43, 64, 0.11)';
       ctx.lineWidth = 1;
       ctx.beginPath();
@@ -1200,9 +1537,10 @@ window.ULAW_RIG_BUILDER = (function () {
     const rigColorObj = RIG_COLORS[state.rigColor] || RIG_COLORS.black;
 
     if (state.platform === 'belt') {
-      buildBeltGeometry(faces, rigColorObj);
-      if (hasDropLegSide('right')) buildDropLegGeometry(faces, 1, rigColorObj);
-      if (hasDropLegSide('left')) buildDropLegGeometry(faces, -1, rigColorObj);
+      const condorTex = getCondorBeltTextures(state.rigColor);
+      buildBeltGeometry(faces, rigColorObj, condorTex);
+      if (hasDropLegSide('right')) buildDropLegGeometry(faces, 1, rigColorObj, condorTex);
+      if (hasDropLegSide('left')) buildDropLegGeometry(faces, -1, rigColorObj, condorTex);
     } else {
       buildPlateCarrierGeometry(faces, rigColorObj);
     }
@@ -1218,7 +1556,7 @@ window.ULAW_RIG_BUILDER = (function () {
         if (!f) continue;
         const viewDir = norm(sub(camPos, f.o));
         const facing = dot(f.n, viewDir);
-        const sp = project(add(f.o, mul(f.n, 0.04)));
+        const sp = project(add(f.o, mul(f.n, 0.025)));
         if (sp) {
           slotScreenPts.push({ col: c, zoneId: f.zone.id, x: sp[0], y: sp[1], z: sp[2], facing, frame: f });
         }
@@ -1236,7 +1574,7 @@ window.ULAW_RIG_BUILDER = (function () {
         ctx.save();
         ctx.fillStyle = isSnapTarget
           ? (state.drag.valid ? 'rgba(22, 163, 74, 0.92)' : 'rgba(220, 38, 38, 0.92)')
-          : 'rgba(30, 43, 64, 0.34)';
+          : 'rgba(30, 43, 64, 0.36)';
         ctx.beginPath();
         ctx.arc(pt.x, pt.y, isSnapTarget ? 4.8 : 3.0, 0, Math.PI * 2);
         ctx.fill();
@@ -1244,35 +1582,160 @@ window.ULAW_RIG_BUILDER = (function () {
       });
     }
 
-    // Mounted holsters
+    // Mounted holsters (Belt-Locked 3D Composite Holsters)
     const mountedList = state.mounted[state.platform];
     const spriteEntries = [];
     function queueHolsterRender(item, f, opts) {
       if (!item.clampOnly) {
         const cutout = getHolsterCutout(item);
         if (cutout) {
-          const pBot = project(localToWorld(f, 0, -0.35, 0.14));
-          const pTop = project(localToWorld(f, 0, item.shape === 'tape' ? 0.34 : 0.72, 0.14));
-          if (pBot && pTop) {
-            const drawH = Math.max(28, pBot[1] - pTop[1]);
-            const drawW = drawH * (cutout.sw / cutout.sh);
-            const cxSprite = (pBot[0] + pTop[0]) * 0.5;
-            const zSprite = (pBot[2] + pTop[2]) * 0.5 - 0.05;
-            spriteEntries.push({
-              kind: 'sprite',
-              z: zSprite,
-              cutout,
-              x: cxSprite - drawW * 0.5,
-              y: pBot[1] - drawH,
-              w: drawW,
-              h: drawH,
-              selected: !!(opts && opts.selected),
-              ghost: !!(opts && opts.ghost),
-              valid: !!(opts && opts.valid),
-              mountedUid: (opts && opts.ghost) ? null : item.uid
+          const colorObj = HOLSTER_COLORS[item.color] || HOLSTER_COLORS.black;
+          const isGhost = !!(opts && opts.ghost);
+          const isSelected = !!(opts && opts.selected);
+          const ghostValid = !!(opts && opts.valid);
+          const ghostCol = ghostValid ? '#16A34A' : '#DC2626';
+          const housingCol = isGhost ? ghostCol : colorObj.hex;
+          const rimCol = isGhost ? ghostCol : '#8FE2A6';
+          const innerCol = isGhost ? (ghostValid ? '#15803D' : '#991B1B') : colorObj.inner;
+          const alpha = isGhost ? 0.58 : 1;
+          const strokeCol = isSelected ? '#F59E0B' : (isGhost ? (ghostValid ? '#4ADE80' : '#FCA5A5') : null);
+          const strokeW = isSelected ? 1.8 : 0.7;
+
+          const w = item.cols >= 2 ? 0.56 : 0.30;
+          const d = item.shape === 'tape' ? 0.24 : 0.17;
+          const yRim = item.shape === 'tape' ? 0.24 : 0.27;
+          const isTall = item.shape === 'marker' || item.shape === 'level' || item.shape === 'scissors';
+          const bodyWorldH = item.shape === 'tape' ? 0.48 : (isTall ? 0.66 : 0.60);
+          const yBot = yRim - bodyWorldH;
+
+          const viewDir = norm(sub(camPos, f.o));
+          const facing = dot(f.n, viewDir);
+          const mountedUid = isGhost ? null : item.uid;
+          const meta = { alpha, stroke: strokeCol, strokeWidth: strokeW, mountedUid };
+
+          // Layer 1: Flush belt contact shadow & rear MOLLE lock clip tabs
+          if (!isGhost) {
+            const shHw = w * 0.56;
+            faces.push({
+              verts: [
+                localToWorld(f, -shHw, yBot - 0.03, 0.003),
+                localToWorld(f, shHw, yBot - 0.03, 0.003),
+                localToWorld(f, shHw, yRim + 0.02, 0.003),
+                localToWorld(f, -shHw, yRim + 0.02, 0.003)
+              ],
+              color: '#000000',
+              alpha: 0.22,
+              stroke: null
             });
-            return;
           }
+          const clipW = w * 0.22;
+          const clipH = Math.max(0.18, bodyWorldH - 0.06);
+          const clipY = (yBot + yRim) * 0.5;
+          pushBox(faces, f, -w * 0.28, clipY, 0.009, clipW, clipH, 0.012, isGhost ? ghostCol : '#14171D', {
+            ...meta,
+            stroke: null
+          });
+          pushBox(faces, f, w * 0.28, clipY, 0.009, clipW, clipH, 0.012, isGhost ? ghostCol : '#14171D', {
+            ...meta,
+            stroke: null
+          });
+
+          // Layer 2: Solid watertight 3D holster housing & mint-green top collar (skipFront: false)
+          const rimH = 0.055;
+          const bodyBoxH = Math.max(0.12, bodyWorldH - rimH);
+          pushBox(faces, f, 0, yBot + bodyBoxH * 0.5, 0.004 + d * 0.5, w, bodyBoxH, d, housingCol, {
+            ...meta,
+            topColor: innerCol,
+            skipFront: false
+          });
+          pushBox(faces, f, 0, yRim - rimH * 0.5, 0.004 + d * 0.5, w + 0.012, rimH, d + 0.008, rimCol, {
+            ...meta,
+            topColor: innerCol,
+            skipFront: false
+          });
+
+          // Layer 3: Perspective-locked holster body photo strictly below the mint collar
+          if (facing > 0.05) {
+            const inset = Math.round(cutout.bodyW * 0.03);
+            const bodySrcX = cutout.bodyMinX + inset;
+            const bodySrcW = Math.max(1, cutout.bodyW - inset * 2);
+            const bodySrcY = Math.min(cutout.sy + cutout.sh - 1, cutout.rimBotY);
+            const bodySrcH = Math.max(1, (cutout.sy + cutout.sh) - bodySrcY);
+            const hwPhoto = w * 0.495;
+            const fz = d + 0.007;
+            const pTL = project(localToWorld(f, -hwPhoto, yRim - rimH, fz));
+            const pTR = project(localToWorld(f, hwPhoto, yRim - rimH, fz));
+            const pBR = project(localToWorld(f, hwPhoto, yBot, fz));
+            const pBL = project(localToWorld(f, -hwPhoto, yBot, fz));
+            if (pTL && pTR && pBR && pBL) {
+              const diffKey = Math.max(0, dot(f.n, LIGHT_KEY));
+              const diffFill = Math.max(0, dot(f.n, LIGHT_FILL));
+              const shadeAlpha = Math.max(0, Math.min(0.28, 0.96 - (0.62 + diffKey * 0.30 + diffFill * 0.14)));
+              spriteEntries.push({
+                kind: 'holsterPhoto',
+                z: (pTL[2] + pTR[2] + pBR[2] + pBL[2]) * 0.25 - 0.006,
+                canvas: cutout.canvas,
+                sx: bodySrcX,
+                sy: bodySrcY,
+                sw: bodySrcW,
+                sh: bodySrcH,
+                pts: [pTL, pTR, pBR, pBL],
+                shadeAlpha,
+                expandPx: 0.2,
+                alpha,
+                selected: isSelected,
+                ghost: isGhost,
+                valid: ghostValid,
+                mountedUid,
+                isBody: true
+              });
+            }
+          }
+
+          // Layer 4: Perspective-locked protruding tool seated inside the 3D mint collar mouth
+          if (cutout.toolH > 6) {
+            const mouthBot = localToWorld(f, 0, yRim - 0.015, d * 0.48);
+            const worldPerPxY = bodyWorldH / Math.max(1, (cutout.sy + cutout.sh) - cutout.rimTopY);
+            const toolCropBot = Math.min(cutout.rimTopY + 3, cutout.sy + cutout.sh);
+            const toolSrcH = Math.max(1, toolCropBot - cutout.sy);
+            const toolWorldH = Math.min(0.76, toolSrcH * worldPerPxY);
+            const worldPerPxX = w / cutout.bodyW;
+            const toolLeftW = Math.max(0.08, (cutout.bodyCenterX - cutout.sx) * worldPerPxX);
+            const toolRightW = Math.max(0.08, ((cutout.sx + cutout.sw) - cutout.bodyCenterX) * worldPerPxX);
+
+            const camRightXZ = norm([right[0], 0, right[2]]);
+            const absFace = Math.abs(facing);
+            const dirT = facing >= 0 ? f.t : mul(f.t, -1);
+            const sideThick = item.shape === 'tape' ? 0.62 : 0.46;
+            const horizVec = add(mul(dirT, absFace), mul(camRightXZ, (1 - absFace) * sideThick));
+            const mouthTop = add(mouthBot, mul(f.u, toolWorldH));
+
+            const pTL = project(add(mouthTop, mul(horizVec, -toolLeftW)));
+            const pTR = project(add(mouthTop, mul(horizVec, toolRightW)));
+            const pBR = project(add(mouthBot, mul(horizVec, toolRightW)));
+            const pBL = project(add(mouthBot, mul(horizVec, -toolLeftW)));
+            if (pTL && pTR && pBR && pBL) {
+              spriteEntries.push({
+                kind: 'holsterPhoto',
+                z: (pBL[2] + pBR[2]) * 0.5,
+                canvas: cutout.canvas,
+                sx: cutout.sx,
+                sy: cutout.sy,
+                sw: cutout.sw,
+                sh: toolSrcH,
+                pts: [pTL, pTR, pBR, pBL],
+                shadeAlpha: 0,
+                expandPx: 0.2,
+                alpha: isGhost ? 0.65 : 1,
+                selected: false,
+                ghost: isGhost,
+                valid: ghostValid,
+                mountedUid,
+                isBody: false
+              });
+            }
+          }
+          return;
         }
       }
       buildHolsterMesh(faces, item, f, opts);
@@ -1325,57 +1788,120 @@ window.ULAW_RIG_BUILDER = (function () {
       if (!ok) continue;
 
       const zAvg = zSum / pts.length;
-      drawList.push({
-        kind: 'face',
-        pts,
-        z: zAvg,
-        fill: shadeColor(face.color, normal, camPos, center, face),
-        alpha: face.alpha,
-        stroke: face.stroke,
-        strokeWidth: face.strokeWidth,
-        mountedUid: face.mountedUid
-      });
+      if (face.tex) {
+        const nView = dot(normal, norm(viewVec)) < 0 ? mul(normal, -1) : normal;
+        const diffKey = Math.max(0, dot(nView, LIGHT_KEY));
+        const diffFill = Math.max(0, dot(nView, LIGHT_FILL));
+        const lightVal = 0.56 + diffKey * 0.36 + diffFill * 0.16;
+        let shadeAlpha = 0;
+        if (!face.tex.hasAlpha) {
+          shadeAlpha = Math.max(0, Math.min(0.42, 1 - lightVal));
+          if (face.tex.isInner) shadeAlpha = Math.min(0.48, shadeAlpha + 0.10);
+        }
+        drawList.push({
+          kind: 'texface',
+          pts,
+          z: zAvg,
+          tex: face.tex,
+          baseColor: face.color,
+          expandPx: face.expandPx || 1.0,
+          shadeAlpha,
+          alpha: face.alpha,
+          mountedUid: face.mountedUid
+        });
+      } else {
+        drawList.push({
+          kind: 'face',
+          pts,
+          z: zAvg,
+          fill: shadeColor(face.color, normal, camPos, center, face),
+          alpha: face.alpha,
+          stroke: face.stroke,
+          strokeWidth: face.strokeWidth,
+          mountedUid: face.mountedUid
+        });
+      }
     }
 
     drawList.sort((a, b) => b.z - a.z);
 
     for (let i = 0; i < drawList.length; i++) {
       const df = drawList[i];
-      if (df.kind === 'sprite') {
-        const co = df.cutout;
+      if (df.kind === 'texface') {
         ctx.save();
-        if (df.ghost) {
-          ctx.globalAlpha = 0.68;
-          ctx.fillStyle = df.valid ? 'rgba(22, 163, 74, 0.16)' : 'rgba(220, 38, 38, 0.18)';
-          ctx.strokeStyle = df.valid ? '#16A34A' : '#DC2626';
-          ctx.lineWidth = 2;
+        if (df.alpha < 1) ctx.globalAlpha = df.alpha;
+        if (!df.tex.hasAlpha && df.baseColor) {
           ctx.beginPath();
-          if (ctx.roundRect) ctx.roundRect(df.x - 3, df.y - 3, df.w + 6, df.h + 6, 8);
-          else ctx.rect(df.x - 3, df.y - 3, df.w + 6, df.h + 6);
+          ctx.moveTo(df.pts[0][0], df.pts[0][1]);
+          ctx.lineTo(df.pts[1][0], df.pts[1][1]);
+          ctx.lineTo(df.pts[2][0], df.pts[2][1]);
+          ctx.lineTo(df.pts[3][0], df.pts[3][1]);
+          ctx.closePath();
+          ctx.fillStyle = df.baseColor;
           ctx.fill();
-          ctx.stroke();
-        } else if (df.selected) {
-          ctx.fillStyle = 'rgba(245, 158, 11, 0.12)';
-          ctx.strokeStyle = '#F59E0B';
-          ctx.lineWidth = 2;
-          ctx.beginPath();
-          if (ctx.roundRect) ctx.roundRect(df.x - 4, df.y - 4, df.w + 8, df.h + 8, 9);
-          else ctx.rect(df.x - 4, df.y - 4, df.w + 8, df.h + 8);
-          ctx.fill();
+          ctx.strokeStyle = df.baseColor;
+          ctx.lineWidth = 0.8;
           ctx.stroke();
         }
-        ctx.drawImage(co.canvas, co.sx, co.sy, co.sw, co.sh, df.x, df.y, df.w, df.h);
+        // verts are [BL, BR, TR, TL] -> drawTexturedQuad wants (TL, TR, BR, BL)
+        drawTexturedQuad(
+          ctx, df.tex.img,
+          df.tex.sx, df.tex.sy, df.tex.sw, df.tex.sh,
+          df.pts[3], df.pts[2], df.pts[1], df.pts[0],
+          df.expandPx
+        );
+        if (!df.tex.hasAlpha && df.shadeAlpha > 0.01) {
+          ctx.beginPath();
+          ctx.moveTo(df.pts[0][0], df.pts[0][1]);
+          ctx.lineTo(df.pts[1][0], df.pts[1][1]);
+          ctx.lineTo(df.pts[2][0], df.pts[2][1]);
+          ctx.lineTo(df.pts[3][0], df.pts[3][1]);
+          ctx.closePath();
+          ctx.fillStyle = `rgba(0,0,0,${df.shadeAlpha.toFixed(3)})`;
+          ctx.fill();
+        }
         ctx.restore();
+        if (df.mountedUid != null) {
+          hitPolys.push({ uid: df.mountedUid, pts: df.pts, z: df.z });
+        }
+        continue;
+      }
 
+      if (df.kind === 'holsterPhoto') {
+        const [pTL, pTR, pBR, pBL] = df.pts;
+        ctx.save();
+        if (df.alpha < 1) ctx.globalAlpha = df.alpha;
+        drawTexturedQuad(ctx, df.canvas, df.sx, df.sy, df.sw, df.sh, pTL, pTR, pBR, pBL, df.expandPx);
+        if (df.isBody && (df.shadeAlpha > 0.01 || df.ghost || df.selected)) {
+          ctx.beginPath();
+          ctx.moveTo(pTL[0], pTL[1]);
+          ctx.lineTo(pTR[0], pTR[1]);
+          ctx.lineTo(pBR[0], pBR[1]);
+          ctx.lineTo(pBL[0], pBL[1]);
+          ctx.closePath();
+          if (df.ghost) {
+            ctx.fillStyle = df.valid ? 'rgba(22, 163, 74, 0.28)' : 'rgba(220, 38, 38, 0.28)';
+            ctx.fill();
+            ctx.strokeStyle = df.valid ? '#16A34A' : '#DC2626';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+          } else {
+            if (df.shadeAlpha > 0.01) {
+              ctx.fillStyle = `rgba(0,0,0,${df.shadeAlpha.toFixed(3)})`;
+              ctx.fill();
+            }
+            if (df.selected) {
+              ctx.strokeStyle = '#F59E0B';
+              ctx.lineWidth = 2;
+              ctx.stroke();
+            }
+          }
+        }
+        ctx.restore();
         if (df.mountedUid != null) {
           hitPolys.push({
             uid: df.mountedUid,
-            pts: [
-              [df.x, df.y],
-              [df.x + df.w, df.y],
-              [df.x + df.w, df.y + df.h],
-              [df.x, df.y + df.h]
-            ],
+            pts: [[pTL[0], pTL[1]], [pTR[0], pTR[1]], [pBR[0], pBR[1]], [pBL[0], pBL[1]]],
             z: df.z
           });
         }
@@ -1806,11 +2332,11 @@ window.ULAW_RIG_BUILDER = (function () {
     }
 
     resultsEl.innerHTML = matches.map(m => {
-      const thumbSrc = m.image || rigAsset('ulaw-belt-hero-studio-white.jpg');
-      const isStudioWhite = String(thumbSrc).includes('studio-white');
+      const thumbSrc = m.image || rigAsset('condor-lcs-vector-black.png');
+      const isContain = String(thumbSrc).includes('studio-white') || String(thumbSrc).includes('condor-lcs-vector');
       return `
       <button type="button" class="db-rig-base-option ${selectedBase && selectedBase.id === m.id ? 'is-selected' : ''}" role="option" aria-selected="${selectedBase && selectedBase.id === m.id ? 'true' : 'false'}" data-rig-base-pick="${escapeHtml(m.id)}">
-        <img class="db-rig-base-option__thumb${isStudioWhite ? ' is-contain' : ''}" src="${escapeHtml(thumbSrc)}" alt="" />
+        <img class="db-rig-base-option__thumb${isContain ? ' is-contain' : ''}" src="${escapeHtml(thumbSrc)}" alt="" />
         <span class="db-rig-base-option__name">${escapeHtml(m.name)}</span>
         <span class="db-rig-base-option__price">${api.formatPrice(m.price)}</span>
       </button>
@@ -2400,6 +2926,11 @@ window.ULAW_RIG_BUILDER = (function () {
       resizeObs.observe(canvas);
     }
     window.addEventListener('resize', () => requestRender());
+
+    // Eagerly preload all 3 Condor LCS Vector Belt textures for instant color switching
+    getCondorBeltTextures('black');
+    getCondorBeltTextures('coyote');
+    getCondorBeltTextures('ranger');
 
     updateAll();
   }

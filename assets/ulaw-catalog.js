@@ -1556,12 +1556,36 @@ window.ULAW_CATALOG = (function () {
 
     // --- BELTS ---
     {
+      id: 'belt-condor-lcs-vector',
+      category: 'belts',
+      name: 'Condor LCS Vector Belt',
+      price: 47,
+      priceDisplay: '$47',
+      badge: 'FLAGSHIP',
+      action: 'item',
+      isUlawHolster: false,
+      image: __dbAsset('condor-lcs-vector-black.png'),
+      imageFit: 'contain',
+      gallery: [
+        { src: __dbAsset('condor-lcs-vector-black.png'), alt: 'Condor LCS Vector Belt in Black', fit: 'contain' },
+        { src: __dbAsset('condor-lcs-vector-coyote.png'), alt: 'Condor LCS Vector Belt in Coyote Brown', fit: 'contain' },
+        { src: __dbAsset('condor-lcs-vector-olive.png'), alt: 'Condor LCS Vector Belt in Olive Drab', fit: 'contain' },
+        { src: __dbAsset('condor-lcs-vector-velcro.png'), alt: 'Condor LCS Vector Belt removable anti-slip inner pad detail', fit: 'contain' },
+        { src: __dbAsset('ulaw-belt-hero-studio-white.jpg'), alt: 'Condor LCS Vector Belt outfitted with ULAW modular holsters', fit: 'contain' }
+      ],
+      summary: '2" rigid scuba-webbing tactical belt with Condor laser-cut LCS MOLLE slots and self-aligning magnetic buckle.',
+      description: 'Official Condor Outdoor LCS Vector Belt (Style 121304) featuring proprietary laser-cut MOLLE exterior slots, a 2-inch self-aligning side-release magnetic buckle, reinforced scuba webbing core, and a removable anti-slip inner pad that swaps cleanly with a hook-and-loop inner belt.',
+      specs: ['2" scuba-reinforced rigid webbing', 'Proprietary Condor LCS laser-cut MOLLE', '2" self-aligning magnetic Vector buckle', 'Removable anti-slip inner pad (Style 121304)'],
+      optionLabel: 'Size',
+      options: ['XS/S (26–28" Waist)', 'S/M (30–32" Waist)', 'M/L (34–36" Waist)', 'L/XL (38–40" Waist)', 'XL/XXL (42–44" Waist)']
+    },
+    {
       id: 'belt-operator-molle',
       category: 'belts',
       name: 'Operator 2-Piece MOLLE Tool Belt',
       price: 68,
       priceDisplay: '$68',
-      badge: 'FLAGSHIP',
+      badge: '2-PIECE',
       action: 'item',
       isUlawHolster: false,
       image: __dbAsset('ulaw-belt-hero-studio-white.jpg'),
