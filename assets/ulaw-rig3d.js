@@ -852,6 +852,214 @@ window.ULAW_RIG_BUILDER = (function () {
     pushBox(faces, frame, 0, baseY + 0.30, 0.01, 0.11, 0.28, 0.10, toolColor, { ...m, gloss: true });
   }
 
+  const __rigSrcImgs = {};
+  const __rigCutouts = {};
+
+  function getCutoutCropForItem(item, src) {
+    if (String(src || '').includes('ulaw-hero-lineup.jpg')) {
+      if (item && item.shape === 'scissors') {
+        return { key: 'scissors', x0: 0.52, x1: 0.77, y0: 0.04, y1: 0.96 };
+      }
+      return { key: 'single', x0: 0.74, x1: 0.95, y0: 0.42, y1: 0.96 };
+    }
+    return { key: 'full', x0: 0, x1: 1, y0: 0, y1: 1 };
+  }
+
+  function buildCutoutFromImage(img, crop, colorKey) {
+    try {
+      const iw = img.naturalWidth || img.width;
+      const ih = img.naturalHeight || img.height;
+      if (!iw || !ih) return { failed: true };
+
+      const sx0 = Math.floor(iw * crop.x0);
+      const sy0 = Math.floor(ih * crop.y0);
+      const sw0 = Math.max(1, Math.floor(iw * (crop.x1 - crop.x0)));
+      const sh0 = Math.max(1, Math.floor(ih * (crop.y1 - crop.y0)));
+      const maxDim = 256;
+      const scale = Math.min(1, maxDim / Math.max(sw0, sh0));
+      const cw = Math.max(1, Math.round(sw0 * scale));
+      const ch = Math.max(1, Math.round(sh0 * scale));
+
+      const off = document.createElement('canvas');
+      off.width = cw;
+      off.height = ch;
+      const octx = off.getContext('2d', { willReadFrequently: true });
+      if (!octx) return { failed: true };
+      octx.drawImage(img, sx0, sy0, sw0, sh0, 0, 0, cw, ch);
+
+      const imgData = octx.getImageData(0, 0, cw, ch);
+      const d = imgData.data;
+      const total = cw * ch;
+      const cleared = new Uint8Array(total);
+      const queue = new Int32Array(total);
+      let head = 0, tail = 0;
+
+      function isBg(idx) {
+        const p = idx * 4;
+        const r = d[p], g = d[p + 1], b = d[p + 2];
+        const mx = Math.max(r, g, b);
+        const mn = Math.min(r, g, b);
+        return r >= 224 && g >= 224 && b >= 224 && (mx - mn) <= 20;
+      }
+
+      function enqueue(x, y) {
+        if (x < 0 || x >= cw || y < 0 || y >= ch) return;
+        const idx = y * cw + x;
+        if (cleared[idx] || !isBg(idx)) return;
+        cleared[idx] = 1;
+        queue[tail++] = idx;
+      }
+
+      for (let x = 0; x < cw; x++) {
+        enqueue(x, 0);
+        enqueue(x, ch - 1);
+      }
+      for (let y = 0; y < ch; y++) {
+        enqueue(0, y);
+        enqueue(cw - 1, y);
+      }
+
+      while (head < tail) {
+        const idx = queue[head++];
+        const x = idx % cw;
+        const y = (idx - x) / cw;
+        d[idx * 4 + 3] = 0;
+        enqueue(x - 1, y);
+        enqueue(x + 1, y);
+        enqueue(x, y - 1);
+        enqueue(x, y + 1);
+      }
+
+      // 1-pass soft edge feather on boundary pixels next to cleared background
+      for (let y = 0; y < ch; y++) {
+        for (let x = 0; x < cw; x++) {
+          const idx = y * cw + x;
+          if (cleared[idx]) continue;
+          if (
+            (x > 0 && cleared[idx - 1]) ||
+            (x < cw - 1 && cleared[idx + 1]) ||
+            (y > 0 && cleared[idx - cw]) ||
+            (y < ch - 1 && cleared[idx + cw])
+          ) {
+            d[idx * 4 + 3] = Math.round(d[idx * 4 + 3] * 0.5);
+          }
+        }
+      }
+
+      // Detect mint-green rim row and optionally recolor dark neutral holster shell below it
+      let rimY = ch;
+      if (colorKey && colorKey !== 'black' && HOLSTER_COLORS[colorKey]) {
+        for (let y = 0; y < ch; y++) {
+          let mintHits = 0;
+          for (let x = 0; x < cw; x++) {
+            const idx = y * cw + x;
+            if (cleared[idx]) continue;
+            const p = idx * 4;
+            if (d[p + 1] > d[p] + 16 && d[p + 1] > d[p + 2] + 10) {
+              mintHits++;
+            }
+          }
+          if (mintHits >= 5) {
+            rimY = y;
+            break;
+          }
+        }
+        const [tr, tg, tb] = hexToRgb(HOLSTER_COLORS[colorKey].hex);
+        for (let y = rimY; y < ch; y++) {
+          for (let x = 0; x < cw; x++) {
+            const idx = y * cw + x;
+            if (cleared[idx]) continue;
+            const p = idx * 4;
+            const r = d[p], g = d[p + 1], b = d[p + 2];
+            const mx = Math.max(r, g, b);
+            const mn = Math.min(r, g, b);
+            if (r < 105 && g < 105 && b < 105 && (mx - mn) <= 22) {
+              const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 68;
+              const factor = Math.max(0.45, Math.min(1.55, lum));
+              d[p] = Math.min(255, Math.round(tr * factor));
+              d[p + 1] = Math.min(255, Math.round(tg * factor));
+              d[p + 2] = Math.min(255, Math.round(tb * factor));
+            }
+          }
+        }
+      }
+
+      octx.putImageData(imgData, 0, 0);
+
+      let minX = cw, minY = ch, maxX = -1, maxY = -1;
+      for (let y = 0; y < ch; y++) {
+        for (let x = 0; x < cw; x++) {
+          if (d[(y * cw + x) * 4 + 3] > 24) {
+            if (x < minX) minX = x;
+            if (y < minY) minY = y;
+            if (x > maxX) maxX = x;
+            if (y > maxY) maxY = y;
+          }
+        }
+      }
+      if (maxX < minX || maxY < minY) return { failed: true };
+      return {
+        canvas: off,
+        sx: minX,
+        sy: minY,
+        sw: maxX - minX + 1,
+        sh: maxY - minY + 1
+      };
+    } catch (e) {
+      return { failed: true };
+    }
+  }
+
+  function getHolsterCutout(item) {
+    if (!item || !window.ULAW_SHOW_IMAGES) return null;
+    const src = resolveRigHolsterImage(item);
+    if (!src) return null;
+    const crop = getCutoutCropForItem(item, src);
+    const colorKey = item.color || 'black';
+    const cacheKey = `${src}|${crop.key}|${colorKey}`;
+    if (__rigCutouts[cacheKey]) {
+      return __rigCutouts[cacheKey].failed ? null : __rigCutouts[cacheKey];
+    }
+
+    let entry = __rigSrcImgs[src];
+    if (!entry) {
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      entry = { img, loaded: false, failed: false, pendingKeys: [] };
+      __rigSrcImgs[src] = entry;
+      img.onload = () => {
+        entry.loaded = true;
+        entry.pendingKeys.forEach(pk => {
+          __rigCutouts[pk.cacheKey] = buildCutoutFromImage(img, pk.crop, pk.colorKey);
+        });
+        entry.pendingKeys = [];
+        requestRender();
+      };
+      img.onerror = () => {
+        entry.failed = true;
+        entry.pendingKeys.forEach(pk => {
+          __rigCutouts[pk.cacheKey] = { failed: true };
+        });
+        entry.pendingKeys = [];
+      };
+      img.src = src;
+    }
+
+    if (entry.failed) {
+      __rigCutouts[cacheKey] = { failed: true };
+      return null;
+    }
+    if (!entry.loaded) {
+      if (!entry.pendingKeys.some(pk => pk.cacheKey === cacheKey)) {
+        entry.pendingKeys.push({ cacheKey, crop, colorKey });
+      }
+      return null;
+    }
+    const built = buildCutoutFromImage(entry.img, crop, colorKey);
+    __rigCutouts[cacheKey] = built;
+    return built.failed ? null : built;
+  }
+
   function buildHolsterMesh(faces, mounted, frame, opts) {
     const colorObj = HOLSTER_COLORS[mounted.color] || HOLSTER_COLORS.black;
     const isGhost = !!(opts && opts.ghost);
@@ -859,6 +1067,7 @@ window.ULAW_RIG_BUILDER = (function () {
     const ghostValid = opts && opts.valid;
     const bodyCol = isGhost ? (ghostValid ? '#16A34A' : '#DC2626') : colorObj.hex;
     const innerCol = isGhost ? (ghostValid ? '#15803D' : '#991B1B') : colorObj.inner;
+    const rimCol = isGhost ? bodyCol : '#8CE6A8';
     const strokeCol = isSelected ? '#F59E0B' : (isGhost ? (ghostValid ? '#4ADE80' : '#FCA5A5') : 'rgba(255,255,255,0.12)');
     const strokeW = isSelected ? 1.8 : 0.7;
     const alpha = isGhost ? 0.56 : 1;
@@ -884,11 +1093,11 @@ window.ULAW_RIG_BUILDER = (function () {
     if (mounted.clampOnly) {
       // Distinctive side wave-spring ribs
       [-0.12, 0, 0.12].forEach(ry => {
-        pushBox(faces, frame, 0, yOff + ry, d + 0.022, w * 0.92, 0.045, 0.032, isGhost ? bodyCol : colorObj.accent, meta);
+        pushBox(faces, frame, 0, yOff + ry, d + 0.022, w * 0.92, 0.045, 0.032, isGhost ? bodyCol : rimCol, meta);
       });
     } else {
       // Top flared rim collar
-      pushBox(faces, frame, 0, yOff + h * 0.5 - 0.02, d * 0.5 + 0.015, w + 0.045, 0.055, d + 0.03, isGhost ? bodyCol : colorObj.accent, {
+      pushBox(faces, frame, 0, yOff + h * 0.5 - 0.02, d * 0.5 + 0.015, w + 0.045, 0.055, d + 0.03, rimCol, {
         ...meta,
         topColor: innerCol
       });
@@ -1037,25 +1246,57 @@ window.ULAW_RIG_BUILDER = (function () {
 
     // Mounted holsters
     const mountedList = state.mounted[state.platform];
+    const spriteEntries = [];
+    function queueHolsterRender(item, f, opts) {
+      if (!item.clampOnly) {
+        const cutout = getHolsterCutout(item);
+        if (cutout) {
+          const pBot = project(localToWorld(f, 0, -0.35, 0.14));
+          const pTop = project(localToWorld(f, 0, item.shape === 'tape' ? 0.34 : 0.72, 0.14));
+          if (pBot && pTop) {
+            const drawH = Math.max(28, pBot[1] - pTop[1]);
+            const drawW = drawH * (cutout.sw / cutout.sh);
+            const cxSprite = (pBot[0] + pTop[0]) * 0.5;
+            const zSprite = (pBot[2] + pTop[2]) * 0.5 - 0.05;
+            spriteEntries.push({
+              kind: 'sprite',
+              z: zSprite,
+              cutout,
+              x: cxSprite - drawW * 0.5,
+              y: pBot[1] - drawH,
+              w: drawW,
+              h: drawH,
+              selected: !!(opts && opts.selected),
+              ghost: !!(opts && opts.ghost),
+              valid: !!(opts && opts.valid),
+              mountedUid: (opts && opts.ghost) ? null : item.uid
+            });
+            return;
+          }
+        }
+      }
+      buildHolsterMesh(faces, item, f, opts);
+    }
+
     mountedList.forEach(m => {
       if (state.drag && state.drag.source === 'mounted' && state.drag.mountedUid === m.uid) {
         return; // Render dragged holster as ghost at snap target instead
       }
       const f = getSlotFrame(state.platform, m.startCol, m.cols);
       if (!f) return;
-      buildHolsterMesh(faces, m, f, { selected: state.selectedUid === m.uid });
+      queueHolsterRender(m, f, { selected: state.selectedUid === m.uid });
     });
 
     // Live 3D snap ghost while dragging
     if (state.drag && state.drag.snapSlot) {
       const gf = getSlotFrame(state.platform, state.drag.snapSlot.startCol, state.drag.item.cols);
       if (gf) {
-        buildHolsterMesh(faces, state.drag.item, gf, { ghost: true, valid: state.drag.valid });
+        queueHolsterRender(state.drag.item, gf, { ghost: true, valid: state.drag.valid });
       }
     }
 
     // Project faces & sort back-to-front (painter's algorithm)
-    const drawList = [];
+    const drawList = spriteEntries.slice();
     hitPolys = [];
     for (let i = 0; i < faces.length; i++) {
       const face = faces[i];
@@ -1085,6 +1326,7 @@ window.ULAW_RIG_BUILDER = (function () {
 
       const zAvg = zSum / pts.length;
       drawList.push({
+        kind: 'face',
         pts,
         z: zAvg,
         fill: shadeColor(face.color, normal, camPos, center, face),
@@ -1099,6 +1341,47 @@ window.ULAW_RIG_BUILDER = (function () {
 
     for (let i = 0; i < drawList.length; i++) {
       const df = drawList[i];
+      if (df.kind === 'sprite') {
+        const co = df.cutout;
+        ctx.save();
+        if (df.ghost) {
+          ctx.globalAlpha = 0.68;
+          ctx.fillStyle = df.valid ? 'rgba(22, 163, 74, 0.16)' : 'rgba(220, 38, 38, 0.18)';
+          ctx.strokeStyle = df.valid ? '#16A34A' : '#DC2626';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          if (ctx.roundRect) ctx.roundRect(df.x - 3, df.y - 3, df.w + 6, df.h + 6, 8);
+          else ctx.rect(df.x - 3, df.y - 3, df.w + 6, df.h + 6);
+          ctx.fill();
+          ctx.stroke();
+        } else if (df.selected) {
+          ctx.fillStyle = 'rgba(245, 158, 11, 0.12)';
+          ctx.strokeStyle = '#F59E0B';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          if (ctx.roundRect) ctx.roundRect(df.x - 4, df.y - 4, df.w + 8, df.h + 8, 9);
+          else ctx.rect(df.x - 4, df.y - 4, df.w + 8, df.h + 8);
+          ctx.fill();
+          ctx.stroke();
+        }
+        ctx.drawImage(co.canvas, co.sx, co.sy, co.sw, co.sh, df.x, df.y, df.w, df.h);
+        ctx.restore();
+
+        if (df.mountedUid != null) {
+          hitPolys.push({
+            uid: df.mountedUid,
+            pts: [
+              [df.x, df.y],
+              [df.x + df.w, df.y],
+              [df.x + df.w, df.y + df.h],
+              [df.x, df.y + df.h]
+            ],
+            z: df.z
+          });
+        }
+        continue;
+      }
+
       ctx.save();
       if (df.alpha < 1) ctx.globalAlpha = df.alpha;
       ctx.beginPath();
@@ -1270,6 +1553,7 @@ window.ULAW_RIG_BUILDER = (function () {
     el.innerHTML = filtered.map(item => `
       <div class="db-rig-holster-card" data-rig-palette-id="${escapeHtml(item.id)}" draggable="false">
         <span class="db-rig-holster-card__grip" title="Drag onto 3D ${state.platform === 'belt' ? 'belt' : 'plate carrier'}" aria-hidden="true">⋮⋮</span>
+        <img class="db-rig-holster-card__thumb" src="${escapeHtml(resolveRigHolsterImage(item))}" alt="" loading="lazy" />
         <span class="db-rig-holster-card__title" title="${escapeHtml(item.fullTitle || item.name)}">${escapeHtml(item.name)}</span>
         <button type="button" class="db-rig-holster-card__add" data-rig-quick-add="${escapeHtml(item.id)}" aria-label="Add ${escapeHtml(item.name)}">+</button>
       </div>
@@ -1407,10 +1691,13 @@ window.ULAW_RIG_BUILDER = (function () {
     el.style.display = 'block';
     el.innerHTML = `
       <div class="db-rig-inspector__head">
-        <div>
-          <div class="db-rig-inspector__kicker">SELECTED HOLSTER</div>
-          <div class="db-rig-inspector__title">${escapeHtml(sel.name)}</div>
-          <div class="db-rig-inspector__sub">${escapeHtml(zone ? zone.name : '')} · ${formatSlotLabel(zone, sel.startCol, sel.cols)} (${sel.widthMm} mm)</div>
+        <div class="db-rig-inspector__head-left">
+          <img class="db-rig-inspector__thumb" src="${escapeHtml(resolveRigHolsterImage(sel))}" alt="${escapeHtml(sel.name)}" />
+          <div>
+            <div class="db-rig-inspector__kicker">SELECTED HOLSTER</div>
+            <div class="db-rig-inspector__title">${escapeHtml(sel.name)}</div>
+            <div class="db-rig-inspector__sub">${escapeHtml(zone ? zone.name : '')} · ${formatSlotLabel(zone, sel.startCol, sel.cols)} (${sel.widthMm} mm)</div>
+          </div>
         </div>
         <button type="button" class="db-rig-inspector__remove" id="db-rig-remove-sel" aria-label="Remove selected holster">Remove</button>
       </div>
@@ -1518,12 +1805,17 @@ window.ULAW_RIG_BUILDER = (function () {
       return;
     }
 
-    resultsEl.innerHTML = matches.map(m => `
+    resultsEl.innerHTML = matches.map(m => {
+      const thumbSrc = m.image || rigAsset('ulaw-belt-hero-studio-white.jpg');
+      const isStudioWhite = String(thumbSrc).includes('studio-white');
+      return `
       <button type="button" class="db-rig-base-option ${selectedBase && selectedBase.id === m.id ? 'is-selected' : ''}" role="option" aria-selected="${selectedBase && selectedBase.id === m.id ? 'true' : 'false'}" data-rig-base-pick="${escapeHtml(m.id)}">
+        <img class="db-rig-base-option__thumb${isStudioWhite ? ' is-contain' : ''}" src="${escapeHtml(thumbSrc)}" alt="" />
         <span class="db-rig-base-option__name">${escapeHtml(m.name)}</span>
         <span class="db-rig-base-option__price">${api.formatPrice(m.price)}</span>
       </button>
-    `).join('');
+    `;
+    }).join('');
 
     resultsEl.querySelectorAll('[data-rig-base-pick]').forEach(btn => {
       btn.addEventListener('click', () => {
@@ -1625,7 +1917,7 @@ window.ULAW_RIG_BUILDER = (function () {
           const col = HOLSTER_COLORS[m.color] || HOLSTER_COLORS.black;
           return `
             <div class="db-rig-mounted-item ${m.uid === state.selectedUid ? 'is-selected' : ''}" data-rig-select="${m.uid}">
-              <span class="db-rig-dot" style="background:${col.hex};"></span>
+              <img class="db-rig-mounted-item__thumb" src="${escapeHtml(resolveRigHolsterImage(m))}" alt="${escapeHtml(m.name)}" />
               <div class="db-rig-mounted-item__meta">
                 <div class="db-rig-mounted-item__title">${escapeHtml(m.name)}</div>
                 <div class="db-rig-mounted-item__sub">${escapeHtml(zone ? zone.name : '')} · ${formatSlotLabel(zone, m.startCol, m.cols)}${m.clampOnly ? ' · Clamp Only' : ''}</div>

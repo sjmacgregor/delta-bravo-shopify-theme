@@ -55,8 +55,8 @@
         </div>
 
         <button type="button" class="db-nav-link" id="db-nav-rig-btn">
-          <span class="db-nav-label-full">Build a Rig</span>
-          <span class="db-nav-label-short">Build</span>
+          <span class="db-nav-label-full">Rig Builder</span>
+          <span class="db-nav-label-short">Rig</span>
         </button>
         <button type="button" class="db-nav-link" id="db-nav-about-btn">About</button>
         <button type="button" class="db-nav-link" id="db-nav-contact-btn">Contact</button>
@@ -425,7 +425,7 @@
             Browse Tool Holsters
           </button>
           <button type="button" class="db-byo-btn db-about-cta__btn" id="db-about-rig-btn">
-            <span>Build a Belt</span>
+            <span>Rig Builder</span>
             <span aria-hidden="true">&rarr;</span>
           </button>
         </div>
@@ -491,7 +491,7 @@
           <button type="button" class="db-back-btn db-rig-back" id="db-rig-back-btn">
             &larr; Home
           </button>
-          <h1 class="db-rig-title">Build Your Belt &amp; System</h1>
+          <h1 class="db-rig-title">Rig Builder</h1>
           <p class="db-rig-subtitle">Drag any ULAW holster onto the 3D MOLLE belt or plate carrier, orbit 360&deg; to inspect, and add the whole rig to cart.</p>
         </div>
 
@@ -605,6 +605,34 @@
           </button>
         </aside>
       </div>
+
+      {% if show_product_images %}
+        <div class="db-rig-showcase" aria-label="ULAW modular belt reference photos">
+          <h2 class="db-rig-showcase__title">ULAW Modular Belt Reference</h2>
+          <div class="db-rig-showcase__grid">
+            <figure class="db-rig-showcase__item">
+              <img class="db-rig-showcase__img" src="{{ 'ulaw-belt-hero-jobsite.jpg' | asset_url }}" alt="ULAW modular tool belt loaded on a jobsite workbench" loading="lazy" />
+              <figcaption class="db-rig-showcase__cap">Jobsite Loadout</figcaption>
+            </figure>
+            <figure class="db-rig-showcase__item">
+              <img class="db-rig-showcase__img is-contain" src="{{ 'ulaw-belt-hero-studio-white.jpg' | asset_url }}" alt="ULAW modular tool belt full studio view" loading="lazy" />
+              <figcaption class="db-rig-showcase__cap">Full Rig Studio View</figcaption>
+            </figure>
+            <figure class="db-rig-showcase__item">
+              <img class="db-rig-showcase__img" src="{{ 'ulaw-belt-hero-studio-dark.jpg' | asset_url }}" alt="ULAW modular tool belt dark studio profile" style="object-position:72% center;" loading="lazy" />
+              <figcaption class="db-rig-showcase__cap">Dark Studio Profile</figcaption>
+            </figure>
+            <figure class="db-rig-showcase__item">
+              <img class="db-rig-showcase__img" src="{{ 'ulaw-belt-hero-hammer-side.jpg' | asset_url }}" alt="Pliers, torpedo level, and hammer mounted on the ULAW belt" loading="lazy" />
+              <figcaption class="db-rig-showcase__cap">Pliers, Level &amp; Hammer Side</figcaption>
+            </figure>
+            <figure class="db-rig-showcase__item">
+              <img class="db-rig-showcase__img" src="{{ 'ulaw-belt-hero-edc-side.jpg' | asset_url }}" alt="Knife, marker, and tape measure mounted on the ULAW belt" loading="lazy" />
+              <figcaption class="db-rig-showcase__cap">Knife, Marker &amp; Tape Side</figcaption>
+            </figure>
+          </div>
+        </div>
+      {% endif %}
     </div>
     <div class="db-rig-drag-ghost" id="db-rig-drag-ghost" aria-hidden="true"></div>
   </section>
