@@ -1369,7 +1369,7 @@ window.ULAW_CATALOG = (function () {
     { id: 'tools', name: 'Tools', shortName: 'Tools', subtitle: 'The best holstering tools built to pair with ULAW holsters.', searchPlaceholder: 'Search for tools...', hidden: true } // Set hidden: false when ready to sell tools
   ];
 
-  // Amazon-style Storefront Catalog Listings (18 items across 4 categories)
+  // Amazon-style Storefront Catalog Listings (23 items across 4 categories)
   const CATALOG_PRODUCTS = [
     // --- HOLSTERS ---
     {
@@ -1402,7 +1402,7 @@ window.ULAW_CATALOG = (function () {
     {
       id: 'ulaw-pliers-holster',
       category: 'holsters',
-      name: 'ULAW Pliers & Wrench Holster',
+      name: 'ULAW Pliers Holster',
       price: 11,
       priceDisplay: '$11',
       dealBadge: 'HUGE DEAL · BOGO',
@@ -1412,6 +1412,21 @@ window.ULAW_CATALOG = (function () {
       image: __dbAsset('ulaw-pliers-100x60.jpg'),
       summary: 'Zero-snag wave-spring grip for Knipex Cobra, TwinGrip, Klein Linesman, and Milwaukee pliers.',
       specs: ['60 mm Channel', '15° Zero-Jam V-Channel', 'Clamp Only Option']
+    },
+    {
+      id: 'ulaw-wrench-holster',
+      category: 'holsters',
+      name: 'ULAW Wrench Holster',
+      price: 11,
+      priceDisplay: '$11',
+      dealBadge: 'HUGE DEAL · BOGO',
+      action: 'product',
+      presetToolType: 'Wrench',
+      isUlawHolster: true,
+      image: __dbAsset('ulaw-belt-hero-hammer-side.jpg'),
+      imageFit: 'cover',
+      summary: 'Rattle-free retention for Crescent 8" adjustable wrenches and spud wrenches.',
+      specs: ['60 mm Channel', 'Head-Up or Handle-Up', 'Clamp Only Option']
     },
     {
       id: 'ulaw-knife-holster',
@@ -1428,18 +1443,19 @@ window.ULAW_CATALOG = (function () {
       specs: ['30 mm / 60 mm Fit', 'Clears Blade Release Button', 'Clamp Only Option']
     },
     {
-      id: 'ulaw-marker-holster',
+      id: 'ulaw-scissors-holster',
       category: 'holsters',
-      name: 'ULAW Marker & Pencil Holster',
+      name: 'ULAW Scissors & Shears Holster',
       price: 9,
       priceDisplay: '$9',
       dealBadge: 'HUGE DEAL · BOGO',
       action: 'product',
-      presetToolType: 'Marker',
+      presetToolType: 'Scissors & Shears',
       isUlawHolster: true,
-      image: __dbAsset('ulaw-marker-125x30.jpg'),
-      summary: 'Tapered retention for Pica-Dry, Pica BIG Ink (with nib seal), Sharpie PRO, and carpenter pencils.',
-      specs: ['Tapered Wave Spring', 'Optional Conical Nib Seal', 'Clamp Only Option']
+      image: __dbAsset('ulaw-belt-hero-jobsite.jpg'),
+      imageFit: 'cover',
+      summary: 'Tapered wave-spring retention for Milwaukee offset utility scissors, shop shears, and snips.',
+      specs: ['30 mm Channel', 'Tapered Wave Spring', 'Clamp Only Option']
     },
     {
       id: 'ulaw-multitool-holster',
@@ -1457,6 +1473,36 @@ window.ULAW_CATALOG = (function () {
       specs: ['100 mm Compact Height', '30+ mm Top Finger Purchase', 'Clamp Only Option']
     },
     {
+      id: 'ulaw-marker-holster',
+      category: 'holsters',
+      name: 'ULAW Marker Holster',
+      price: 9,
+      priceDisplay: '$9',
+      dealBadge: 'HUGE DEAL · BOGO',
+      action: 'product',
+      presetToolType: 'Marker',
+      isUlawHolster: true,
+      image: __dbAsset('ulaw-marker-125x30.jpg'),
+      summary: 'Tapered retention for Pica BIG Ink (with nib seal) and Sharpie PRO permanent markers.',
+      specs: ['Tapered Wave Spring', 'Optional Conical Nib Seal', 'Clamp Only Option']
+    },
+    {
+      id: 'ulaw-pencil-holster',
+      category: 'holsters',
+      name: 'ULAW Carpenter Pencil Holster',
+      price: 9,
+      priceDisplay: '$9',
+      dealBadge: 'HUGE DEAL · BOGO',
+      action: 'product',
+      presetToolType: 'Carpenter Pencil',
+      isUlawHolster: true,
+      image: __dbAsset('ulaw-belt-hero-studio-dark.jpg'),
+      imageFit: 'cover',
+      imagePos: '72% center',
+      summary: 'Snug tapered retention for Pica-Dry automatic pencils and flat octagonal carpenter pencils.',
+      specs: ['30 mm Channel', 'Tapered Wave Spring', 'Clamp Only Option']
+    },
+    {
       id: 'ulaw-tape-holster',
       category: 'holsters',
       name: 'ULAW Tape Measure Holster',
@@ -1469,6 +1515,34 @@ window.ULAW_CATALOG = (function () {
       image: __dbAsset('ulaw-tapemeasure-65x100x48.jpg'),
       summary: 'Low-profile MOLLE holster with symmetric dual-wave retention for 16 ft & 25 ft tapes.',
       specs: ['MOLLE Direct Mount', 'Symmetric Dual-Wave Clamp', 'Fits Stabila, Milwaukee, Stanley']
+    },
+    {
+      id: 'ulaw-level-holster',
+      category: 'holsters',
+      name: 'ULAW Torpedo Level Holster',
+      price: 11,
+      priceDisplay: '$11',
+      dealBadge: 'HUGE DEAL · BOGO',
+      action: 'product',
+      presetToolType: 'Torpedo Level',
+      isUlawHolster: true,
+      image: __dbAsset('ulaw-level-125x60.jpg'),
+      summary: 'Protected rattle-free carry for Stabila, Empire, and magnetic billet torpedo levels.',
+      specs: ['60 mm Channel', 'Protective Channel Walls', 'Clamp Only Option']
+    },
+    {
+      id: 'ulaw-chisel-holster',
+      category: 'holsters',
+      name: 'ULAW Wood Chisel Holster',
+      price: 9,
+      priceDisplay: '$9',
+      dealBadge: 'HUGE DEAL · BOGO',
+      action: 'product',
+      presetToolType: 'Wood Chisel',
+      isUlawHolster: true,
+      image: __dbAsset('ulaw-belt-hero-studio-white.jpg'),
+      summary: 'Edge-safe retention for Buck Bros., Narex, and bevel-edge wood chisels.',
+      specs: ['30 mm Channel', 'Blade-Safe Tang Grip', 'Clamp Only Option']
     },
 
     // --- ACCESSORIES ---
