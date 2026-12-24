@@ -1566,130 +1566,6 @@
       showView('home');
     });
 
-    const contactForm = document.getElementById('db-contact-form');
-    const contactStatusEl = document.getElementById('db-contact-js-status');
-    const contactSubmitBtn = document.getElementById('db-contact-submit-btn');
-
-    function setContactStatus(type, html) {
-      if (!contactStatusEl) return;
-      contactStatusEl.hidden = false;
-      contactStatusEl.classList.toggle('db-contact-status--success', type === 'success');
-      contactStatusEl.classList.toggle('db-contact-status--error', type === 'error');
-      contactStatusEl.setAttribute('role', type === 'error' ? 'alert' : 'status');
-      contactStatusEl.innerHTML = html;
-    }
-
-    function clearContactStatus() {
-      if (!contactStatusEl) return;
-      contactStatusEl.hidden = true;
-      contactStatusEl.classList.remove('db-contact-status--success', 'db-contact-status--error');
-      contactStatusEl.innerHTML = '';
-    }
-
-    if (contactForm) {
-      contactForm.addEventListener('input', () => {
-        if (contactStatusEl?.classList.contains('db-contact-status--error')) {
-          clearContactStatus();
-        }
-      });
-
-      contactForm.addEventListener('submit', async (e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        clearContactStatus();
-
-        const honey = document.getElementById('db-contact-honey')?.value.trim();
-        if (honey) return;
-
-        const nameInput = document.getElementById('db-contact-name');
-        const emailInput = document.getElementById('db-contact-email');
-        const messageInput = document.getElementById('db-contact-message');
-
-        const name = (nameInput?.value || '').trim();
-        const email = (emailInput?.value || '').trim();
-        const message = (messageInput?.value || '').trim();
-
-        if (!name) {
-          setContactStatus('error', 'Please enter your name.');
-          nameInput?.focus();
-          return;
-        }
-        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-          setContactStatus('error', 'Please enter a valid email address.');
-          emailInput?.focus();
-          return;
-        }
-        if (!message) {
-          setContactStatus('error', 'Please tell us what you\'re writing about.');
-          messageInput?.focus();
-          return;
-        }
-
-        const recipient = (document.getElementById('view-contact')?.dataset.contactEmail || 'ulawtools@gmail.com').trim() || 'ulawtools@gmail.com';
-        const recipientPath = encodeURIComponent(recipient).replace(/%40/gi, '@');
-        const mailtoHref = `mailto:${recipient}?subject=${encodeURIComponent(`DELTA BRAVO Contact from ${name}`)}&body=${encodeURIComponent(`Name: ${name}\nEmail: ${email}\n\n${message}`)}`;
-
-        if (contactSubmitBtn) {
-          contactSubmitBtn.disabled = true;
-          contactSubmitBtn.textContent = 'Sending...';
-        }
-
-        try {
-          const res = await fetch(`https://formsubmit.co/ajax/${recipientPath}`, {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              'Accept': 'application/json'
-            },
-            body: JSON.stringify({
-              name,
-              email,
-              message,
-              _replyto: email,
-              _subject: `DELTA BRAVO Contact: ${name}`,
-              _template: 'table',
-              _captcha: 'false',
-              _honey: '',
-              _url: window.location.href
-            })
-          });
-          const data = await res.json().catch(() => ({}));
-          const ok = res.ok && (data.success === true || data.success === 'true');
-
-          if (ok) {
-            setContactStatus(
-              'success',
-              `Thanks, ${escapeHtml(name)} — your message has been sent to ${escapeHtml(recipient)}. We'll get back to you soon.`
-            );
-            contactForm.reset();
-          } else {
-            const msg = String(data.message || '');
-            if (/activat/i.test(msg)) {
-              setContactStatus(
-                'error',
-                `One-time setup needed: FormSubmit sent an activation link to ${escapeHtml(recipient)}. Click Activate Form in that email to enable instant messages, or <a href="${escapeHtml(mailtoHref)}">email us directly now</a>.`
-              );
-            } else {
-              setContactStatus(
-                'error',
-                `We couldn't send your message automatically right now. Please <a href="${escapeHtml(mailtoHref)}">click here to email ${escapeHtml(recipient)}</a> (your message is pre-filled).`
-              );
-            }
-          }
-        } catch (_err) {
-          setContactStatus(
-            'error',
-            `We couldn't send your message automatically right now. Please <a href="${escapeHtml(mailtoHref)}">click here to email ${escapeHtml(recipient)}</a> (your message is pre-filled).`
-          );
-        } finally {
-          if (contactSubmitBtn) {
-            contactSubmitBtn.disabled = false;
-            contactSubmitBtn.textContent = 'Send Message';
-          }
-        }
-      });
-    }
-
     document.getElementById('db-clamp-only')?.addEventListener('change', (e) => {
       state.clampOnly = !!e.target.checked;
       renderProductPage();
@@ -1724,10 +1600,14 @@
     const searchForm = document.getElementById('db-search-form');
     const clearBtn = document.getElementById('db-search-clear');
 
-    function checkHashRoute() {
+    function checkHashRoute(isInitial = false) {
       const hash = window.location.hash || '';
       const search = window.location.search || '';
-      if (search.includes('contact_posted=true') || hash === '#contact' || hash === '#db-contact-form') {
+      const hasContactStatus = isInitial && (
+        search.includes('contact_posted=true') ||
+        !!document.querySelector('#view-contact .db-contact-status--success, #view-contact .db-contact-status--error')
+      );
+      if (hasContactStatus || hash === '#contact' || hash === '#db-contact-form') {
         showView('contact');
         return;
       }
@@ -1767,8 +1647,8 @@
       formatPrice
     });
 
-    window.addEventListener('hashchange', checkHashRoute);
-    checkHashRoute();
+    window.addEventListener('hashchange', () => checkHashRoute(false));
+    checkHashRoute(true);
 
     const submitBtn = document.getElementById('db-search-submit');
     if (submitBtn) submitBtn.disabled = true;

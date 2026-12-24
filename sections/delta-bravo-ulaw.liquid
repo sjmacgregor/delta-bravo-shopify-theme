@@ -458,7 +458,7 @@
   </section>
 
   <!-- VIEW 7: CONTACT PAGE -->
-  <section class="db-view" id="view-contact" data-contact-email="{{ contact_email | escape }}">
+  <section class="db-view" id="view-contact">
     <div class="db-info-page">
       <button type="button" class="db-back-btn" id="db-contact-back-btn">
         &larr; Home
@@ -472,32 +472,37 @@
           </div>
         </div>
 
-        <form id="db-contact-form" class="db-contact-form" action="https://formsubmit.co/{{ contact_email | escape }}" method="POST">
-          <div id="db-contact-js-status" class="db-contact-status" role="status" aria-live="polite" hidden></div>
-          <input type="text" id="db-contact-honey" name="_honey" tabindex="-1" autocomplete="off" aria-hidden="true" style="display:none !important;" />
-          <input type="hidden" name="_subject" value="New DELTA BRAVO Contact Message" />
-          <input type="hidden" name="_template" value="table" />
-          <input type="hidden" name="_captcha" value="false" />
+        {% form 'contact', id: 'db-contact-form', class: 'db-contact-form' %}
+          {% if form.posted_successfully? %}
+            <div class="db-contact-status db-contact-status--success" role="status">
+              Thanks for reaching out — your message has been sent and we'll get back to you soon.
+            </div>
+          {% endif %}
+          {% if form.errors %}
+            <div class="db-contact-status db-contact-status--error" role="alert">
+              {{ form.errors | default_errors }}
+            </div>
+          {% endif %}
 
           <div class="db-field">
             <label class="db-label" for="db-contact-name">Name</label>
-            <input type="text" id="db-contact-name" name="name" class="db-input" placeholder="Your name" autocomplete="name" required />
+            <input type="text" id="db-contact-name" name="contact[name]" class="db-input" placeholder="Your name" autocomplete="name" value="{% if form.name %}{{ form.name | escape }}{% endif %}" required />
           </div>
 
           <div class="db-field">
             <label class="db-label" for="db-contact-email">Email Address</label>
-            <input type="email" id="db-contact-email" name="email" class="db-input" placeholder="you@example.com" autocomplete="email" required />
+            <input type="email" id="db-contact-email" name="contact[email]" class="db-input" placeholder="you@example.com" autocomplete="email" value="{% if form.email %}{{ form.email | escape }}{% endif %}" required />
           </div>
 
           <div class="db-field">
             <label class="db-label" for="db-contact-message">What are you writing about?</label>
-            <textarea id="db-contact-message" name="message" class="db-textarea" placeholder="Tell us about your tool, fitment question, custom request, or order..." required></textarea>
+            <textarea id="db-contact-message" name="contact[body]" class="db-textarea" placeholder="Tell us about your tool, fitment question, custom request, or order..." required>{% if form.body %}{{ form.body | escape }}{% endif %}</textarea>
           </div>
 
           <button type="submit" id="db-contact-submit-btn" class="db-add-btn">
             Send Message
           </button>
-        </form>
+        {% endform %}
 
         <p class="db-contact-direct">
           Or email us directly at <a href="mailto:{{ contact_email | escape }}">{{ contact_email | escape }}</a>
@@ -841,9 +846,9 @@
     {
       "type": "text",
       "id": "contact_email",
-      "label": "Contact form recipient email",
+      "label": "Direct contact email link",
       "default": "ulawtools@gmail.com",
-      "info": "Email address that receives messages submitted through the Contact page."
+      "info": "Displayed below the Contact form. To receive form submissions here, set this address as your Sender email in Shopify Admin → Settings → Notifications."
     }
   ],
   "presets": [
