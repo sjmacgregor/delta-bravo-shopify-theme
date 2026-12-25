@@ -598,6 +598,10 @@ button, input, select {
   grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 
+.db-thumbs--tool-3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
 .db-thumb--labeled {
   height: auto;
   flex-direction: column;
@@ -2599,11 +2603,17 @@ button, input, select {
   .db-thumbs {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
+  .db-thumbs--tool-3 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
   .db-thumbs--item {
     grid-template-columns: repeat(5, minmax(0, 1fr));
   }
   .db-thumb {
     height: 64px;
+  }
+  .db-thumb--labeled {
+    height: auto;
   }
   .db-catalog {
     padding: 12px 16px 48px;

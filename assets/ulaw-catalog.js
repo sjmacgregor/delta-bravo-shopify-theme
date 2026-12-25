@@ -1212,7 +1212,6 @@ window.ULAW_CATALOG = (function () {
       image: __dbAsset('ulaw-tool-stabila-bm300-25ft-no-pouch.jpg'),
       images: {
         noPouch: __dbAsset('ulaw-tool-stabila-bm300-25ft-no-pouch.jpg'),
-        withPouch: __dbAsset('ulaw-tool-stabila-bm300-25ft-with-pouch.jpg'),
         beltClip: __dbAsset('ulaw-tool-stabila-bm300-25ft-belt-clip.jpg'),
         toolOnly: __dbAsset('ulaw-tool-stabila-bm300-25ft-tool-only.jpg')
       },
@@ -1247,7 +1246,6 @@ window.ULAW_CATALOG = (function () {
       image: __dbAsset('ulaw-tool-milwaukee-stud-25ft-tape-no-pouch.jpg'),
       images: {
         noPouch: __dbAsset('ulaw-tool-milwaukee-stud-25ft-tape-no-pouch.jpg'),
-        withPouch: __dbAsset('ulaw-tool-milwaukee-stud-25ft-tape-with-pouch.jpg'),
         beltClip: __dbAsset('ulaw-tool-milwaukee-stud-25ft-tape-belt-clip.jpg'),
         toolOnly: __dbAsset('ulaw-tool-milwaukee-stud-25ft-tape-tool-only.jpg')
       },
@@ -1282,7 +1280,6 @@ window.ULAW_CATALOG = (function () {
       image: __dbAsset('ulaw-tool-stanley-powerlock-16ft-tape-no-pouch.jpg'),
       images: {
         noPouch: __dbAsset('ulaw-tool-stanley-powerlock-16ft-tape-no-pouch.jpg'),
-        withPouch: __dbAsset('ulaw-tool-stanley-powerlock-16ft-tape-with-pouch.jpg'),
         beltClip: __dbAsset('ulaw-tool-stanley-powerlock-16ft-tape-belt-clip.jpg'),
         toolOnly: __dbAsset('ulaw-tool-stanley-powerlock-16ft-tape-tool-only.jpg')
       },
@@ -1391,7 +1388,6 @@ window.ULAW_CATALOG = (function () {
       image: __dbAsset('ulaw-tool-milwaukee-16oz-wood-hammer-head-only-no-pouch.jpg'),
       images: {
         noPouch: __dbAsset('ulaw-tool-milwaukee-16oz-wood-hammer-head-only-no-pouch.jpg'),
-        withPouch: __dbAsset('ulaw-tool-milwaukee-16oz-wood-hammer-head-only-with-pouch.jpg'),
         beltClip: __dbAsset('ulaw-tool-milwaukee-16oz-wood-hammer-head-only-belt-clip.jpg'),
         toolOnly: __dbAsset('ulaw-tool-milwaukee-16oz-wood-hammer-head-only-tool-only.jpg')
       },
@@ -1428,7 +1424,6 @@ window.ULAW_CATALOG = (function () {
       image: __dbAsset('ulaw-tool-milwaukee-16oz-wood-hammer-dropleg-no-pouch.jpg'),
       images: {
         noPouch: __dbAsset('ulaw-tool-milwaukee-16oz-wood-hammer-dropleg-no-pouch.jpg'),
-        withPouch: __dbAsset('ulaw-tool-milwaukee-16oz-wood-hammer-dropleg-with-pouch.jpg'),
         beltClip: __dbAsset('ulaw-tool-milwaukee-16oz-wood-hammer-dropleg-belt-clip.jpg'),
         toolOnly: __dbAsset('ulaw-tool-milwaukee-16oz-wood-hammer-dropleg-tool-only.jpg')
       },
@@ -1465,7 +1460,6 @@ window.ULAW_CATALOG = (function () {
       image: __dbAsset('ulaw-tool-milwaukee-16oz-wood-hammer-passthrough-no-pouch.jpg'),
       images: {
         noPouch: __dbAsset('ulaw-tool-milwaukee-16oz-wood-hammer-passthrough-no-pouch.jpg'),
-        withPouch: __dbAsset('ulaw-tool-milwaukee-16oz-wood-hammer-passthrough-with-pouch.jpg'),
         beltClip: __dbAsset('ulaw-tool-milwaukee-16oz-wood-hammer-passthrough-belt-clip.jpg'),
         toolOnly: __dbAsset('ulaw-tool-milwaukee-16oz-wood-hammer-passthrough-tool-only.jpg')
       },
@@ -1502,7 +1496,6 @@ window.ULAW_CATALOG = (function () {
       image: __dbAsset('ulaw-tool-milwaukee-16oz-metal-hammer-head-only-no-pouch.jpg'),
       images: {
         noPouch: __dbAsset('ulaw-tool-milwaukee-16oz-metal-hammer-head-only-no-pouch.jpg'),
-        withPouch: __dbAsset('ulaw-tool-milwaukee-16oz-metal-hammer-head-only-with-pouch.jpg'),
         beltClip: __dbAsset('ulaw-tool-milwaukee-16oz-metal-hammer-head-only-belt-clip.jpg'),
         toolOnly: __dbAsset('ulaw-tool-milwaukee-16oz-metal-hammer-head-only-tool-only.jpg')
       },
@@ -1539,7 +1532,6 @@ window.ULAW_CATALOG = (function () {
       image: __dbAsset('ulaw-tool-universal-16oz-hammer-lorider-no-pouch.jpg'),
       images: {
         noPouch: __dbAsset('ulaw-tool-universal-16oz-hammer-lorider-no-pouch.jpg'),
-        withPouch: __dbAsset('ulaw-tool-universal-16oz-hammer-lorider-with-pouch.jpg'),
         beltClip: __dbAsset('ulaw-tool-universal-16oz-hammer-lorider-belt-clip.jpg'),
         toolOnly: __dbAsset('ulaw-tool-universal-16oz-hammer-lorider-tool-only.jpg')
       },
@@ -1576,7 +1568,6 @@ window.ULAW_CATALOG = (function () {
       image: __dbAsset('ulaw-tool-milwaukee-1in-pipe-cutters-no-pouch.jpg'),
       images: {
         noPouch: __dbAsset('ulaw-tool-milwaukee-1in-pipe-cutters-no-pouch.jpg'),
-        withPouch: __dbAsset('ulaw-tool-milwaukee-1in-pipe-cutters-with-pouch.jpg'),
         beltClip: __dbAsset('ulaw-tool-milwaukee-1in-pipe-cutters-belt-clip.jpg'),
         toolOnly: __dbAsset('ulaw-tool-milwaukee-1in-pipe-cutters-tool-only.jpg')
       },
@@ -2363,7 +2354,6 @@ window.ULAW_CATALOG = (function () {
       image: __dbAsset('ulaw-tool-milwaukee-25ft-tape-1025m-no-pouch.jpg'),
       images: {
         noPouch: __dbAsset('ulaw-tool-milwaukee-25ft-tape-1025m-no-pouch.jpg'),
-        withPouch: __dbAsset('ulaw-tool-milwaukee-25ft-tape-1025m-with-pouch.jpg'),
         beltClip: __dbAsset('ulaw-tool-milwaukee-25ft-tape-1025m-belt-clip.jpg'),
         toolOnly: __dbAsset('ulaw-tool-milwaukee-25ft-tape-1025m-tool-only.jpg')
       },
@@ -2398,7 +2388,6 @@ window.ULAW_CATALOG = (function () {
       image: __dbAsset('ulaw-tool-milwaukee-16ft-wide-tape-1216m-no-pouch.jpg'),
       images: {
         noPouch: __dbAsset('ulaw-tool-milwaukee-16ft-wide-tape-1216m-no-pouch.jpg'),
-        withPouch: __dbAsset('ulaw-tool-milwaukee-16ft-wide-tape-1216m-with-pouch.jpg'),
         beltClip: __dbAsset('ulaw-tool-milwaukee-16ft-wide-tape-1216m-belt-clip.jpg'),
         toolOnly: __dbAsset('ulaw-tool-milwaukee-16ft-wide-tape-1216m-tool-only.jpg')
       },
@@ -2433,7 +2422,6 @@ window.ULAW_CATALOG = (function () {
       image: __dbAsset('ulaw-tool-stanley-fatmax-25ft-33-725-no-pouch.jpg'),
       images: {
         noPouch: __dbAsset('ulaw-tool-stanley-fatmax-25ft-33-725-no-pouch.jpg'),
-        withPouch: __dbAsset('ulaw-tool-stanley-fatmax-25ft-33-725-with-pouch.jpg'),
         beltClip: __dbAsset('ulaw-tool-stanley-fatmax-25ft-33-725-belt-clip.jpg'),
         toolOnly: __dbAsset('ulaw-tool-stanley-fatmax-25ft-33-725-tool-only.jpg')
       },
@@ -2468,7 +2456,6 @@ window.ULAW_CATALOG = (function () {
       image: __dbAsset('ulaw-tool-stabila-16ft-tape-no-pouch.jpg'),
       images: {
         noPouch: __dbAsset('ulaw-tool-stabila-16ft-tape-no-pouch.jpg'),
-        withPouch: __dbAsset('ulaw-tool-stabila-16ft-tape-with-pouch.jpg'),
         beltClip: __dbAsset('ulaw-tool-stabila-16ft-tape-belt-clip.jpg'),
         toolOnly: __dbAsset('ulaw-tool-stabila-16ft-tape-tool-only.jpg')
       },
@@ -2574,9 +2561,13 @@ window.ULAW_CATALOG = (function () {
    * ULAW v2.22.67+ Real-Time Sizing & Part Marking Engine
    * Computes exact Clamp Mark, Channel Mark, WaveThickness, Lanes, and Price
    */
+  function isCustomChannelTool(tool) {
+    return Boolean(tool && (tool.category === 'Hammers' || tool.isHammer || tool.defaultClampDepth > 24 || tool.defaultChannelWidth > 60));
+  }
+
   function getRecommendedChannelId(tool) {
     if (!tool) return 'single_30_125';
-    if (tool.isHammer || tool.defaultClampDepth > 24 || tool.defaultChannelWidth > 60) {
+    if (isCustomChannelTool(tool)) {
       return 'custom';
     }
     const hRaw = parseInt(tool.defaultChannelHeight, 10) || 125;
@@ -2592,7 +2583,7 @@ window.ULAW_CATALOG = (function () {
   }
 
   function computeUlawConfiguration(tool, pouchOptionId, heightOverrideMm, markStyle, customWidthMm) {
-    const isCustomChannel = !!(tool.isHammer || tool.defaultClampDepth > 24 || tool.defaultChannelWidth > 60);
+    const isCustomChannel = isCustomChannelTool(tool);
     const resolvedId = (!pouchOptionId || pouchOptionId === 'auto')
       ? getRecommendedChannelId(tool)
       : pouchOptionId;
@@ -2820,7 +2811,7 @@ window.ULAW_CATALOG = (function () {
       isUlawHolster: true,
       image: __dbAsset('ulaw-belt-hero-studio-white.jpg'),
       summary: 'Enter any tool brand, model, or part number and we custom-fit a ULAW holster for it.',
-      specs: ['Any Brand / Model / Part #', 'MOLLE, Belt Clip, or Mag Pouch', 'Full Holster or Clamp Only']
+      specs: ['Any Brand / Model / Part #', 'MOLLE or Belt Clip Mount', 'Full Holster or Clamp Only']
     },
     {
       id: 'ulaw-screwdriver-holster',
@@ -3269,6 +3260,7 @@ window.ULAW_CATALOG = (function () {
     STREAM_ITEMS,
     PRODUCT_GALLERY,
     getRecommendedChannelId,
+    isCustomChannelTool,
     getClampOnlyPrice,
     computeUlawConfiguration,
     searchTools

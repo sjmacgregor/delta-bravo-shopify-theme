@@ -14,10 +14,18 @@
     STORE_CATEGORIES = [],
     CATALOG_PRODUCTS = [],
     getRecommendedChannelId,
+    isCustomChannelTool: catalogIsCustomChannelTool,
     getClampOnlyPrice = (p => Math.round((Number(p) || 0) * 0.5 * 2) / 2),
     computeUlawConfiguration,
     searchTools
   } = window.ULAW_CATALOG;
+
+  function isCustomChannelTool(tool) {
+    if (typeof catalogIsCustomChannelTool === 'function') {
+      return catalogIsCustomChannelTool(tool);
+    }
+    return Boolean(tool && (tool.category === 'Hammers' || tool.isHammer || tool.defaultClampDepth > 24 || tool.defaultChannelWidth > 60));
+  }
 
   const DEFAULT_HOLSTER_IMAGE = CATALOG_DEFAULT_HOLSTER_IMAGE || (PRODUCT_GALLERY && PRODUCT_GALLERY[0] && PRODUCT_GALLERY[0].src) || TOOLS[0].image;
 
@@ -579,9 +587,10 @@
 
   function getToolImageForMount(tool, mount) {
     if (!tool) return DEFAULT_HOLSTER_IMAGE;
+    const isCustom = isCustomChannelTool(tool);
     if (tool.images) {
-      if (mount === 'Mag Pouch Insert') {
-        return tool.images.withPouch || tool.image || DEFAULT_HOLSTER_IMAGE;
+      if (mount === 'Mag Pouch Insert' && !isCustom && tool.images.withPouch) {
+        return tool.images.withPouch;
       }
       if (mount === 'Belt Clip') {
         return tool.images.beltClip || tool.image || DEFAULT_HOLSTER_IMAGE;
@@ -594,12 +603,18 @@
   function getToolGallery(tool) {
     if (!tool || !tool.images) return null;
     const name = `${tool.brand} ${tool.model}`;
-    return [
-      { label: 'No Pouch', src: tool.images.noPouch, alt: `${name} — No Pouch (Standalone / MOLLE)` },
-      { label: 'With Pouch', src: tool.images.withPouch, alt: `${name} — Inside Black Mag Pouch` },
+    const isCustom = isCustomChannelTool(tool);
+    const items = [
+      { label: 'No Pouch', src: tool.images.noPouch, alt: `${name} — No Pouch (Standalone / MOLLE)` }
+    ];
+    if (!isCustom && tool.images.withPouch) {
+      items.push({ label: 'With Pouch', src: tool.images.withPouch, alt: `${name} — Inside Black Mag Pouch` });
+    }
+    items.push(
       { label: 'Belt Clip', src: tool.images.beltClip, alt: `${name} — Weaver Belt Clip Rear View` },
       { label: 'Tool Only', src: tool.images.toolOnly, alt: `${name} — Bare Tool Only` }
-    ].filter(item => !!item.src);
+    );
+    return items.filter(item => !!item.src);
   }
 
   // ==========================================================================
@@ -608,11 +623,22 @@
   function renderProductPage() {
     const cfg = getActiveConfig();
     const selectedTypeObj = state.toolTypeName ? (TOOL_TYPES.find(t => t.name === state.toolTypeName) || null) : null;
-    const typePreviewTool = selectedTypeObj ? (getToolsForType(selectedTypeObj)[0] || null) : null;
+    const selectedTypeTools = selectedTypeObj ? getToolsForType(selectedTypeObj) : [];
+    const typePreviewTool = selectedTypeTools[0] || null;
     const previewTool = cfg ? cfg.tool : typePreviewTool;
+    const disallowMagPouchEarly = previewTool
+      ? isCustomChannelTool(previewTool)
+      : (selectedTypeTools.length > 0 && selectedTypeTools.every(isCustomChannelTool));
+    if (disallowMagPouchEarly && state.mount === 'Mag Pouch Insert') {
+      state.mount = '';
+      state.customImage = null;
+    }
+    const toolGallery = getToolGallery(previewTool);
+    if (state.customImage && toolGallery && !toolGallery.some(p => p.src === state.customImage)) {
+      state.customImage = null;
+    }
     const mountImgSrc = getToolImageForMount(previewTool, state.clampOnly ? '' : state.mount);
     const activeImgSrc = state.customImage || mountImgSrc || DEFAULT_HOLSTER_IMAGE;
-    const toolGallery = getToolGallery(previewTool);
 
     if (isProductImagesEnabled()) {
       // Image
@@ -635,11 +661,13 @@
         }
       }
 
-      // Studio Photo Thumbnails (4 labeled views per selected tool; default 7-thumb strip otherwise)
+      // Studio Photo Thumbnails (3 or 4 labeled views per selected tool; default 7-thumb strip otherwise)
       const thumbsEl = document.getElementById('db-thumbs');
       if (thumbsEl) {
         if (toolGallery && toolGallery.length) {
-          thumbsEl.className = 'db-thumbs db-thumbs--tool';
+          thumbsEl.className = toolGallery.length === 3
+            ? 'db-thumbs db-thumbs--tool db-thumbs--tool-3'
+            : 'db-thumbs db-thumbs--tool';
           thumbsEl.innerHTML = toolGallery.map(photo => `
             <button type="button" class="db-thumb db-thumb--labeled ${photo.src === activeImgSrc ? 'is-active' : ''}" data-photo-src="${photo.src}" aria-label="${escapeHtml(photo.alt)}">
               <img src="${photo.src}" alt="${escapeHtml(photo.alt)}" />
@@ -773,19 +801,37 @@
       }
     }
 
-    // Mount Style Pop-Down (hidden when Clamp Only is checked)
+    // Re-sync config after Brand/Model auto-select before rendering Mount Style options
+    const refreshedCfg = getActiveConfig();
+    const disallowMagPouch = refreshedCfg
+      ? isCustomChannelTool(refreshedCfg.tool)
+      : Boolean(toolsInType.length > 0 && toolsInType.every(isCustomChannelTool));
+    if (disallowMagPouch && state.mount === 'Mag Pouch Insert') {
+      state.mount = '';
+      state.customImage = null;
+    }
+
+    // Mount Style Pop-Down (hidden when Clamp Only is checked; omits Mag Pouch Insert for custom channels)
     const mountField = document.getElementById('db-mount-field');
     if (mountField) {
       mountField.style.display = state.clampOnly ? 'none' : 'block';
     }
     const mountSelect = document.getElementById('db-select-mount');
     if (mountSelect) {
+      const mountOptions = disallowMagPouch
+        ? ['Laser Cut MOLLE', 'Micro MOLLE', 'MOLLE', 'Belt Clip']
+        : ['Mag Pouch Insert', 'Laser Cut MOLLE', 'Micro MOLLE', 'MOLLE', 'Belt Clip'];
+      mountSelect.innerHTML = `
+        <option value="" disabled ${!state.mount ? 'selected' : ''}>Select Mount Style</option>
+        ${mountOptions.map(opt => `
+          <option value="${escapeHtml(opt)}" ${state.mount === opt ? 'selected' : ''}>${escapeHtml(opt)}</option>
+        `).join('')}
+      `;
       mountSelect.value = state.mount;
       mountSelect.classList.toggle('is-placeholder', !state.mount);
     }
 
     // Re-sync price and Add to Cart in case auto-select or reset changed toolId
-    const refreshedCfg = getActiveConfig();
     if (priceEl) {
       if (refreshedCfg) {
         priceEl.textContent = formatPrice(getEffectiveProductPrice(refreshedCfg, state.clampOnly));
@@ -842,6 +888,10 @@
     const notesEl = document.getElementById('db-byo-notes');
     const priceEl = document.getElementById('db-byo-price');
     const addBtn = document.getElementById('db-byo-add-btn');
+
+    if (state.byo.mount === 'Mag Pouch Insert') {
+      state.byo.mount = '';
+    }
 
     if (clampOnlyEl) {
       clampOnlyEl.checked = !!state.byo.clampOnly;

@@ -3403,24 +3403,52 @@ window.ULAW_RIG_BUILDER = (function () {
     });
   }
 
+  function isRigItemCustomChannel(item) {
+    if (!item) return false;
+    if (item.isCustom) return true;
+    if (item.shape === 'tape' || item.shape === 'hammer' || item.shape === 'pipecutter') return true;
+    const cat = window.ULAW_CATALOG;
+    if (item.toolId && cat && Array.isArray(cat.TOOLS)) {
+      const tool = cat.TOOLS.find(t => t.id === item.toolId);
+      if (tool) {
+        if (typeof cat.isCustomChannelTool === 'function') return cat.isCustomChannelTool(tool);
+        return Boolean(tool.category === 'Hammers' || tool.isHammer || tool.defaultClampDepth > 24 || tool.defaultChannelWidth > 60);
+      }
+    }
+    return false;
+  }
+
   function resolveRigHolsterImage(mountedItem) {
     const cat = window.ULAW_CATALOG;
+    const isCustom = isRigItemCustomChannel(mountedItem);
     if (mountedItem && mountedItem.toolId && cat && Array.isArray(cat.TOOLS)) {
       const tool = cat.TOOLS.find(t => t.id === mountedItem.toolId);
-      if (tool && tool.image) return tool.image;
+      if (tool) {
+        if (tool.images) {
+          const effMount = mountedItem.clampOnly ? '' : (mountedItem.mount || '');
+          if (effMount === 'Mag Pouch Insert' && !isCustom && tool.images.withPouch) {
+            return tool.images.withPouch;
+          }
+          if (effMount === 'Belt Clip' && tool.images.beltClip) {
+            return tool.images.beltClip;
+          }
+          if (tool.images.noPouch) return tool.images.noPouch;
+        }
+        if (tool.image) return tool.image;
+      }
     }
     const shapeMap = {
       pliers: 'ulaw-pliers-100x60.jpg',
-      pipecutter: 'ulaw-belt-hero-jobsite.jpg',
-      hammer: 'ulaw-belt-hero-hammer-side.jpg',
+      pipecutter: 'ulaw-tool-milwaukee-1in-pipe-cutters-no-pouch.jpg',
+      hammer: 'ulaw-tool-milwaukee-16oz-wood-hammer-head-only-no-pouch.jpg',
       screwdriver: 'ulaw-screwdrivers-100x30.jpg',
       knife: 'ulaw-knife-100x30.jpg',
       marker: 'ulaw-marker-125x30.jpg',
       tape: 'ulaw-tapemeasure-65x100x48.jpg',
       level: 'ulaw-level-125x60.jpg',
-      multitool: 'ulaw-hero-lineup.jpg',
-      scissors: 'ulaw-hero-lineup.jpg',
-      chisel: 'ulaw-hero-lineup.jpg',
+      multitool: 'ulaw-tool-leatherman-wave-plus-no-pouch.jpg',
+      scissors: 'ulaw-tool-milwaukee-9in-jobsite-scissors-no-pouch.jpg',
+      chisel: 'ulaw-tool-buck-bros-wood-chisel-3-4-no-pouch.jpg',
       custom: 'ulaw-hero-lineup.jpg'
     };
     const file = (mountedItem && shapeMap[mountedItem.shape]) || 'ulaw-hero-lineup.jpg';
@@ -3434,7 +3462,9 @@ window.ULAW_RIG_BUILDER = (function () {
       const zone = getZoneForCol(state.platform, m.startCol);
       const colLabel = formatSlotLabel(zone, m.startCol, m.cols);
       const colColor = (HOLSTER_COLORS[m.color] || HOLSTER_COLORS.black).label;
-      const mountVal = m.clampOnly ? 'Clamp Only' : (m.mount || defaultMount);
+      const rawMount = m.mount || defaultMount;
+      const safeMount = (isRigItemCustomChannel(m) && rawMount === 'Mag Pouch Insert') ? defaultMount : rawMount;
+      const mountVal = m.clampOnly ? 'Clamp Only' : safeMount;
       const placementLabel = `${platShortName} · ${zone ? zone.name : ''} (${colLabel})`;
       const configLabel = m.clampOnly ? 'Clamp Only' : 'Full Holster';
       if (m.isCustom) {
@@ -3565,6 +3595,10 @@ window.ULAW_RIG_BUILDER = (function () {
     const canLeft = validatePlacement(state.platform, sel.startCol - 1, sel.cols, sel.uid).valid;
     const canRight = validatePlacement(state.platform, sel.startCol + 1, sel.cols, sel.uid).valid;
     const recMount = getRecommendedMountForPlatform(state.platform);
+    const selIsCustomChannel = isRigItemCustomChannel(sel);
+    if (selIsCustomChannel && sel.mount === 'Mag Pouch Insert') {
+      sel.mount = recMount;
+    }
     const selMount = sel.mount || recMount;
 
     el.style.display = 'block';
@@ -3605,7 +3639,7 @@ window.ULAW_RIG_BUILDER = (function () {
         <div class="db-rig-inspector__row">
           <label class="db-rig-inspector__label" for="db-rig-sel-mount">Mount</label>
           <select id="db-rig-sel-mount" class="db-rig-inspector__select" aria-label="Mount Style">
-            ${MOUNT_STYLES.map(ms => `
+            ${MOUNT_STYLES.filter(ms => !(selIsCustomChannel && ms === 'Mag Pouch Insert')).map(ms => `
               <option value="${escapeHtml(ms)}" ${selMount === ms ? 'selected' : ''}>${escapeHtml(ms)}${ms === recMount ? ' (Recommended)' : ''}</option>
             `).join('')}
           </select>
