@@ -14,6 +14,7 @@
     STORE_CATEGORIES = [],
     CATALOG_PRODUCTS = [],
     getRecommendedChannelId,
+    getClampOnlyPrice = (p => Math.round((Number(p) || 0) * 0.5 * 2) / 2),
     computeUlawConfiguration,
     searchTools
   } = window.ULAW_CATALOG;
@@ -22,6 +23,11 @@
 
   function isProductImagesEnabled() {
     return window.ULAW_SHOW_IMAGES === true;
+  }
+
+  function getEffectiveProductPrice(cfg, isClampOnly) {
+    if (!cfg) return 0;
+    return isClampOnly ? getClampOnlyPrice(cfg.unitPrice) : cfg.unitPrice;
   }
 
   // Simple Tool Names for Home & Product Search Autofill (e.g. "Screwdriver")
@@ -636,7 +642,7 @@
     // Price
     const priceEl = document.getElementById('db-product-price');
     if (priceEl) {
-      priceEl.textContent = cfg ? formatPrice(cfg.unitPrice) : '$8–$15';
+      priceEl.textContent = cfg ? formatPrice(getEffectiveProductPrice(cfg, state.clampOnly)) : (state.clampOnly ? '$4–$7.50' : '$8–$15');
     }
 
     // Add to Cart button
@@ -740,18 +746,20 @@
     const refreshedCfg = getActiveConfig();
     if (priceEl) {
       if (refreshedCfg) {
-        priceEl.textContent = formatPrice(refreshedCfg.unitPrice);
+        priceEl.textContent = formatPrice(getEffectiveProductPrice(refreshedCfg, state.clampOnly));
       } else if (toolsInType.length) {
-        const typePrices = toolsInType.map(t => computeUlawConfiguration(t).unitPrice).filter(n => Number.isFinite(n));
+        const typePrices = toolsInType
+          .map(t => getEffectiveProductPrice(computeUlawConfiguration(t), state.clampOnly))
+          .filter(n => Number.isFinite(n));
         if (typePrices.length) {
           const minP = Math.min(...typePrices);
           const maxP = Math.max(...typePrices);
           priceEl.textContent = minP === maxP ? formatPrice(minP) : `${formatPrice(minP)}–${formatPrice(maxP)}`;
         } else {
-          priceEl.textContent = '$8–$15';
+          priceEl.textContent = state.clampOnly ? '$4–$7.50' : '$8–$15';
         }
       } else {
-        priceEl.textContent = '$8–$15';
+        priceEl.textContent = state.clampOnly ? '$4–$7.50' : '$8–$15';
       }
     }
     if (addBtn) {
@@ -766,7 +774,7 @@
       } else if (!(state.clampOnly || state.mount)) {
         addBtn.textContent = 'Select a Mount Style';
       } else {
-        addBtn.textContent = `Add to Cart · ${formatPrice(refreshedCfg.unitPrice)}`;
+        addBtn.textContent = `Add to Cart · ${formatPrice(getEffectiveProductPrice(refreshedCfg, state.clampOnly))}`;
       }
     }
 
@@ -782,7 +790,7 @@
   // BUILD YOUR OWN STARTER CONFIGURATOR
   // ==========================================================================
   function getByoUnitPrice() {
-    return 15;
+    return state.byo.clampOnly ? getClampOnlyPrice(15) : 15;
   }
 
   function renderBuildPage() {
@@ -820,7 +828,7 @@
       } else if (!hasMount) {
         addBtn.textContent = 'Select a Mount Style';
       } else {
-        addBtn.textContent = `Add Custom Holster to Cart · ${formatPrice(getByoUnitPrice())}`;
+        addBtn.textContent = `${state.byo.clampOnly ? 'Add Custom Clamp Only to Cart' : 'Add Custom Holster to Cart'} · ${formatPrice(getByoUnitPrice())}`;
       }
     }
   }
@@ -1575,6 +1583,7 @@
     if (!cfg || (!state.clampOnly && !state.mount)) return;
     const { tool } = cfg;
     const isClampOnly = !!state.clampOnly;
+    const unitPrice = getEffectiveProductPrice(cfg, isClampOnly);
     const mountLabel = isClampOnly ? 'Clamp Only' : state.mount;
     const key = `${cfg.sku}-${state.pouchId}-${isClampOnly ? 'clamp-only' : mountLabel.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
     const activeImgSrc = state.customImage || tool.image;
@@ -1593,6 +1602,7 @@
     if (existing) {
       existing.qty += 1;
       existing.toolId = tool.id;
+      existing.price = unitPrice;
       existing.image = activeImgSrc;
       existing.shopifyProperties = shopifyProperties;
     } else {
@@ -1605,7 +1615,7 @@
         mpn: tool.mpn,
         pouch: isClampOnly ? `Clamp Only · ${cfg.clampMark}` : `${mountLabel} · ${cfg.pouch.name}`,
         stamp: isClampOnly ? `ULAW ${cfg.clampMark} (Clamp Only)` : `ULAW ${cfg.clampMark} · ${cfg.channelMark} · ${mountLabel}`,
-        price: cfg.unitPrice,
+        price: unitPrice,
         qty: 1,
         isUlawHolster: true,
         shopifyProperties,
@@ -2197,7 +2207,7 @@
         const cfg = getActiveConfig();
         const priceEl = document.getElementById('db-product-price');
         if (cfg && priceEl) {
-          priceEl.textContent = formatPrice(cfg.unitPrice);
+          priceEl.textContent = formatPrice(getEffectiveProductPrice(cfg, state.clampOnly));
         }
       }
     });

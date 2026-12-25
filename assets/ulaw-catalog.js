@@ -2208,6 +2208,11 @@ window.ULAW_CATALOG = (function () {
     return MAG_POUCH_OPTIONS.some(p => p.id === id) ? id : MAG_POUCH_OPTIONS[0].id;
   }
 
+  function getClampOnlyPrice(fullPrice) {
+    const base = Number(fullPrice) || 0;
+    return Math.round(base * 0.5 * 2) / 2;
+  }
+
   function computeUlawConfiguration(tool, pouchOptionId, heightOverrideMm, markStyle, customWidthMm) {
     const isCustomChannel = !!(tool.isHammer || tool.defaultClampDepth > 24 || tool.defaultChannelWidth > 60);
     const resolvedId = (!pouchOptionId || pouchOptionId === 'auto')
@@ -2349,6 +2354,7 @@ window.ULAW_CATALOG = (function () {
       isMolle,
       isCustomTape: isCustomChannel,
       unitPrice,
+      clampOnlyPrice: getClampOnlyPrice(unitPrice),
       sku,
       features
     };
@@ -2886,6 +2892,7 @@ window.ULAW_CATALOG = (function () {
     STREAM_ITEMS,
     PRODUCT_GALLERY,
     getRecommendedChannelId,
+    getClampOnlyPrice,
     computeUlawConfiguration,
     searchTools
   };

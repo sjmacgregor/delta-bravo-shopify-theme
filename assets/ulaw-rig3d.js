@@ -227,8 +227,23 @@ window.ULAW_RIG_BUILDER = (function () {
   let api = {
     addBatchToCart: () => {},
     computeCartBogo: () => ({ totalQty: 0, ulawQty: 0, subtotal: 0, discount: 0, total: 0, freeCount: 0, paidCount: 0 }),
-    formatPrice: v => '$' + Number(v || 0).toFixed(0)
+    formatPrice: v => {
+      const n = Number(v || 0);
+      return n % 1 === 0 ? '$' + n.toFixed(0) : '$' + n.toFixed(2);
+    }
   };
+
+  function getClampOnlyPrice(fullPrice) {
+    const cat = window.ULAW_CATALOG;
+    if (cat && typeof cat.getClampOnlyPrice === 'function') return cat.getClampOnlyPrice(fullPrice);
+    return Math.round((Number(fullPrice) || 0) * 0.5 * 2) / 2;
+  }
+
+  function getMountedItemPrice(m) {
+    if (!m) return 0;
+    const base = Number(m.price) || 0;
+    return m.clampOnly ? getClampOnlyPrice(base) : base;
+  }
 
   let PALETTE_ITEMS = [];
   let canvas = null;
@@ -3438,7 +3453,7 @@ window.ULAW_RIG_BUILDER = (function () {
           mpn: '',
           pouch: placementLabel,
           stamp: `Custom (${m.name}) · ${platShortName} · ${zone ? zone.name : ''} · ${colLabel} · ${mountVal} · ${colColor}`,
-          price: m.price,
+          price: getMountedItemPrice(m),
           qty: 1,
           isUlawHolster: true,
           isCustomTool: true,
@@ -3471,7 +3486,7 @@ window.ULAW_RIG_BUILDER = (function () {
         mpn: m.mpn || '',
         pouch: placementLabel,
         stamp: `${platShortName} · ${zone ? zone.name : ''} · ${colLabel} · ${mountVal} · ${colColor}`,
-        price: m.price,
+        price: getMountedItemPrice(m),
         qty: 1,
         isUlawHolster: true,
         shopifyProperties: {
@@ -3606,7 +3621,7 @@ window.ULAW_RIG_BUILDER = (function () {
       `}
       <label class="db-rig-inspector__toggle">
         <input type="checkbox" id="db-rig-sel-clamp" ${sel.clampOnly ? 'checked' : ''} />
-        <span>Clamp Only (no outer channel)</span>
+        <span>Clamp Only (${api.formatPrice(getClampOnlyPrice(sel.price))} — 50% off, no outer channel)</span>
       </label>
     `;
 
@@ -3819,7 +3834,7 @@ window.ULAW_RIG_BUILDER = (function () {
                 <div class="db-rig-mounted-item__title">${escapeHtml(m.name)}</div>
                 <div class="db-rig-mounted-item__sub">${escapeHtml(zone ? zone.name : '')} · ${formatSlotLabel(zone, m.startCol, m.cols)}${m.clampOnly ? ' · Clamp Only' : ''}</div>
               </div>
-              <span class="db-rig-mounted-item__price">${api.formatPrice(m.price)}</span>
+              <span class="db-rig-mounted-item__price">${api.formatPrice(getMountedItemPrice(m))}</span>
               <button type="button" class="db-rig-mounted-item__del" data-rig-del="${m.uid}" aria-label="Remove ${escapeHtml(m.name)}">&times;</button>
             </div>
           `;
