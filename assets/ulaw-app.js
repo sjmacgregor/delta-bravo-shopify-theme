@@ -985,6 +985,25 @@
     showView('build');
   }
 
+  function openCatalogProduct(prod, fallbackQuery) {
+    if (!prod) return;
+    if (prod.action === 'product') {
+      state.productReturnView = 'catalog';
+      state.toolTypeName = prod.presetToolType || '';
+      state.brand = '';
+      state.toolId = '';
+      state.clampOnly = false;
+      state.mount = '';
+      state.customImage = null;
+      showView('product');
+    } else if (prod.action === 'build') {
+      state.productReturnView = 'catalog';
+      openBuildForQuery(fallbackQuery || '', 'catalog');
+    } else {
+      openCatalogItem(prod.id);
+    }
+  }
+
   function getCatalogMatches(query, categoryId) {
     const visibleCategoryIds = new Set(getVisibleStoreCategories().map(c => c.id));
     const q = String(query || '').trim().toLowerCase();
@@ -1055,152 +1074,13 @@
       });
     }
 
-    const list = getCatalogMatches(state.catalogQuery, state.catalogCategory);
+    const matches = getCatalogMatches(state.catalogQuery, state.catalogCategory);
+    const trimmedQuery = String(state.catalogQuery || '').trim();
+    const isFallbackCard = !matches.length;
+    const cantFindProd = CATALOG_PRODUCTS.find(p => p.action === 'build' || p.id === 'ulaw-cant-find-tool');
+    const list = isFallbackCard ? (cantFindProd ? [cantFindProd] : []) : matches;
 
     if (!gridEl) return;
-
-    if (!list.length) {
-      const trimmedQuery = String(state.catalogQuery || '').trim();
-      state.byo.notes = trimmedQuery;
-      const allMatches = state.catalogCategory !== 'all' ? getCatalogMatches(trimmedQuery, 'all') : [];
-      const byoImgSrc = document.getElementById('db-build-img')?.getAttribute('src') || DEFAULT_HOLSTER_IMAGE;
-      const mediaHtml = isProductImagesEnabled()
-        ? `
-          <div class="db-image-card">
-            <img class="db-image-card__img" src="${escapeHtml(byoImgSrc)}" alt="Custom ULAW Modular Tool Holsters" />
-          </div>
-        `
-        : `
-          <div class="db-image-card db-image-card--placeholder">
-            <div class="db-photo-placeholder" role="img" aria-label="Custom holster photo placeholder">
-              <svg class="db-photo-placeholder__icon" width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <rect x="3" y="4" width="18" height="16" rx="2" ry="2"></rect>
-                <circle cx="8.5" cy="9.5" r="1.5"></circle>
-                <path d="M21 16l-5-5L5 20"></path>
-              </svg>
-              <span class="db-photo-placeholder__label">Product Photo</span>
-              <span class="db-photo-placeholder__sub">Custom ULAW Holster</span>
-            </div>
-          </div>
-        `;
-      const showAllBtnHtml = allMatches.length > 0
-        ? `<button type="button" class="db-byo-btn" id="db-catalog-show-all-btn">Show ${allMatches.length} in All</button>`
-        : '';
-
-      gridEl.innerHTML = `
-        <div class="db-catalog-empty-byo">
-          <div class="db-catalog-empty-byo__bar">
-            <p class="db-catalog-empty-byo__text">No holster matched "${escapeHtml(trimmedQuery)}" &mdash; order a custom-fit holster below.</p>
-            <div class="db-catalog-empty-byo__actions">
-              ${showAllBtnHtml}
-              <button type="button" class="db-catalog-empty-byo__clear" id="db-catalog-reset-btn">Clear Search</button>
-            </div>
-          </div>
-
-          <div class="db-product-grid">
-            <div class="db-media-col">
-              ${mediaHtml}
-            </div>
-
-            <div class="db-config-card">
-              <div class="db-product-header">
-                <div>
-                  <h2 class="db-product-title">Can't Find Your Tool?</h2>
-                  <p class="db-build-subtitle">Enter your tool details below and we'll custom-fit a ULAW holster for it.</p>
-                </div>
-                <span class="db-product-price" id="db-catalog-byo-price">${formatPrice(getByoUnitPrice())}</span>
-              </div>
-
-              <div class="db-field" id="db-catalog-byo-mount-field">
-                <label class="db-label" for="db-catalog-byo-mount">Mount Style</label>
-                <select id="db-catalog-byo-mount" class="db-select">
-                  <option value="" disabled${!state.byo.mount ? ' selected' : ''}>Select Mount Style</option>
-                  <option value="Mag Pouch Insert"${state.byo.mount === 'Mag Pouch Insert' ? ' selected' : ''}>Mag Pouch Insert</option>
-                  <option value="Laser Cut MOLLE"${state.byo.mount === 'Laser Cut MOLLE' ? ' selected' : ''}>Laser Cut MOLLE</option>
-                  <option value="Micro MOLLE"${state.byo.mount === 'Micro MOLLE' ? ' selected' : ''}>Micro MOLLE</option>
-                  <option value="MOLLE"${state.byo.mount === 'MOLLE' ? ' selected' : ''}>MOLLE</option>
-                  <option value="Belt Clip"${state.byo.mount === 'Belt Clip' ? ' selected' : ''}>Belt Clip</option>
-                </select>
-              </div>
-
-              <div class="db-field">
-                <label class="db-label" for="db-catalog-byo-notes">Tool</label>
-                <input type="text" id="db-catalog-byo-notes" class="db-input" placeholder="Brand + Model or Part #" value="${escapeHtml(state.byo.notes)}" />
-              </div>
-
-              <div class="db-field">
-                <label class="db-checkbox-card" for="db-catalog-byo-clamp-only">
-                  <input type="checkbox" id="db-catalog-byo-clamp-only" class="db-checkbox-card__input"${state.byo.clampOnly ? ' checked' : ''} />
-                  <span class="db-checkbox-card__body">
-                    <span class="db-checkbox-card__title">Clamp Only</span>
-                    <span class="db-checkbox-card__sub">Wave-spring clamp insert only (no outer channel)</span>
-                  </span>
-                </label>
-              </div>
-
-              <button type="button" class="db-add-btn" id="db-catalog-byo-add-btn" disabled>
-                Add Custom Holster to Cart
-              </button>
-            </div>
-          </div>
-        </div>
-      `;
-
-      const inlineMountField = gridEl.querySelector('#db-catalog-byo-mount-field');
-      const inlineMountEl = gridEl.querySelector('#db-catalog-byo-mount');
-      const inlineNotesEl = gridEl.querySelector('#db-catalog-byo-notes');
-      const inlineClampEl = gridEl.querySelector('#db-catalog-byo-clamp-only');
-      const inlinePriceEl = gridEl.querySelector('#db-catalog-byo-price');
-      const inlineAddBtn = gridEl.querySelector('#db-catalog-byo-add-btn');
-
-      const syncInlineByoUI = () => {
-        if (inlineClampEl) {
-          inlineClampEl.checked = !!state.byo.clampOnly;
-          inlineClampEl.closest('.db-checkbox-card')?.classList.toggle('is-checked', !!state.byo.clampOnly);
-        }
-        if (inlineMountField) {
-          inlineMountField.style.display = state.byo.clampOnly ? 'none' : 'block';
-        }
-        if (inlineMountEl) {
-          inlineMountEl.value = state.byo.mount || '';
-          inlineMountEl.classList.toggle('is-placeholder', !state.byo.mount);
-        }
-        if (inlinePriceEl) {
-          inlinePriceEl.textContent = formatPrice(getByoUnitPrice());
-        }
-        if (inlineAddBtn) {
-          inlineAddBtn.disabled = !((state.byo.mount || state.byo.clampOnly) && String(state.byo.notes || '').trim());
-        }
-      };
-
-      syncInlineByoUI();
-
-      inlineMountEl?.addEventListener('change', (e) => {
-        state.byo.mount = e.target.value;
-        syncInlineByoUI();
-      });
-      inlineNotesEl?.addEventListener('input', (e) => {
-        state.byo.notes = e.target.value;
-        syncInlineByoUI();
-      });
-      inlineClampEl?.addEventListener('change', (e) => {
-        state.byo.clampOnly = !!e.target.checked;
-        syncInlineByoUI();
-      });
-      inlineAddBtn?.addEventListener('click', addByoToCart);
-
-      gridEl.querySelector('#db-catalog-show-all-btn')?.addEventListener('click', () => {
-        state.catalogCategory = 'all';
-        renderCatalogPage();
-      });
-      gridEl.querySelector('#db-catalog-reset-btn')?.addEventListener('click', () => {
-        state.catalogQuery = '';
-        if (searchEl) searchEl.value = '';
-        renderCatalogPage();
-        searchEl?.focus();
-      });
-      return;
-    }
 
     gridEl.innerHTML = list.map(prod => {
       const mediaHtml = (isProductImagesEnabled() && prod.image)
@@ -1229,23 +1109,7 @@
       card.addEventListener('click', () => {
         const id = card.getAttribute('data-catalog-id');
         const prod = CATALOG_PRODUCTS.find(p => p.id === id);
-        if (!prod) return;
-        if (prod.action === 'product') {
-          state.productReturnView = 'catalog';
-          state.toolTypeName = prod.presetToolType || '';
-          state.brand = '';
-          state.toolId = '';
-          state.clampOnly = false;
-          state.mount = '';
-          state.customImage = null;
-          showView('product');
-        } else if (prod.action === 'build') {
-          state.productReturnView = 'catalog';
-          state.buildReturnView = 'catalog';
-          showView('build');
-        } else {
-          openCatalogItem(prod.id);
-        }
+        openCatalogProduct(prod, isFallbackCard ? trimmedQuery : '');
       });
     });
   }
@@ -1928,6 +1792,9 @@
         if (!matches.length) {
           e.preventDefault();
           openBuildForQuery(trimmed, 'catalog');
+        } else if (matches.length === 1) {
+          e.preventDefault();
+          openCatalogProduct(matches[0], '');
         }
       }
     });

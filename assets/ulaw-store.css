@@ -2155,60 +2155,6 @@ button, input, select {
   margin-top: 0;
 }
 
-.db-catalog-empty-byo {
-  grid-column: 1 / -1;
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-  width: 100%;
-}
-
-.db-catalog-empty-byo__bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 12px 16px;
-  padding: 14px 18px;
-  background: var(--db-surface);
-  border: 1px dashed var(--db-border-strong);
-  border-radius: 12px;
-}
-
-.db-catalog-empty-byo__text {
-  margin: 0;
-  font-size: 0.94rem;
-  color: var(--db-text);
-  line-height: 1.45;
-}
-
-.db-catalog-empty-byo__actions {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 10px;
-}
-
-.db-catalog-empty-byo__clear {
-  appearance: none;
-  height: 36px;
-  padding: 0 14px;
-  background: transparent;
-  border: 1.5px solid var(--db-border-strong);
-  border-radius: 8px;
-  color: var(--db-text);
-  font-family: inherit;
-  font-size: 0.85rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: background 0.15s ease, border-color 0.15s ease;
-}
-
-.db-catalog-empty-byo__clear:hover {
-  background: var(--db-well);
-  border-color: var(--db-dark);
-}
-
 /* ==========================================================================
    ITEM DETAIL, ABOUT & CONTACT VIEWS
    ========================================================================== */
