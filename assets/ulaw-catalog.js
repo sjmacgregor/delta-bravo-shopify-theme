@@ -1,18 +1,23 @@
 /* ==========================================================================
-   ULAW™ AUTHORITATIVE TOOL & HOLSTER CATALOG + v2.22.52 SIZING ENGINE
-   Source of Truth: ULAW Clamp & Modular Channel Generator Spec (v2.22.52)
+   ULAW™ AUTHORITATIVE TOOL & HOLSTER CATALOG + v2.22.67+ SIZING ENGINE
+   Source of Truth: ULAW OpenSCAD Tool Database (tools/tool_database.json)
    ========================================================================== */
 
 window.ULAW_CATALOG = (function () {
   function __dbAsset(file) {
     return (window.ULAW_ASSET_URLS && window.ULAW_ASSET_URLS[file]) ? window.ULAW_ASSET_URLS[file] : ('assets/images/' + file);
   }
-  // ULAW Widths including Pistol, Rifle, and 30/30 Divided Rifle Mag Pouch widths
+  // ULAW Widths including 30 mm Pistol, 45 mm Mid-Size MOLLE, 60 mm Rifle, and 30/30 Divided Rifle Mag Pouch widths
   const ULAW_WIDTH_OPTIONS = [
     {
       id: 'single_30',
       widthMm: 30,
       name: '30 mm (1.18") — Pistol Mag Pouch Width'
+    },
+    {
+      id: 'single_45',
+      widthMm: 45,
+      name: '45 mm (1.77") — Mid-Size MOLLE Channel Width'
     },
     {
       id: 'single_60',
@@ -31,7 +36,7 @@ window.ULAW_CATALOG = (function () {
     }
   ];
 
-  // Combined Channel & Height Configurations (3 channel types × 3 heights = 9 options)
+  // Combined Channel & Height Configurations (4 channel types × 3 heights = 12 options)
   const MAG_POUCH_OPTIONS = [
     {
       id: 'single_30_100',
@@ -73,6 +78,51 @@ window.ULAW_CATALOG = (function () {
       nominalHeight: 150,
       actualClampWidth: 30.0,
       outerChannelWidth: 34.0,
+      slots: 1,
+      dividerMm: 0,
+      isMolle: false,
+      isClampOnly: false
+    },
+    {
+      id: 'single_45_100',
+      name: '45 mm Channel (No Divider) — 100 mm Tall',
+      shortCode: '100×45',
+      desc: 'Mid-size 45 mm single channel with no divider, 100 mm tall',
+      priceDelta: 0,
+      nominalWidth: 45,
+      nominalHeight: 100,
+      actualClampWidth: 45.0,
+      outerChannelWidth: 49.0,
+      slots: 1,
+      dividerMm: 0,
+      isMolle: false,
+      isClampOnly: false
+    },
+    {
+      id: 'single_45_125',
+      name: '45 mm Channel (No Divider) — 125 mm Tall',
+      shortCode: '125×45',
+      desc: 'Mid-size 45 mm single channel with no divider, 125 mm tall',
+      priceDelta: 0,
+      nominalWidth: 45,
+      nominalHeight: 125,
+      actualClampWidth: 45.0,
+      outerChannelWidth: 49.0,
+      slots: 1,
+      dividerMm: 0,
+      isMolle: false,
+      isClampOnly: false
+    },
+    {
+      id: 'single_45_150',
+      name: '45 mm Channel (No Divider) — 150 mm Tall',
+      shortCode: '150×45',
+      desc: 'Mid-size 45 mm single channel with no divider, 150 mm tall',
+      priceDelta: 0,
+      nominalWidth: 45,
+      nominalHeight: 150,
+      actualClampWidth: 45.0,
+      outerChannelWidth: 49.0,
       slots: 1,
       dividerMm: 0,
       isMolle: false,
@@ -260,7 +310,7 @@ window.ULAW_CATALOG = (function () {
     }
   ];
 
-  // Authoritative 20 ULAW Workshop Presets + Expanded Brand/Model/MPN Catalog
+  // Authoritative ULAW OpenSCAD Tool Database (30 existing + 33 newly calibrated presets = 63 tools)
   const TOOLS = [
     // --- FEATURED TOOLS FROM PHOTOS ---
     {
@@ -273,24 +323,24 @@ window.ULAW_CATALOG = (function () {
       presetName: '8" Heavy-Duty Linesman Pliers',
       image: __dbAsset('ulaw-pliers-100x60.jpg'),
       basePrice: 36.00,
-      toolWidth: 50.0,
-      toolTopDepth: 14.5,
-      toolBotDepth: 11.5,
-      toolHeight: 195.0,
-      toolGrab: 45.0,
+      toolWidth: 44.0,
+      toolTopDepth: 15.15,
+      toolBotDepth: 8.5,
+      toolHeight: 200.0,
+      toolGrab: 120.0,
       toolBladeLength: 0,
-      defaultChannelWidth: 60,
-      defaultChannelHeight: 150,
+      defaultChannelWidth: 45,
+      defaultChannelHeight: 100,
       defaultClampDepth: 24,
       defaultTopGap: 14,
-      defaultBotGap: 10,
+      defaultBotGap: 6,
       useVChannel: true,
-      vChannelAngle: 15.0,
+      vChannelAngle: 28.0,
       useNibSeal: false,
-      useTopBackstop: false,
+      useTopBackstop: true,
       useTipSocket: false,
-      recommendedPouch: 'single_60',
-      description: 'Precision wave-spring clamp inside a 150×60 mm ULAW modular channel built for Milwaukee combination wire strippers and pliers.'
+      recommendedPouch: 'single_45',
+      description: 'Precision wave-spring clamp inside a 100×45 mm mid-size MOLLE ULAW channel (DB #42/#49) built for Milwaukee 7.75" combination wire strippers and pliers.'
     },
     {
       id: 'jobsite-utility-scissors-shears',
@@ -328,7 +378,7 @@ window.ULAW_CATALOG = (function () {
       brand: 'Milwaukee',
       model: 'FASTBACK™ 6-in-1 Folding Utility Knife',
       mpn: '48-22-1505',
-      aliases: ['48-22-1502', '48-22-1501', 'Fastback', 'Razor Knife', 'Folding Utility Knife', 'Box Cutter'],
+      aliases: ['Fastback', 'Razor Knife', 'Folding Utility Knife', 'Box Cutter'],
       category: 'Utility & Folding Knives',
       presetName: 'Folding Razor Knife (Milwaukee Fastback)',
       image: __dbAsset('ulaw-knife-100x30.jpg'),
@@ -552,12 +602,12 @@ window.ULAW_CATALOG = (function () {
       defaultTopGap: 10,
       defaultBotGap: 4,
       useVChannel: true,
-      vChannelAngle: 15.0,
+      vChannelAngle: 28.0,
       useNibSeal: false,
       useTopBackstop: true,
       useTipSocket: false,
       recommendedPouch: 'div_30_15_15',
-      description: 'Official ULAW Preset #1: Tapered 10/4 mm Kepler-skewed wave spring (WaveSkew = 0.45) with C³ baseline envelope eliminates lower-peak tip jamming at 25°–32° off-vertical insertion. Packs singly in a 15 mm slot or dual in a 30 mm (15/15) divided channel.'
+      description: 'Calibrated to ULAW DB #24: Tapered 10/4 mm wave spring with 28° V-channel and 8° fanned 2-lane MOLLE layout eliminates lower-peak tip jamming at off-vertical insertion. Packs singly or dual in a 30 mm channel.'
     },
     {
       id: 'pica-big-ink-170',
@@ -587,14 +637,14 @@ window.ULAW_CATALOG = (function () {
       useTopBackstop: false,
       useTipSocket: false,
       recommendedPouch: 'single_30',
-      description: 'Features ULAW’s patented 100% single-piece PETG print-in-place Spring-Loaded Conical Nib Seal Cup (Ø5.40 mm CAD valve seat + hairpin leaf-spring flexure + 0.127 mL blind felt well) so your uncapped Pica BIG Ink never dries out in the holster!'
+      description: 'Updated to v2 airtight cylindrical nib seal & H100 calibration (DB #33/#43): print-in-place Spring-Loaded Conical Nib Seal Cup keeps uncapped Pica BIG Ink markers fresh inside the holster (also available with Snap-In TPU 95A funnel bushing).'
     },
     {
       id: 'sharpie-pro-marker',
       brand: 'Sharpie',
       model: 'PRO™ Permanent Marker (Chisel / Bullet Tip)',
       mpn: '2018324',
-      aliases: ['Sharpie Pro', 'Jobsite Marker', 'Milwaukee Inkzall', '48-22-3100'],
+      aliases: ['Sharpie Pro', 'Jobsite Marker'],
       category: 'Markers & Pencils',
       presetName: 'Sharpie Pro Permanent Marker (Tapered)',
       image: __dbAsset('ulaw-marker-125x30.jpg'),
@@ -616,7 +666,7 @@ window.ULAW_CATALOG = (function () {
       useTopBackstop: false,
       useTipSocket: false,
       recommendedPouch: 'div_30_15_15',
-      description: 'Official ULAW Preset #3 (12/8 H125): Tapered barrel retention for Sharpie PRO and Milwaukee Inkzall jobsite markers. Supports single 30 mm, divided 30 mm (15/15), or 60 mm (4×15) quad-tool layouts.'
+      description: 'Official ULAW Preset #3 (12/8 H125): Tapered barrel retention for Sharpie PRO permanent jobsite markers. Supports single 30 mm, divided 30 mm (15/15), or 60 mm (4×15) quad-tool layouts.'
     },
     {
       id: 'carpenter-pencil-octagonal',
@@ -830,7 +880,7 @@ window.ULAW_CATALOG = (function () {
       brand: 'Knipex',
       model: 'TwinGrip® 8" Slip-Joint Screw Extraction Pliers',
       mpn: '82 01 200',
-      aliases: ['TwinGrip', 'Knipex Pliers Wrench', '86 03 180', '86 01 180'],
+      aliases: ['TwinGrip', 'Screw Extraction Pliers'],
       category: 'Pliers & Wrenches',
       presetName: '8" Heavy-Duty Linesman Pliers',
       image: __dbAsset('ulaw-pliers-100x60.jpg'),
@@ -1011,14 +1061,14 @@ window.ULAW_CATALOG = (function () {
       presetName: 'Stabila BM 300 Tape Measure (44.2 mm depth)',
       image: __dbAsset('ulaw-tapemeasure-65x100x48.jpg'),
       basePrice: 44.00,
-      toolWidth: 91.5,
-      toolTopDepth: 44.2,
-      toolBotDepth: 44.2,
-      toolHeight: 84.0,
+      toolWidth: 96.0,
+      toolTopDepth: 44.0,
+      toolBotDepth: 44.0,
+      toolHeight: 85.0,
       toolGrab: 30.0,
       toolBladeLength: 0,
-      defaultChannelWidth: 95,
-      defaultChannelHeight: 69,
+      defaultChannelWidth: 100,
+      defaultChannelHeight: 65,
       defaultClampDepth: 50,
       defaultTopGap: 42,
       defaultBotGap: 42,
@@ -1028,14 +1078,14 @@ window.ULAW_CATALOG = (function () {
       useTopBackstop: false,
       useTipSocket: false,
       recommendedPouch: 'molle_direct',
-      description: 'Official ULAW Preset #20 (42/42 H69 · 69X95X50): Custom low-profile MOLLE channel with 3.0 mm front wall, 6.0 mm rounded outer vertical corners, and a 1.26 mm symmetric dual-sided sine wave clamp (UseVChannel = 0) for effortless 1-hand draw.'
+      description: 'Updated to ULAW DB #25 (42/42 H65 · 65×100×50): Low-profile MOLLE channel with compact crown front shape, 3.0 mm front wall, and 1.26 mm symmetric dual-sided sine wave clamp for effortless 1-hand draw.'
     },
     {
       id: 'milwaukee-stud-25ft-tape',
       brand: 'Milwaukee',
       model: 'STUD™ / Wide Blade 25 ft Framing Tape Measure',
       mpn: '48-22-9925',
-      aliases: ['25 ft Tape Measure', 'DeWalt ToughSeries 25ft', 'Stanley FatMax 25ft', '33-725', '48-22-0225'],
+      aliases: ['25 ft Tape Measure', 'DeWalt ToughSeries 25ft', '48-22-0225'],
       category: 'Tape Measures & Levels',
       presetName: '25 ft Framing Tape Measure',
       image: __dbAsset('ulaw-tapemeasure-65x100x48.jpg'),
@@ -1091,9 +1141,9 @@ window.ULAW_CATALOG = (function () {
     {
       id: 'stabila-torpedo-level-81sm',
       brand: 'Stabila / Empire',
-      model: '8" / 9" Magnetic Torpedo Spirit Level',
+      model: '8" / 9" Magnetic Torpedo Spirit Level (60 mm Channel)',
       mpn: '25100',
-      aliases: ['Torpedo Level', 'Spirit Level', 'Empire em81.9', 'Milwaukee Billet Level 48-22-5107', 'Klein 935RB'],
+      aliases: ['Torpedo Level', 'Spirit Level', 'Empire em81.9', 'Klein 935RB'],
       category: 'Tape Measures & Levels',
       presetName: '8" Torpedo Spirit Level (Uniform)',
       image: __dbAsset('ulaw-level-125x60.jpg'),
@@ -1145,6 +1195,996 @@ window.ULAW_CATALOG = (function () {
       useTipSocket: false,
       recommendedPouch: 'single_30',
       description: 'Official ULAW Preset #8 (12/6 H175 · 175X30): Protects honed bevel-edge chisel blades while gripping the tapered tang and bolster securely without dulling the cutting edge.'
+    },
+
+    // --- HAMMERS (ULAW_DropLeg_Hammer.json + DB #47/#48) ---
+    {
+      id: 'milwaukee-16oz-wood-hammer-head-only',
+      brand: 'Milwaukee',
+      model: '16 oz Wooden Handle Hammer — Head-Only 65 mm MOLLE',
+      mpn: '48-22-9018',
+      aliases: ['Hammer', 'Milwaukee Hammer', '16oz Hammer', 'Wooden Hammer', 'Claw Hammer', 'Head-Only Hammer'],
+      category: 'Hammers',
+      presetName: 'Milwaukee 16oz Wooden Hammer (Head-Only 65mm MOLLE)',
+      isHammer: true,
+      clampMarkOverride: 'HEAD-ONLY H65',
+      image: __dbAsset('ulaw-belt-hero-hammer-side.jpg'),
+      basePrice: 15.00,
+      toolWidth: 48.6,
+      toolTopDepth: 32.08,
+      toolBotDepth: 32.08,
+      toolHeight: 335.0,
+      toolGrab: 60.0,
+      toolBladeLength: 0,
+      defaultChannelWidth: 48,
+      defaultChannelHeight: 65,
+      defaultClampDepth: 36,
+      defaultTopGap: 36,
+      defaultBotGap: 36,
+      useVChannel: false,
+      vChannelAngle: 0,
+      useNibSeal: false,
+      useTopBackstop: false,
+      useTipSocket: false,
+      recommendedPouch: 'custom',
+      description: 'Compact 65 mm MOLLE head-only holster (ULAW_DropLeg_Hammer #01) with Ø36 mm bell pocket, funnel neck slot, and 2.52 mm/4.00 mm/0.60R over-center retention lock for Milwaukee 16 oz hickory-handle hammers.'
+    },
+    {
+      id: 'milwaukee-16oz-wood-hammer-dropleg',
+      brand: 'Milwaukee',
+      model: '16 oz Wooden Handle Hammer — 3-Stage Drop-Leg MOLLE',
+      mpn: '48-22-9018-DL',
+      aliases: ['Drop-Leg Hammer', 'Drop Leg Hammer', 'Milwaukee Hammer', '48-22-9018', '3-Stage Hammer'],
+      category: 'Hammers',
+      presetName: 'Milwaukee 16oz Hammer 48-22-9018 (3-Stage Drop-Leg)',
+      isHammer: true,
+      clampMarkOverride: 'DROP-LEG H65',
+      image: __dbAsset('ulaw-belt-hero-hammer-side.jpg'),
+      basePrice: 15.00,
+      toolWidth: 46.0,
+      toolTopDepth: 36.0,
+      toolBotDepth: 36.0,
+      toolHeight: 335.0,
+      toolGrab: 60.0,
+      toolBladeLength: 0,
+      defaultChannelWidth: 48,
+      defaultChannelHeight: 65,
+      defaultClampDepth: 38,
+      defaultTopGap: 36,
+      defaultBotGap: 36,
+      useVChannel: false,
+      vChannelAngle: 0,
+      useNibSeal: false,
+      useTopBackstop: false,
+      useTipSocket: false,
+      recommendedPouch: 'custom',
+      description: '3-Stage Drop-Leg MOLLE hammer rig (ULAW_DropLeg_Hammer #00) with tri-glide clamp mount, 65 mm MOLLE upper cradle, Ø36 mm head lock, and open flared lower handle guide.'
+    },
+    {
+      id: 'milwaukee-16oz-wood-hammer-passthrough',
+      brand: 'Milwaukee',
+      model: '16 oz Wooden Handle Hammer — Open Pass-Through (Hourglass / Lo-Rider)',
+      mpn: '48-22-9018-PT',
+      aliases: ['Pass-Through Hammer', 'Hourglass Hammer', 'Lo-Rider Hammer', 'Milwaukee Hammer', '48-22-9018'],
+      category: 'Hammers',
+      presetName: 'Milwaukee 16oz Hammer 48-22-9018 (Hourglass / Lo-Rider)',
+      isHammer: true,
+      clampMarkOverride: 'PASS-THRU H65',
+      image: __dbAsset('ulaw-belt-hero-hammer-side.jpg'),
+      basePrice: 15.00,
+      toolWidth: 46.0,
+      toolTopDepth: 36.0,
+      toolBotDepth: 36.0,
+      toolHeight: 335.0,
+      toolGrab: 60.0,
+      toolBladeLength: 0,
+      defaultChannelWidth: 50,
+      defaultChannelHeight: 65,
+      defaultClampDepth: 40,
+      defaultTopGap: 36,
+      defaultBotGap: 36,
+      useVChannel: false,
+      vChannelAngle: 0,
+      useNibSeal: false,
+      useTopBackstop: false,
+      useTipSocket: false,
+      recommendedPouch: 'custom',
+      description: 'Open-bottom Flat-Back Half-Oval Pass-Through sleeve (DB #47/#48) in 65 mm MOLLE height with 3.2 mm walls and 4-sided X+Z funnel flare — available in Hourglass anti-snag or Lo-Rider short-ring profile.'
+    },
+    {
+      id: 'milwaukee-16oz-metal-hammer-head-only',
+      brand: 'Milwaukee',
+      model: '16 oz Forged Steel / Metal Hammer — Head-Only 65 mm MOLLE',
+      mpn: '48-22-9016',
+      aliases: ['Metal Hammer', 'Steel Hammer', 'Forged Hammer', 'Milwaukee Hammer', 'Framing Hammer'],
+      category: 'Hammers',
+      presetName: 'Milwaukee 16oz Metal Hammer (Head-Only 65mm MOLLE)',
+      isHammer: true,
+      clampMarkOverride: 'HEAD-ONLY H65',
+      image: __dbAsset('ulaw-belt-hero-hammer-side.jpg'),
+      basePrice: 15.00,
+      toolWidth: 42.0,
+      toolTopDepth: 30.0,
+      toolBotDepth: 30.0,
+      toolHeight: 330.0,
+      toolGrab: 60.0,
+      toolBladeLength: 0,
+      defaultChannelWidth: 44,
+      defaultChannelHeight: 65,
+      defaultClampDepth: 34,
+      defaultTopGap: 30,
+      defaultBotGap: 30,
+      useVChannel: false,
+      vChannelAngle: 0,
+      useNibSeal: false,
+      useTopBackstop: false,
+      useTipSocket: false,
+      recommendedPouch: 'custom',
+      description: 'Head-only 65 mm MOLLE holster (ULAW_DropLeg_Hammer #02) engineered for forged steel hammers with Ø30 mm bell lock, 8.5 mm rectangular neck slot, and 2.52 mm/4.00 mm/0.60R over-center retention.'
+    },
+    {
+      id: 'universal-16oz-hammer-lorider',
+      brand: 'Universal / Standard',
+      model: '16 oz Claw / Framing Hammer — Lo-Rider Oval 65 mm MOLLE',
+      mpn: 'ULAW-HAM-16',
+      aliases: ['Universal Hammer', 'Claw Hammer', 'Framing Hammer', 'Lo-Rider', '16oz Hammer', 'Hammer Holster'],
+      category: 'Hammers',
+      presetName: 'Universal 16oz Hammer Lower Channel (Lo-Rider Oval 65mm)',
+      isHammer: true,
+      clampMarkOverride: 'LO-RIDER H65',
+      image: __dbAsset('ulaw-belt-hero-hammer-side.jpg'),
+      basePrice: 15.00,
+      toolWidth: 48.6,
+      toolTopDepth: 36.0,
+      toolBotDepth: 36.0,
+      toolHeight: 335.0,
+      toolGrab: 60.0,
+      toolBladeLength: 0,
+      defaultChannelWidth: 52,
+      defaultChannelHeight: 65,
+      defaultClampDepth: 40,
+      defaultTopGap: 36,
+      defaultBotGap: 36,
+      useVChannel: false,
+      vChannelAngle: 0,
+      useNibSeal: false,
+      useTopBackstop: false,
+      useTipSocket: false,
+      recommendedPouch: 'custom',
+      description: 'Universal 1-column 65 mm MOLLE Lo-Rider oval lower sleeve (ULAW_DropLeg_Hammer #03) with 36 mm backplate, 8 mm top funnel flare, and reinforced 3.2 mm wall for 16 oz claw and framing hammers.'
+    },
+
+    // --- PIPE CUTTERS (DB #31/#32) ---
+    {
+      id: 'milwaukee-1in-pipe-cutters',
+      brand: 'Milwaukee',
+      model: '1" Close-Quarters / Ratcheting Pipe Cutters',
+      mpn: '48-22-4200',
+      aliases: ['Pipe Cutter', 'Pipe Cutters', 'Tubing Cutter', 'PVC Cutter', 'PEX Cutter', 'Copper Cutter', '48-22-4202'],
+      category: 'Pipe Cutters',
+      presetName: 'Milwaukee 1" Pipe Cutters',
+      image: __dbAsset('ulaw-belt-hero-jobsite.jpg'),
+      basePrice: 15.00,
+      toolWidth: 59.0,
+      toolTopDepth: 22.0,
+      toolBotDepth: 22.0,
+      toolHeight: 224.0,
+      toolGrab: 120.0,
+      toolBladeLength: 0,
+      defaultChannelWidth: 60,
+      defaultChannelHeight: 125,
+      defaultClampDepth: 28,
+      defaultTopGap: 20,
+      defaultBotGap: 20,
+      useVChannel: true,
+      vChannelAngle: 15.0,
+      useNibSeal: false,
+      useTopBackstop: false,
+      useTipSocket: false,
+      recommendedPouch: 'custom',
+      description: 'Custom 28 mm deep 125×60 mm ULAW channel (DB #31/#32) with 8 mm outer corner fillets engineered for Milwaukee 1" close-quarters and ratcheting PVC/PEX pipe cutters.'
+    },
+
+    // --- ADDITIONAL PLIERS (DB #35, #36, #56, #61) ---
+    {
+      id: 'milwaukee-7in-diagonal-cutters',
+      brand: 'Milwaukee',
+      model: '7" Diagonal Cutting Pliers',
+      mpn: '48-22-6107',
+      aliases: ['Diagonal Cutters', 'Side Cutters', 'Dykes', 'Milwaukee Cutters'],
+      category: 'Pliers & Wrenches',
+      presetName: 'Milwaukee 7in diagonal cutting pliers',
+      image: __dbAsset('ulaw-pliers-100x60.jpg'),
+      basePrice: 10.00,
+      toolWidth: 58.0,
+      toolTopDepth: 12.0,
+      toolBotDepth: 12.0,
+      toolHeight: 200.0,
+      toolGrab: 120.0,
+      toolBladeLength: 0,
+      defaultChannelWidth: 60,
+      defaultChannelHeight: 100,
+      defaultClampDepth: 24,
+      defaultTopGap: 10,
+      defaultBotGap: 10,
+      useVChannel: true,
+      vChannelAngle: 8.0,
+      useNibSeal: false,
+      useTopBackstop: false,
+      useTipSocket: false,
+      recommendedPouch: 'single_60',
+      description: 'Calibrated to ULAW DB #35: 100×60 mm dual-strap MOLLE channel with 8° V-channel rib for Milwaukee 7" diagonal cutting pliers.'
+    },
+    {
+      id: 'milwaukee-6in-diagonal-cutters',
+      brand: 'Milwaukee',
+      model: '6" Diagonal Cutting Pliers',
+      mpn: '48-22-6106',
+      aliases: ['6in Diagonal Cutters', 'Side Cutters', 'Dykes', 'Milwaukee Cutters'],
+      category: 'Pliers & Wrenches',
+      presetName: 'Milwaukee 6in diagonal cutting pliers',
+      image: __dbAsset('ulaw-pliers-100x60.jpg'),
+      basePrice: 10.00,
+      toolWidth: 58.0,
+      toolTopDepth: 15.0,
+      toolBotDepth: 10.0,
+      toolHeight: 160.0,
+      toolGrab: 65.0,
+      toolBladeLength: 0,
+      defaultChannelWidth: 60,
+      defaultChannelHeight: 100,
+      defaultClampDepth: 24,
+      defaultTopGap: 12,
+      defaultBotGap: 8,
+      useVChannel: true,
+      vChannelAngle: 8.0,
+      useNibSeal: false,
+      useTopBackstop: false,
+      useTipSocket: false,
+      recommendedPouch: 'single_60',
+      description: 'Calibrated to ULAW DB #56: Tapered 12/8 mm wave spring with 8° V-channel centering inside a compact 100×60 mm channel for Milwaukee 6" diagonal cutters.'
+    },
+    {
+      id: 'milwaukee-6in-pliers',
+      brand: 'Milwaukee',
+      model: '6" Slip-Joint / Combination Pliers',
+      mpn: '48-22-6206',
+      aliases: ['Slip-Joint Pliers', 'Slip Joint', 'Combination Pliers', '6inch Pliers'],
+      category: 'Pliers & Wrenches',
+      presetName: 'Milwaukee 6inch pliers',
+      image: __dbAsset('ulaw-pliers-100x60.jpg'),
+      basePrice: 10.00,
+      toolWidth: 40.0,
+      toolTopDepth: 16.0,
+      toolBotDepth: 10.28,
+      toolHeight: 165.0,
+      toolGrab: 100.0,
+      toolBladeLength: 0,
+      defaultChannelWidth: 60,
+      defaultChannelHeight: 100,
+      defaultClampDepth: 24,
+      defaultTopGap: 14,
+      defaultBotGap: 8,
+      useVChannel: true,
+      vChannelAngle: 10.0,
+      useNibSeal: false,
+      useTopBackstop: false,
+      useTipSocket: false,
+      recommendedPouch: 'single_60',
+      description: 'Calibrated to ULAW DB #36: Tapered 14/8 mm retention with 10° V-channel rib in a 100×60 mm channel for Milwaukee 6" slip-joint and combination pliers.'
+    },
+    {
+      id: 'milwaukee-needle-nose-pliers',
+      brand: 'Milwaukee',
+      model: 'Long Needle-Nose Pliers (30 mm 1-Lane)',
+      mpn: '48-22-6101',
+      aliases: ['Needle Nose Pliers', 'Long Nose Pliers', 'Milwaukee Needle Nose'],
+      category: 'Pliers & Wrenches',
+      presetName: 'Milwaukee Needle Nose Pliers',
+      image: __dbAsset('ulaw-pliers-100x60.jpg'),
+      basePrice: 8.00,
+      toolWidth: 29.0,
+      toolTopDepth: 11.9,
+      toolBotDepth: 10.8,
+      toolHeight: 210.0,
+      toolGrab: 120.0,
+      toolBladeLength: 0,
+      defaultChannelWidth: 30,
+      defaultChannelHeight: 100,
+      defaultClampDepth: 24,
+      defaultTopGap: 10,
+      defaultBotGap: 8,
+      useVChannel: true,
+      vChannelAngle: 15.0,
+      useNibSeal: false,
+      useTopBackstop: true,
+      useTipSocket: false,
+      recommendedPouch: 'single_30',
+      description: 'Calibrated to ULAW DB #61: Slim single pistol mag-pouch 100×30 mm 1-lane holster with 15° V-channel and S2 top backstop for Milwaukee needle-nose pliers.'
+    },
+
+    // --- ADDITIONAL WRENCHES / PLIERS WRENCHES (DB #34, #63) ---
+    {
+      id: 'knipex-7in-pliers-wrench',
+      brand: 'Knipex',
+      model: '7-1/4" Pliers Wrench (180 mm)',
+      mpn: '86 03 180',
+      aliases: ['Pliers Wrench', 'Plier Wrench', 'Knipex Pliers Wrench', '86 01 180', 'Smooth Jaw Wrench'],
+      category: 'Pliers & Wrenches',
+      presetName: 'Knipex 7in plier wrench',
+      image: __dbAsset('ulaw-pliers-100x60.jpg'),
+      basePrice: 10.00,
+      toolWidth: 42.0,
+      toolTopDepth: 14.5,
+      toolBotDepth: 14.5,
+      toolHeight: 180.0,
+      toolGrab: 100.0,
+      toolBladeLength: 85.0,
+      defaultChannelWidth: 45,
+      defaultChannelHeight: 100,
+      defaultClampDepth: 24,
+      defaultTopGap: 12,
+      defaultBotGap: 12,
+      useVChannel: true,
+      vChannelAngle: 10.0,
+      useNibSeal: false,
+      useTopBackstop: false,
+      useTipSocket: false,
+      recommendedPouch: 'single_45',
+      description: 'Calibrated to ULAW DB #34: Mid-size 100×45 mm MOLLE channel with 12/12 mm wave spring and 10° V-channel engineered for Knipex 7-1/4" Pliers Wrench (86 03 180).'
+    },
+    {
+      id: 'milwaukee-7in-pliers-wrench',
+      brand: 'Milwaukee',
+      model: '7" Hex-Jaw Pliers Wrench',
+      mpn: '48-22-6407',
+      aliases: ['Pliers Wrench', 'Plier Wrench', 'Milwaukee Wrench', 'Smooth Jaw Wrench'],
+      category: 'Pliers & Wrenches',
+      presetName: 'Milwaukee 7in Pliers Wrench',
+      image: __dbAsset('ulaw-pliers-100x60.jpg'),
+      basePrice: 10.00,
+      toolWidth: 48.0,
+      toolTopDepth: 16.5,
+      toolBotDepth: 13.5,
+      toolHeight: 180.0,
+      toolGrab: 90.0,
+      toolBladeLength: 0,
+      defaultChannelWidth: 45,
+      defaultChannelHeight: 100,
+      defaultClampDepth: 24,
+      defaultTopGap: 12,
+      defaultBotGap: 12,
+      useVChannel: true,
+      vChannelAngle: 15.0,
+      useNibSeal: false,
+      useTopBackstop: false,
+      useTipSocket: false,
+      recommendedPouch: 'single_45',
+      description: 'Calibrated to ULAW DB #63: Mid-size 100×45 mm channel with 10 mm raised floor and uniform 12/12 mm wave spring for Milwaukee 7" hex-jaw pliers wrenches.'
+    },
+
+    // --- ADDITIONAL UTILITY KNIVES (DB #26, #45) ---
+    {
+      id: 'milwaukee-fastback-1501',
+      brand: 'Milwaukee',
+      model: 'FASTBACK™ Flip Utility Knife (High-Floor H100)',
+      mpn: '48-22-1501',
+      aliases: ['48-22-1501', 'Fastback', 'Flip Knife', 'Folding Utility Knife'],
+      category: 'Utility & Folding Knives',
+      presetName: 'Milwaukee Fastback 48-22-1501 (H100-95 HF)',
+      image: __dbAsset('ulaw-knife-100x30.jpg'),
+      basePrice: 8.00,
+      toolWidth: 29.0,
+      toolTopDepth: 15.5,
+      toolBotDepth: 15.5,
+      toolHeight: 120.0,
+      toolGrab: 50.0,
+      toolBladeLength: 0,
+      defaultChannelWidth: 30,
+      defaultChannelHeight: 100,
+      defaultClampDepth: 24,
+      defaultTopGap: 14,
+      defaultBotGap: 14,
+      useVChannel: false,
+      vChannelAngle: 0,
+      useNibSeal: false,
+      useTopBackstop: false,
+      useTipSocket: false,
+      recommendedPouch: 'single_30',
+      description: 'Calibrated to ULAW DB #45: High-floor 100×30 mm single pistol mag-pouch channel with symmetric dual-wave clamp for Milwaukee FASTBACK™ 48-22-1501.'
+    },
+    {
+      id: 'milwaukee-fastback-1502',
+      brand: 'Milwaukee',
+      model: 'FASTBACK™ Folding Utility Knife w/ Blade Storage',
+      mpn: '48-22-1502',
+      aliases: ['48-22-1502', 'Fastback', 'Blade Storage', 'Folding Utility Knife'],
+      category: 'Utility & Folding Knives',
+      presetName: 'Milwaukee fastback 48-22-1502',
+      image: __dbAsset('ulaw-knife-100x30.jpg'),
+      basePrice: 8.00,
+      toolWidth: 29.5,
+      toolTopDepth: 19.0,
+      toolBotDepth: 19.0,
+      toolHeight: 115.0,
+      toolGrab: 50.0,
+      toolBladeLength: 0,
+      defaultChannelWidth: 30,
+      defaultChannelHeight: 100,
+      defaultClampDepth: 24,
+      defaultTopGap: 16,
+      defaultBotGap: 16,
+      useVChannel: true,
+      vChannelAngle: 15.0,
+      useNibSeal: false,
+      useTopBackstop: false,
+      useTipSocket: false,
+      recommendedPouch: 'single_30',
+      description: 'Calibrated to ULAW DB #26: 100×30 mm holster with 1.26 mm low-effort PETG wave wall tailored to the wider 19 mm FASTBACK™ 48-22-1502 blade-storage body.'
+    },
+
+    // --- ADDITIONAL SCISSORS & SHEARS (DB #27, #57, #58) ---
+    {
+      id: 'milwaukee-9in-jobsite-scissors',
+      brand: 'Milwaukee',
+      model: '9" Jobsite Straight Scissors',
+      mpn: '48-22-4041',
+      aliases: ['Scissors', '9inch Scissors', 'Jobsite Scissors', 'Milwaukee Scissors'],
+      category: 'Utility & Folding Knives',
+      presetName: 'Milwaukee 9inch scissors',
+      image: __dbAsset('ulaw-belt-hero-jobsite.jpg'),
+      basePrice: 9.00,
+      toolWidth: 15.0,
+      toolTopDepth: 6.0,
+      toolBotDepth: 5.81,
+      toolHeight: 180.0,
+      toolGrab: 70.0,
+      toolBladeLength: 100.0,
+      defaultChannelWidth: 30,
+      defaultChannelHeight: 125,
+      defaultClampDepth: 24,
+      defaultTopGap: 4,
+      defaultBotGap: 4,
+      useVChannel: true,
+      vChannelAngle: 15.0,
+      useNibSeal: false,
+      useTopBackstop: false,
+      useTipSocket: false,
+      recommendedPouch: 'single_30',
+      description: 'Calibrated to ULAW DB #27: Slim 125×30 mm holster sized to the 100 mm straight blade shank of Milwaukee 9" jobsite scissors.'
+    },
+    {
+      id: 'sk-8in-shears',
+      brand: 'SK',
+      model: '8" Heavy-Duty Shop Shears (Fanned 2-Lane)',
+      mpn: 'SK-SH8',
+      aliases: ['SK Shears', 'SK 8in Shears', 'Shop Shears', 'Heavy-Duty Shears', 'Scissors'],
+      category: 'Utility & Folding Knives',
+      presetName: 'SK 8in shears',
+      image: __dbAsset('ulaw-belt-hero-jobsite.jpg'),
+      basePrice: 8.00,
+      toolWidth: 23.0,
+      toolTopDepth: 10.0,
+      toolBotDepth: 9.0,
+      toolHeight: 200.0,
+      toolGrab: 120.0,
+      toolBladeLength: 0,
+      defaultChannelWidth: 30,
+      defaultChannelHeight: 100,
+      defaultClampDepth: 24,
+      defaultTopGap: 8,
+      defaultBotGap: 6,
+      useVChannel: true,
+      vChannelAngle: 18.5,
+      useNibSeal: false,
+      useTopBackstop: true,
+      useTipSocket: false,
+      recommendedPouch: 'single_30',
+      description: 'Calibrated to ULAW DB #57: 18.5° V-channel, 8° fanned 2-lane clearance, and staged top backstop inside a 100×30 mm channel for SK 8" heavy-duty shears.'
+    },
+    {
+      id: 'sk-9in-shears',
+      brand: 'SK',
+      model: '9" Heavy-Duty Shop Shears (Long-Bow Anti-Twist)',
+      mpn: 'SK-SH9',
+      aliases: ['SK Shears', 'SK 9in Shears', 'Shop Shears', 'Long-Bow Shears', 'Scissors'],
+      category: 'Utility & Folding Knives',
+      presetName: 'SK 9in shears',
+      image: __dbAsset('ulaw-belt-hero-jobsite.jpg'),
+      basePrice: 10.00,
+      toolWidth: 36.0,
+      toolTopDepth: 10.5,
+      toolBotDepth: 10.5,
+      toolHeight: 160.0,
+      toolGrab: 120.0,
+      toolBladeLength: 70.0,
+      defaultChannelWidth: 45,
+      defaultChannelHeight: 100,
+      defaultClampDepth: 24,
+      defaultTopGap: 18,
+      defaultBotGap: 4,
+      useVChannel: true,
+      vChannelAngle: 18.5,
+      useNibSeal: false,
+      useTopBackstop: true,
+      useTipSocket: false,
+      recommendedPouch: 'single_45',
+      description: 'Calibrated to ULAW DB #58: Features dual Long-Bow anti-twist springs with diagonal CCW detent crest and 18.5° V-channel inside a 100×45 mm channel for SK 9" shears.'
+    },
+
+    // --- ADDITIONAL MARKERS (DB #37, #46, #66, #67) ---
+    {
+      id: 'pica-big-ink-tpu-bushing',
+      brand: 'Pica',
+      model: 'Pica BIG Ink® Smart-Use Marker XL (TPU 95A Funnel Bushing)',
+      mpn: '170/46-TPU',
+      aliases: ['Pica Big Ink', 'TPU Bushing', 'Funnel Bushing', 'Nib Seal', 'Capless Marker'],
+      category: 'Markers & Pencils',
+      presetName: 'Pica BIG Ink (TPU Funnel Bushing H100-95)',
+      image: __dbAsset('ulaw-marker-125x30.jpg'),
+      basePrice: 8.00,
+      toolWidth: 18.54,
+      toolTopDepth: 18.54,
+      toolBotDepth: 5.1,
+      toolHeight: 150.0,
+      toolGrab: 40.0,
+      toolBladeLength: 0,
+      defaultChannelWidth: 30,
+      defaultChannelHeight: 100,
+      defaultClampDepth: 24,
+      defaultTopGap: 16,
+      defaultBotGap: 4,
+      useVChannel: true,
+      vChannelAngle: 18.0,
+      useNibSeal: true,
+      nibSealDia: 9.0,
+      useTopBackstop: false,
+      useTipSocket: false,
+      recommendedPouch: 'single_30',
+      description: 'Calibrated to ULAW DB #46: Uses a replaceable snap-in TPU 95A airtight funnel bushing on a compact 100×30 mm channel so uncapped Pica BIG Ink® markers stay wet longer.'
+    },
+    {
+      id: 'pica-visor-permanent',
+      brand: 'Pica',
+      model: 'Pica Visor Permanent Industrial Marker',
+      mpn: '990/40',
+      aliases: ['Pica Visor', 'Visor Marker', 'Industrial Marker', 'Wax Marker'],
+      category: 'Markers & Pencils',
+      presetName: 'Pica Visor',
+      image: __dbAsset('ulaw-marker-125x30.jpg'),
+      basePrice: 8.00,
+      toolWidth: 18.36,
+      toolTopDepth: 16.1,
+      toolBotDepth: 14.26,
+      toolHeight: 124.0,
+      toolGrab: 35.0,
+      toolBladeLength: 0,
+      defaultChannelWidth: 30,
+      defaultChannelHeight: 100,
+      defaultClampDepth: 24,
+      defaultTopGap: 14,
+      defaultBotGap: 12,
+      useVChannel: true,
+      vChannelAngle: 10.0,
+      useNibSeal: false,
+      useTopBackstop: false,
+      useTipSocket: false,
+      recommendedPouch: 'single_30',
+      description: 'Calibrated to ULAW DB #37: Compact 100×30 mm holster with 10° V-channel for Pica Visor twist-feed permanent industrial markers.'
+    },
+    {
+      id: 'milwaukee-inkzall-marker',
+      brand: 'Milwaukee',
+      model: 'INKZALL™ Jobsite Marker (w/ Airtight Nib Seal)',
+      mpn: '48-22-3100',
+      aliases: ['Milwaukee Inkzall', 'Inkzall', 'Jobsite Marker', 'Nib Seal Marker', 'Permanent Marker'],
+      category: 'Markers & Pencils',
+      presetName: 'Milwaukee Inkzall Marker',
+      image: __dbAsset('ulaw-marker-125x30.jpg'),
+      basePrice: 8.00,
+      toolWidth: 21.0,
+      toolTopDepth: 21.0,
+      toolBotDepth: 5.0,
+      toolHeight: 135.0,
+      toolGrab: 50.0,
+      toolBladeLength: 0,
+      defaultChannelWidth: 30,
+      defaultChannelHeight: 100,
+      defaultClampDepth: 24,
+      defaultTopGap: 18,
+      defaultBotGap: 4,
+      useVChannel: true,
+      vChannelAngle: 15.0,
+      useNibSeal: true,
+      nibSealDia: 8.6,
+      useTopBackstop: false,
+      useTipSocket: false,
+      recommendedPouch: 'single_30',
+      description: 'Calibrated to ULAW DB #66: Features integral Ø8.6 mm airtight cylindrical nib seal so uncapped Milwaukee INKZALL™ jobsite markers stay ready without drying out.'
+    },
+    {
+      id: 'milwaukee-inkzall-tpu-bushing',
+      brand: 'Milwaukee',
+      model: 'INKZALL™ Jobsite Marker (TPU 95A Funnel Bushing)',
+      mpn: '48-22-3100-TPU',
+      aliases: ['Milwaukee Inkzall', 'Inkzall', 'TPU Bushing', 'Funnel Bushing', 'Nib Seal Marker'],
+      category: 'Markers & Pencils',
+      presetName: 'Milwaukee Inkzall Marker (TPU Funnel Bushing)',
+      image: __dbAsset('ulaw-marker-125x30.jpg'),
+      basePrice: 8.00,
+      toolWidth: 21.0,
+      toolTopDepth: 21.0,
+      toolBotDepth: 5.0,
+      toolHeight: 135.0,
+      toolGrab: 50.0,
+      toolBladeLength: 0,
+      defaultChannelWidth: 30,
+      defaultChannelHeight: 100,
+      defaultClampDepth: 24,
+      defaultTopGap: 18,
+      defaultBotGap: 4,
+      useVChannel: true,
+      vChannelAngle: 15.0,
+      useNibSeal: true,
+      nibSealDia: 8.6,
+      useTopBackstop: false,
+      useTipSocket: false,
+      recommendedPouch: 'single_30',
+      description: 'Calibrated to ULAW DB #67: Pairs a 100×30 mm clamp with a snap-in TPU 95A airtight funnel bushing for smooth, self-sealing Milwaukee INKZALL™ carry.'
+    },
+
+    // --- ADDITIONAL SCREWDRIVERS (DB #28, #29, #38, #39, #59 + Built-in #21) ---
+    {
+      id: 'standard-screwdriver-2x100',
+      brand: 'Universal / Standard',
+      model: '#2 × 100 mm Phillips Screwdriver (30 mm Fanned)',
+      mpn: 'PH2-100',
+      aliases: ['#2x100', 'Phillips #2', 'Screwdriver #2x100', 'Standard Screwdriver'],
+      category: 'Screwdrivers',
+      presetName: 'Screwdriver #2x100',
+      image: __dbAsset('ulaw-screwdrivers-100x30.jpg'),
+      basePrice: 8.00,
+      toolWidth: 9.15,
+      toolTopDepth: 9.0,
+      toolBotDepth: 5.81,
+      toolHeight: 180.0,
+      toolGrab: 100.0,
+      toolBladeLength: 100.0,
+      defaultChannelWidth: 30,
+      defaultChannelHeight: 100,
+      defaultClampDepth: 24,
+      defaultTopGap: 6,
+      defaultBotGap: 4,
+      useVChannel: true,
+      vChannelAngle: 15.0,
+      useNibSeal: false,
+      useTopBackstop: true,
+      useTipSocket: true,
+      recommendedPouch: 'single_30',
+      description: 'Calibrated to ULAW DB #28: Fanned 100×30 mm channel (6.4° fan angle) with 6/4 mm shank clamp, staged top backstop, and 45° tip-centering socket.'
+    },
+    {
+      id: 'standard-screwdriver-2x100-60mm',
+      brand: 'Universal / Standard',
+      model: '#2 × 100 mm Multi-Lane Screwdriver Set (60 mm Fanned)',
+      mpn: 'PH2-100-60',
+      aliases: ['#2x100x60mm', 'Multi-Lane Screwdriver', 'Fanned Screwdriver', 'Phillips #2'],
+      category: 'Screwdrivers',
+      presetName: 'Screwdriver #2x100x60mm',
+      image: __dbAsset('ulaw-screwdrivers-100x30.jpg'),
+      basePrice: 10.00,
+      toolWidth: 8.0,
+      toolTopDepth: 8.0,
+      toolBotDepth: 5.81,
+      toolHeight: 230.0,
+      toolGrab: 130.0,
+      toolBladeLength: 100.0,
+      defaultChannelWidth: 60,
+      defaultChannelHeight: 100,
+      defaultClampDepth: 24,
+      defaultTopGap: 6,
+      defaultBotGap: 4,
+      useVChannel: true,
+      vChannelAngle: 15.0,
+      useNibSeal: false,
+      useTopBackstop: true,
+      useTipSocket: true,
+      recommendedPouch: 'single_60',
+      description: 'Calibrated to ULAW DB #29: Wide 100×60 mm multi-lane fanned organizer (13.3° fan spread) holding multiple #2 × 100 mm screwdrivers cleanly side by side.'
+    },
+    {
+      id: 'standard-screwdriver-2x125-bolster',
+      brand: 'Universal / Standard',
+      model: '#2 × 125 mm Phillips Screwdriver (Rim Bolster Saddle)',
+      mpn: 'PH2-125-RB',
+      aliases: ['#2x125', 'Rim Bolster', 'Phillips #2', 'Screwdriver #2x125'],
+      category: 'Screwdrivers',
+      presetName: 'Screwdriver #2x125',
+      image: __dbAsset('ulaw-screwdrivers-100x30.jpg'),
+      basePrice: 8.00,
+      toolWidth: 9.15,
+      toolTopDepth: 9.0,
+      toolBotDepth: 5.81,
+      toolHeight: 180.0,
+      toolGrab: 80.0,
+      toolBladeLength: 125.0,
+      defaultChannelWidth: 30,
+      defaultChannelHeight: 100,
+      defaultClampDepth: 24,
+      defaultTopGap: 4,
+      defaultBotGap: 4,
+      useVChannel: true,
+      vChannelAngle: 15.0,
+      useNibSeal: false,
+      useTopBackstop: true,
+      useTipSocket: true,
+      recommendedPouch: 'single_30',
+      description: 'Calibrated to ULAW DB #38: Adds a 24 mm upper Rim Bolster V-saddle to arrest wobble on long 125 mm #2 screwdriver shanks inside a 100×30 mm channel.'
+    },
+    {
+      id: 'insulated-screwdriver-1x100',
+      brand: 'Wera / Wiha',
+      model: 'Insulated VDE Screwdriver #1 × 100 mm',
+      mpn: 'VDE-1-100',
+      aliases: ['Insulated Screwdriver', 'VDE Screwdriver', '#1x100', 'Electrician Screwdriver'],
+      category: 'Screwdrivers',
+      presetName: 'Insulated screwdriver #1x100mm',
+      image: __dbAsset('ulaw-screwdrivers-100x30.jpg'),
+      basePrice: 9.00,
+      toolWidth: 6.0,
+      toolTopDepth: 6.0,
+      toolBotDepth: 4.0,
+      toolHeight: 210.0,
+      toolGrab: 95.0,
+      toolBladeLength: 95.0,
+      defaultChannelWidth: 30,
+      defaultChannelHeight: 125,
+      defaultClampDepth: 24,
+      defaultTopGap: 4,
+      defaultBotGap: 2,
+      useVChannel: true,
+      vChannelAngle: 23.0,
+      useNibSeal: false,
+      useTopBackstop: true,
+      useTipSocket: true,
+      recommendedPouch: 'single_30',
+      description: 'Calibrated to ULAW DB #39: 23° V-channel with 4/2 mm insulated-shank grip, tip pitch centering, and staged top backstop for #1 × 100 mm VDE screwdrivers.'
+    },
+    {
+      id: 'insulated-screwdriver-2x100',
+      brand: 'Wera / Wiha',
+      model: 'Insulated VDE Screwdriver #2 × 100 mm (2-Lane Fanned)',
+      mpn: 'VDE-2-100',
+      aliases: ['Insulated Screwdriver', 'VDE Screwdriver', '#2x100', 'Electrician Screwdriver'],
+      category: 'Screwdrivers',
+      presetName: 'Insulated Screwdriver #2',
+      image: __dbAsset('ulaw-screwdrivers-100x30.jpg'),
+      basePrice: 8.00,
+      toolWidth: 9.0,
+      toolTopDepth: 8.5,
+      toolBotDepth: 5.5,
+      toolHeight: 200.0,
+      toolGrab: 110.0,
+      toolBladeLength: 100.0,
+      defaultChannelWidth: 30,
+      defaultChannelHeight: 100,
+      defaultClampDepth: 24,
+      defaultTopGap: 6,
+      defaultBotGap: 4,
+      useVChannel: true,
+      vChannelAngle: 28.0,
+      useNibSeal: false,
+      useTopBackstop: true,
+      useTipSocket: true,
+      recommendedPouch: 'single_30',
+      description: 'Calibrated to ULAW DB #59: Dual-lane 8° fanned 100×30 mm holster with 28° V-channel and S2 top backstop sized for insulated #2 VDE screwdriver shanks.'
+    },
+    {
+      id: 'fanned-2lane-precision-drivers',
+      brand: 'Wera / Wiha',
+      model: 'Fanned 2-Lane Precision Screwdrivers (±4.5°)',
+      mpn: 'PREC-2L',
+      aliases: ['Fanned Precision', '2-Lane Precision', 'Precision Driver', 'Jewelers Screwdriver'],
+      category: 'Screwdrivers',
+      presetName: 'Fanned 2-Lane Precision Screwdrivers (+/-4.5 deg)',
+      image: __dbAsset('ulaw-screwdrivers-100x30.jpg'),
+      basePrice: 8.00,
+      toolWidth: 4.0,
+      toolTopDepth: 4.0,
+      toolBotDepth: 4.0,
+      toolHeight: 150.0,
+      toolGrab: 35.0,
+      toolBladeLength: 75.0,
+      defaultChannelWidth: 30,
+      defaultChannelHeight: 100,
+      defaultClampDepth: 24,
+      defaultTopGap: 2,
+      defaultBotGap: 2,
+      useVChannel: true,
+      vChannelAngle: 15.0,
+      useNibSeal: false,
+      useTopBackstop: true,
+      useTipSocket: true,
+      recommendedPouch: 'single_30',
+      description: 'Official ULAW Built-in Preset #21: Holds two precision drivers angled ±4.5° apart inside one 100×30 mm channel so rotating end caps clear effortlessly.'
+    },
+
+    // --- ADDITIONAL TAPE MEASURES (DB #30, #62, #64, #65) ---
+    {
+      id: 'milwaukee-25ft-tape-1025m',
+      brand: 'Milwaukee',
+      model: '25 ft Compact Tape Measure (Wide Belt Clip Ready)',
+      mpn: '48-22-1025M',
+      aliases: ['48-22-1025M', 'Milwaukee 25ft Tape', 'Wide Belt Clip', '25 ft Tape Measure'],
+      category: 'Tape Measures & Levels',
+      presetName: 'Milwaukee 25ft Tape - 48-22-1025M',
+      image: __dbAsset('ulaw-tapemeasure-65x100x48.jpg'),
+      basePrice: 15.00,
+      toolWidth: 95.0,
+      toolTopDepth: 51.0,
+      toolBotDepth: 51.0,
+      toolHeight: 80.0,
+      toolGrab: 30.0,
+      toolBladeLength: 0,
+      defaultChannelWidth: 99,
+      defaultChannelHeight: 65,
+      defaultClampDepth: 56,
+      defaultTopGap: 48,
+      defaultBotGap: 48,
+      useVChannel: false,
+      vChannelAngle: 0,
+      useNibSeal: false,
+      useTopBackstop: false,
+      useTipSocket: false,
+      recommendedPouch: 'custom',
+      description: 'Calibrated to ULAW DB #65: Compact-front 65 mm low-profile tape holster with 1.26 mm dual-wave retention and Wide Weaver spring-steel belt clip slot.'
+    },
+    {
+      id: 'milwaukee-16ft-wide-tape-1216m',
+      brand: 'Milwaukee',
+      model: '16 ft Wide Blade Tape Measure',
+      mpn: '48-22-1216M',
+      aliases: ['48-22-1216M', '16ft Wide Tape', 'Wide Blade Tape', 'Milwaukee 16ft'],
+      category: 'Tape Measures & Levels',
+      presetName: 'Milwaukee 16ft Wide Tape - 48-22-1216M',
+      image: __dbAsset('ulaw-tapemeasure-65x100x48.jpg'),
+      basePrice: 15.00,
+      toolWidth: 85.0,
+      toolTopDepth: 52.05,
+      toolBotDepth: 52.05,
+      toolHeight: 73.0,
+      toolGrab: 30.0,
+      toolBladeLength: 0,
+      defaultChannelWidth: 89,
+      defaultChannelHeight: 65,
+      defaultClampDepth: 58,
+      defaultTopGap: 50,
+      defaultBotGap: 50,
+      useVChannel: false,
+      vChannelAngle: 0,
+      useNibSeal: false,
+      useTopBackstop: false,
+      useTipSocket: false,
+      recommendedPouch: 'custom',
+      description: 'Calibrated to ULAW DB #30: Deep 58 mm dual-wave holster tailored to the wider 52 mm Milwaukee 16 ft Wide Blade tape body.'
+    },
+    {
+      id: 'stanley-fatmax-25ft-33-725',
+      brand: 'Stanley',
+      model: 'FatMax® 25 ft Tape Measure (Wide Belt Clip Ready)',
+      mpn: '33-725',
+      aliases: ['FatMax', 'Stanley FatMax', '33-725', '25 ft Tape Measure', 'Wide Belt Clip'],
+      category: 'Tape Measures & Levels',
+      presetName: 'Stanley FatMax 25ft Tape (33-725)',
+      image: __dbAsset('ulaw-tapemeasure-65x100x48.jpg'),
+      basePrice: 15.00,
+      toolWidth: 80.25,
+      toolTopDepth: 48.75,
+      toolBotDepth: 48.75,
+      toolHeight: 80.0,
+      toolGrab: 30.0,
+      toolBladeLength: 0,
+      defaultChannelWidth: 84,
+      defaultChannelHeight: 65,
+      defaultClampDepth: 54,
+      defaultTopGap: 46,
+      defaultBotGap: 46,
+      useVChannel: false,
+      vChannelAngle: 0,
+      useNibSeal: false,
+      useTopBackstop: false,
+      useTipSocket: false,
+      recommendedPouch: 'custom',
+      description: 'Calibrated to ULAW DB #64: Compact-front 65 mm holster with 1.26 mm symmetric dual-wave clamp and Wide Weaver belt clip slot built for Stanley FatMax® 25 ft (33-725).'
+    },
+    {
+      id: 'stabila-16ft-tape',
+      brand: 'Stabila',
+      model: '16 ft / 5 m Compact Tape Measure (65 mm Low-Profile)',
+      mpn: '30416',
+      aliases: ['Stabila 16ft', 'Stabila Tape', '16 ft Tape Measure', 'Compact Tape'],
+      category: 'Tape Measures & Levels',
+      presetName: 'Stabila 16ft Tape Measure',
+      image: __dbAsset('ulaw-tapemeasure-65x100x48.jpg'),
+      basePrice: 15.00,
+      toolWidth: 81.2,
+      toolTopDepth: 44.0,
+      toolBotDepth: 44.0,
+      toolHeight: 73.0,
+      toolGrab: 30.0,
+      toolBladeLength: 0,
+      defaultChannelWidth: 86,
+      defaultChannelHeight: 65,
+      defaultClampDepth: 48,
+      defaultTopGap: 42,
+      defaultBotGap: 42,
+      useVChannel: false,
+      vChannelAngle: 0,
+      useNibSeal: false,
+      useTopBackstop: false,
+      useTipSocket: false,
+      recommendedPouch: 'custom',
+      description: 'Calibrated to ULAW DB #62: Ultra-compact 65×86×48 mm MOLLE holster with compact front shape and 1.26 mm dual-wave retention for Stabila 16 ft tape measures.'
+    },
+
+    // --- ADDITIONAL TORPEDO LEVELS (DB #41, #60) ---
+    {
+      id: 'stabila-81sm-torpedo-45mm',
+      brand: 'Stabila',
+      model: '81SM 10" Magnetic Torpedo Level (45 mm Slim Channel)',
+      mpn: '25100-45',
+      aliases: ['81SM', 'Stabila 81SM', 'Stabila Torpedo Level', '10" Torpedo Level', '45mm Level'],
+      category: 'Tape Measures & Levels',
+      presetName: 'Stabila 81SM Torpedo Level',
+      image: __dbAsset('ulaw-level-125x60.jpg'),
+      basePrice: 10.00,
+      toolWidth: 36.5,
+      toolTopDepth: 20.8,
+      toolBotDepth: 20.8,
+      toolHeight: 250.0,
+      toolGrab: 150.0,
+      toolBladeLength: 0,
+      defaultChannelWidth: 45,
+      defaultChannelHeight: 100,
+      defaultClampDepth: 24,
+      defaultTopGap: 18,
+      defaultBotGap: 18,
+      useVChannel: true,
+      vChannelAngle: 15.0,
+      useNibSeal: false,
+      useTopBackstop: false,
+      useTipSocket: false,
+      recommendedPouch: 'single_45',
+      description: 'Calibrated to ULAW DB #41: Slimmer 100×45 mm mid-size MOLLE channel built specifically for the Stabila 81SM 10" magnetic torpedo level.'
+    },
+    {
+      id: 'milwaukee-torpedo-level-45mm',
+      brand: 'Milwaukee',
+      model: 'Billet / Magnetic Torpedo Level (45 mm Slim Channel)',
+      mpn: '48-22-5107',
+      aliases: ['Milwaukee Level', 'Billet Level', 'Torpedo Level', '48-22-5107', '45mm Level'],
+      category: 'Tape Measures & Levels',
+      presetName: 'Milwaukee Torpedo Level',
+      image: __dbAsset('ulaw-level-125x60.jpg'),
+      basePrice: 10.00,
+      toolWidth: 38.0,
+      toolTopDepth: 19.0,
+      toolBotDepth: 19.0,
+      toolHeight: 180.0,
+      toolGrab: 90.0,
+      toolBladeLength: 0,
+      defaultChannelWidth: 45,
+      defaultChannelHeight: 100,
+      defaultClampDepth: 24,
+      defaultTopGap: 16,
+      defaultBotGap: 16,
+      useVChannel: true,
+      vChannelAngle: 15.0,
+      useNibSeal: false,
+      useTopBackstop: false,
+      useTipSocket: false,
+      recommendedPouch: 'single_45',
+      description: 'Calibrated to ULAW DB #60: Compact 100×45 mm channel with 1.26 mm PETG wave spring tailored to Milwaukee billet and magnetic torpedo levels.'
     }
   ];
 
@@ -1153,23 +2193,23 @@ window.ULAW_CATALOG = (function () {
   const CATEGORIES = Array.from(new Set(TOOLS.map(t => t.category)));
 
   /**
-   * ULAW v2.22.52 Real-Time Sizing & Part Marking Engine
+   * ULAW v2.22.67+ Real-Time Sizing & Part Marking Engine
    * Computes exact Clamp Mark, Channel Mark, WaveThickness, Lanes, and Price
    */
   function getRecommendedChannelId(tool) {
     if (!tool) return 'single_30_125';
-    if (tool.defaultClampDepth > 24 || tool.defaultChannelWidth > 60) {
+    if (tool.isHammer || tool.defaultClampDepth > 24 || tool.defaultChannelWidth > 60) {
       return 'custom';
     }
     const hRaw = parseInt(tool.defaultChannelHeight, 10) || 125;
     const h = hRaw <= 100 ? 100 : (hRaw >= 150 ? 150 : 125);
-    const prefix = tool.defaultChannelWidth >= 60 ? 'single_60' : 'single_30';
+    const prefix = tool.defaultChannelWidth >= 60 ? 'single_60' : (tool.defaultChannelWidth >= 45 ? 'single_45' : 'single_30');
     const id = `${prefix}_${h}`;
     return MAG_POUCH_OPTIONS.some(p => p.id === id) ? id : MAG_POUCH_OPTIONS[0].id;
   }
 
   function computeUlawConfiguration(tool, pouchOptionId, heightOverrideMm, markStyle, customWidthMm) {
-    const isCustomTape = tool.defaultClampDepth > 24 || tool.defaultChannelWidth > 60;
+    const isCustomChannel = !!(tool.isHammer || tool.defaultClampDepth > 24 || tool.defaultChannelWidth > 60);
     const resolvedId = (!pouchOptionId || pouchOptionId === 'auto')
       ? getRecommendedChannelId(tool)
       : pouchOptionId;
@@ -1180,7 +2220,9 @@ window.ULAW_CATALOG = (function () {
     let rawHeight = (heightOverrideMm && heightOverrideMm !== 'auto')
       ? parseInt(heightOverrideMm, 10)
       : ((!isCustomWidth && pouch.nominalHeight) ? pouch.nominalHeight : tool.defaultChannelHeight);
-    let channelHeight = rawHeight <= 100 ? 100 : (rawHeight >= 150 ? 150 : 125);
+    let channelHeight = ((isCustomWidth || isCustomChannel) && rawHeight > 0 && rawHeight < 95)
+      ? rawHeight
+      : (rawHeight <= 100 ? 100 : (rawHeight >= 150 ? 150 : 125));
 
     // Resolve effective channel width (Z), depth (X), and slots
     let channelWidth = pouch.nominalWidth || 30;
@@ -1199,7 +2241,9 @@ window.ULAW_CATALOG = (function () {
       slotLayout = [customW];
       pouch = {
         id: 'custom',
-        name: `Custom Fit (${customW} × ${clampDepth} mm) — ${channelHeight} mm Tall`,
+        name: tool.isHammer
+          ? `Hammer Channel (${customW} × ${clampDepth} mm) — ${channelHeight} mm Tall`
+          : `Custom Fit (${customW} × ${clampDepth} mm) — ${channelHeight} mm Tall`,
         shortCode: `${channelHeight}×${customW}`,
         nominalWidth: customW,
         nominalHeight: channelHeight,
@@ -1210,22 +2254,22 @@ window.ULAW_CATALOG = (function () {
     } else if (heightOverrideMm && heightOverrideMm !== 'auto') {
       const prefix = resolvedId.startsWith('div_60_30_30')
         ? 'div_60_30_30'
-        : (resolvedId.startsWith('single_60') ? 'single_60' : 'single_30');
+        : (resolvedId.startsWith('single_60') ? 'single_60' : (resolvedId.startsWith('single_45') ? 'single_45' : 'single_30'));
       const matchedPouch = MAG_POUCH_OPTIONS.find(p => p.id === `${prefix}_${channelHeight}`);
       if (matchedPouch) pouch = matchedPouch;
     }
     let clampLanes = 1;
     let isMolle = false;
 
-    // Multi-lane packing inside undivided 30mm / 60mm for narrow tools (§12.2)
-    if (slots === 1 && !isCustomTape && tool.toolWidth <= 13.5) {
+    // Multi-lane packing inside undivided 30mm / 45mm / 60mm for narrow tools (§12.2)
+    if (slots === 1 && !isCustomChannel && tool.toolWidth <= 13.5) {
       clampLanes = Math.max(1, Math.min(4, Math.floor((clampActualWidth + 0.6) / (Math.max(8.0, tool.toolWidth + 1.5)))));
     }
 
     // Height-compensated PETG WaveThickness (§3.2 / §18.35 v2.22.38)
-    let baseWallMm = (isCustomTape || tool.defaultTopGap >= 16 || tool.defaultBotGap >= 14) ? 1.26 : 1.68;
+    let baseWallMm = (isCustomChannel || tool.defaultTopGap >= 16 || tool.defaultBotGap >= 14) ? 1.26 : 1.68;
     let extraPerimeters = 0;
-    if (!isCustomTape && channelHeight > 100 && baseWallMm === 1.68) {
+    if (!isCustomChannel && channelHeight > 100 && baseWallMm === 1.68) {
       extraPerimeters = Math.min(3, Math.floor((channelHeight - 100) / 25));
     }
     const waveThicknessMm = +(baseWallMm + extraPerimeters * 0.42).toFixed(2);
@@ -1233,16 +2277,16 @@ window.ULAW_CATALOG = (function () {
     // Clamp & Channel 3D-Printed Markings (§7.2)
     const topGap = tool.defaultTopGap;
     const botGap = tool.defaultBotGap;
-    const clampMark = `${topGap}/${botGap} H${channelHeight}`;
+    const clampMark = tool.clampMarkOverride || `${topGap}/${botGap} H${channelHeight}`;
     const channelMark = `${channelHeight}X${channelWidth}`;
 
     // Dynamic Price strictly based on Channel Dimensions:
     // 30x100 is $8
     // 30x125 and 30x150 is $9
-    // 60x100 is $10
-    // 60x125 and 60x150 is $11
+    // 45x100 and 60x100 is $10
+    // 45x125, 45x150, 60x125, and 60x150 is $11
     // 60x100, 60x125, and 60x150 with 30x30 divider is $11
-    // Custom is $15
+    // Custom (tapes, hammers, pipe cutters, deep/wide channels) is $15
     function getHolsterPrice(width, height, isCustom, isDivided) {
       if (isCustom) {
         return 15.00;
@@ -1260,7 +2304,7 @@ window.ULAW_CATALOG = (function () {
     }
     const isDividedChannel = (pouch && pouch.slots > 1) || (typeof resolvedId === 'string' && resolvedId.startsWith('div_60_30_30'));
     const effectivePouchForPrice = pouch;
-    const unitPrice = getHolsterPrice(channelWidth, channelHeight, isCustomWidth || isCustomTape, isDividedChannel);
+    const unitPrice = getHolsterPrice(channelWidth, channelHeight, isCustomWidth || isCustomChannel, isDividedChannel);
 
     // Active stability & special features summary
     const features = [];
@@ -1303,7 +2347,7 @@ window.ULAW_CATALOG = (function () {
       channelMark,
       markStyle: markStyle || 'inlay',
       isMolle,
-      isCustomTape,
+      isCustomTape: isCustomChannel,
       unitPrice,
       sku,
       features
@@ -1397,8 +2441,8 @@ window.ULAW_CATALOG = (function () {
       presetToolType: 'Screwdriver',
       isUlawHolster: true,
       image: __dbAsset('ulaw-screwdrivers-100x30.jpg'),
-      summary: 'Long-blade lateral stability for Klein, Wera, Wiha, and Milwaukee screwdrivers.',
-      specs: ['30 mm Channel', 'N1 Tip Socket + S2 Backstop', 'Clamp Only Option']
+      summary: 'Long-blade stability for Klein, Wera, Wiha, Milwaukee, Insulated VDE, and fanned #2 screwdrivers.',
+      specs: ['30 mm / 60 mm Fanned Lanes', 'N1 Tip Socket + S2 Backstop', 'Clamp Only Option']
     },
     {
       id: 'ulaw-pliers-holster',
@@ -1411,8 +2455,8 @@ window.ULAW_CATALOG = (function () {
       presetToolType: 'Pliers',
       isUlawHolster: true,
       image: __dbAsset('ulaw-pliers-100x60.jpg'),
-      summary: 'Zero-snag wave-spring grip for Knipex Cobra, TwinGrip, Klein Linesman, and Milwaukee pliers.',
-      specs: ['60 mm Channel', '15° Zero-Jam V-Channel', 'Clamp Only Option']
+      summary: 'Zero-snag grip for Knipex Cobra, TwinGrip, Klein Linesman, and Milwaukee pliers, cutters & strippers.',
+      specs: ['30 mm / 45 mm / 60 mm Fit', '15° Zero-Jam V-Channel', 'Clamp Only Option']
     },
     {
       id: 'ulaw-wrench-holster',
@@ -1424,10 +2468,39 @@ window.ULAW_CATALOG = (function () {
       action: 'product',
       presetToolType: 'Wrench',
       isUlawHolster: true,
+      image: __dbAsset('ulaw-belt-hero-studio-white.jpg'),
+      summary: 'Rattle-free retention for Knipex & Milwaukee 7" Pliers Wrenches and Crescent 8" adjustable wrenches.',
+      specs: ['45 mm / 60 mm Channel', 'Head-Up or Handle-Up', 'Clamp Only Option']
+    },
+    {
+      id: 'ulaw-pipe-cutter-holster',
+      category: 'holsters',
+      name: 'ULAW Pipe Cutter Holster',
+      price: 15,
+      priceDisplay: '$15',
+      dealBadge: 'HUGE DEAL · BOGO',
+      action: 'product',
+      presetToolType: 'Pipe Cutter',
+      isUlawHolster: true,
+      image: __dbAsset('ulaw-belt-hero-jobsite.jpg'),
+      imageFit: 'cover',
+      summary: 'Deep 28 mm channel built for Milwaukee 1" close-quarters and ratcheting PVC/PEX pipe cutters.',
+      specs: ['125×60×28 mm Deep Fit', '8 mm Outer Corner Fillets', 'Clamp Only Option']
+    },
+    {
+      id: 'ulaw-hammer-holster',
+      category: 'holsters',
+      name: 'ULAW Hammer Holster',
+      price: 15,
+      priceDisplay: '$15',
+      dealBadge: 'HUGE DEAL · BOGO',
+      action: 'product',
+      presetToolType: 'Hammer',
+      isUlawHolster: true,
       image: __dbAsset('ulaw-belt-hero-hammer-side.jpg'),
       imageFit: 'cover',
-      summary: 'Rattle-free retention for Crescent 8" adjustable wrenches and spud wrenches.',
-      specs: ['60 mm Channel', 'Head-Up or Handle-Up', 'Clamp Only Option']
+      summary: '65 mm MOLLE head-only, open pass-through & 3-stage drop-leg holsters for 16 oz wooden and forged steel hammers.',
+      specs: ['65 mm MOLLE Head-Only / Pass-Thru', 'Over-Center Bell Retention', 'Fits 16 oz Wood & Metal Hammers']
     },
     {
       id: 'ulaw-knife-holster',
@@ -1440,7 +2513,7 @@ window.ULAW_CATALOG = (function () {
       presetToolType: 'Utility Knife',
       isUlawHolster: true,
       image: __dbAsset('ulaw-knife-100x30.jpg'),
-      summary: 'One-handed draw engineered for Milwaukee FASTBACK and Stanley 99E utility knives.',
+      summary: 'One-handed draw engineered for Milwaukee FASTBACK (1500/1501/1502/1505) and Stanley 99E knives.',
       specs: ['30 mm / 60 mm Fit', 'Clears Blade Release Button', 'Clamp Only Option']
     },
     {
@@ -1455,8 +2528,8 @@ window.ULAW_CATALOG = (function () {
       isUlawHolster: true,
       image: __dbAsset('ulaw-belt-hero-jobsite.jpg'),
       imageFit: 'cover',
-      summary: 'Tapered wave-spring retention for Milwaukee offset utility scissors, shop shears, and snips.',
-      specs: ['30 mm Channel', 'Tapered Wave Spring', 'Clamp Only Option']
+      summary: 'Tapered & Long-Bow retention for Milwaukee 9" jobsite scissors, offset scissors, and SK 8"/9" shop shears.',
+      specs: ['30 mm / 45 mm Channel', 'Long-Bow Anti-Twist Option', 'Clamp Only Option']
     },
     {
       id: 'ulaw-multitool-holster',
@@ -1486,8 +2559,8 @@ window.ULAW_CATALOG = (function () {
       image: __dbAsset('ulaw-belt-hero-studio-dark.jpg'),
       imageFit: 'cover',
       imagePos: '72% center',
-      summary: 'Tapered retention for Pica BIG Ink (with nib seal) and Sharpie PRO permanent markers.',
-      specs: ['Tapered Wave Spring', 'Optional Conical Nib Seal', 'Clamp Only Option']
+      summary: 'Airtight nib-seal & tapered retention for Milwaukee Inkzall, Pica BIG Ink (+ TPU funnel bushing), Pica Visor & Sharpie PRO.',
+      specs: ['Integral or TPU 95A Nib Seal', '100 / 125 mm 30 mm Channel', 'Clamp Only Option']
     },
     {
       id: 'ulaw-pencil-holster',
@@ -1500,8 +2573,8 @@ window.ULAW_CATALOG = (function () {
       presetToolType: 'Carpenter Pencil',
       isUlawHolster: true,
       image: __dbAsset('ulaw-marker-125x30.jpg'),
-      summary: 'Snug tapered retention for Pica-Dry automatic pencils and flat octagonal carpenter pencils.',
-      specs: ['30 mm Channel', 'Tapered Wave Spring', 'Clamp Only Option']
+      summary: 'Snug tapered retention for Pica-Dry automatic pencils (8° fanned 2-lane) and flat octagonal carpenter pencils.',
+      specs: ['30 mm Channel', '28° V-Channel / Fanned Fit', 'Clamp Only Option']
     },
     {
       id: 'ulaw-tape-holster',
@@ -1514,8 +2587,8 @@ window.ULAW_CATALOG = (function () {
       presetToolType: 'Tape Measure',
       isUlawHolster: true,
       image: __dbAsset('ulaw-tapemeasure-65x100x48.jpg'),
-      summary: 'Low-profile MOLLE holster with symmetric dual-wave retention for 16 ft & 25 ft tapes.',
-      specs: ['MOLLE Direct Mount', 'Symmetric Dual-Wave Clamp', 'Fits Stabila, Milwaukee, Stanley']
+      summary: 'Low-profile 65 mm MOLLE & Wide Belt Clip holsters for Milwaukee 25 ft / 16 ft Wide, Stanley FatMax 25 ft & Stabila tapes.',
+      specs: ['MOLLE or Wide Belt Clip', 'Compact Front Dual-Wave Clamp', '16 ft & 25 ft Calibrated Models']
     },
     {
       id: 'ulaw-level-holster',
@@ -1528,8 +2601,8 @@ window.ULAW_CATALOG = (function () {
       presetToolType: 'Torpedo Level',
       isUlawHolster: true,
       image: __dbAsset('ulaw-level-125x60.jpg'),
-      summary: 'Protected rattle-free carry for Stabila, Empire, and magnetic billet torpedo levels.',
-      specs: ['60 mm Channel', 'Protective Channel Walls', 'Clamp Only Option']
+      summary: 'Protected rattle-free carry in slim 45 mm or 60 mm channels for Stabila 81SM, Milwaukee Billet & Empire torpedo levels.',
+      specs: ['45 mm / 60 mm Channel', 'Protective Channel Walls', 'Clamp Only Option']
     },
     {
       id: 'ulaw-chisel-holster',
@@ -1575,11 +2648,11 @@ window.ULAW_CATALOG = (function () {
       isUlawHolster: false,
       image: __dbAsset('ulaw-belt-hero-edc-side.jpg'),
       imageFit: 'cover',
-      summary: 'Heat-treated spring-steel belt clip hardware for direct 1.5"–2" belt carry.',
-      description: 'Low-profile tempered spring-steel belt clip engineered for direct everyday belt carry with positive detent lock.',
-      specs: ['Fits 1.5" to 2.0" work belts', 'Black oxide corrosion-resistant finish', 'Includes mounting hardware'],
-      optionLabel: 'Pack Size',
-      options: ['Single Clip', '2-Pack']
+      summary: 'Standard & Wide heat-treated spring-steel belt clip hardware for direct 1.5"–2" belt carry.',
+      description: 'Low-profile tempered Weaver spring-steel belt clip kit engineered for everyday carry and 25 ft tape measure holsters with positive detent lock.',
+      specs: ['Fits 1.5" to 2.0" work belts', 'Black oxide corrosion-resistant finish', 'Standard & Wide clip options'],
+      optionLabel: 'Clip Style',
+      options: ['Standard Single Clip', 'Standard 2-Pack', 'Wide Belt Clip (Tape Holsters)']
     },
     {
       id: 'acc-divider-3030',
@@ -1601,16 +2674,18 @@ window.ULAW_CATALOG = (function () {
     {
       id: 'acc-nib-seal',
       category: 'accessories',
-      name: 'Marker Nib Seal Insert',
+      name: 'Marker Nib Seal / TPU Funnel Bushing',
       price: 7,
       priceDisplay: '$7',
       badge: 'ADD-ON',
       action: 'item',
       isUlawHolster: false,
       image: __dbAsset('ulaw-marker-125x30.jpg'),
-      summary: 'Spring-loaded conical seal cup keeps uncapped deep-hole markers from drying out.',
-      description: 'Single-piece PETG print-in-place spring-loaded conical nib seal designed for Pica BIG Ink and compatible deep-hole markers.',
-      specs: ['Ø5.40 mm self-centering valve seat', 'Integrated leaf-spring flexure', 'Drop-in ULAW clamp fit']
+      summary: 'Airtight v2 nib seal insert or snap-in TPU 95A funnel bushing keeps uncapped jobsite markers wet.',
+      description: 'Replaceable airtight marker seal engineered for Pica BIG Ink® and Milwaukee INKZALL™ deep-hole and jobsite markers — available in rigid PETG or flexible TPU 95A funnel bushing.',
+      specs: ['Fits Pica BIG Ink® & Milwaukee INKZALL™', 'PETG integral or TPU 95A snap-in bushing', 'Drop-in ULAW 100×30 clamp fit'],
+      optionLabel: 'Fitment',
+      options: ['Pica BIG Ink (TPU 95A)', 'Milwaukee INKZALL (TPU 95A)', 'Universal PETG Seal Cup']
     },
 
     // --- BELTS ---

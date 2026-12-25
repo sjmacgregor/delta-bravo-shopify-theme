@@ -185,10 +185,12 @@ window.ULAW_RIG_BUILDER = (function () {
   // --------------------------------------------------------------------------
   function inferToolShape(text, fallbackShape) {
     const t = String(text || '').toLowerCase();
+    if (/hammer|mallet|hatchet|crowbar|pry\s?bar/.test(t)) return 'hammer';
+    if (/pipe\s*cutter|tubing\s*cutter|pvc\s*cutter|pex\s*cutter/.test(t)) return 'pipecutter';
     if (/plier|cobra|twingrip|stripper|wrench|linesman|diagonal|cutter|adjustable/.test(t)) return 'pliers';
     if (/scissor|shear/.test(t)) return 'scissors';
     if (/fastback|knife|razor|blade|99e/.test(t)) return 'knife';
-    if (/marker|pencil|pica|sharpie/.test(t)) return 'marker';
+    if (/marker|pencil|pica|sharpie|inkzall|visor/.test(t)) return 'marker';
     if (/multi-?tool|leatherman|wave|arc|skeletool|victorinox|swisstool/.test(t)) return 'multitool';
     if (/tape/.test(t)) return 'tape';
     if (/level|torpedo/.test(t)) return 'level';
@@ -199,10 +201,10 @@ window.ULAW_RIG_BUILDER = (function () {
 
   function inferFilterGroup(category, name) {
     const s = `${category || ''} ${name || ''}`.toLowerCase();
-    if (/plier|wrench|stripper|linesman|diagonal|cobra|twingrip/.test(s)) return 'Pliers';
+    if (/pipe\s*cutter|plier|wrench|stripper|linesman|diagonal|cobra|twingrip/.test(s)) return 'Pliers';
     if (/screwdriver|driver|phillips|stubby|precision/.test(s)) return 'Drivers';
     if (/knife|razor|fastback|99e|blade/.test(s)) return 'Knives';
-    if (/marker|pencil|pica|sharpie/.test(s)) return 'Markers';
+    if (/marker|pencil|pica|sharpie|inkzall|visor/.test(s)) return 'Markers';
     if (/multi-?tool|leatherman|victorinox/.test(s)) return 'Multi-Tool';
     if (/tape/.test(s)) return 'Tapes';
     return 'Specialty';
@@ -212,12 +214,14 @@ window.ULAW_RIG_BUILDER = (function () {
     const coreFamilies = [
       { id: 'fam-screwdriver', name: 'Screwdriver', fullTitle: 'ULAW Screwdriver Holster', sub: '30 mm · Standard Driver', filter: 'Drivers', shape: 'screwdriver', widthMm: 30, cols: 1, price: 9, toolColor: '#E1B227', family: true },
       { id: 'fam-pliers', name: 'Pliers & Wrench', fullTitle: 'ULAW Pliers & Wrench Holster', sub: '60 mm · Cobra / Linesman / Strippers', filter: 'Pliers', shape: 'pliers', widthMm: 60, cols: 2, price: 11, toolColor: '#D6362F', family: true },
+      { id: 'fam-hammer', name: 'Hammer', fullTitle: 'ULAW Hammer Holster', sub: '65 mm · 16 oz Head-Only / Drop-Leg', filter: 'Specialty', shape: 'hammer', widthMm: 45, cols: 2, price: 15, toolColor: '#C58B4B', family: true },
+      { id: 'fam-pipecutter', name: 'Pipe Cutter', fullTitle: 'ULAW Pipe Cutter Holster', sub: '60 mm · 1" Ratcheting Pipe Cutters', filter: 'Pliers', shape: 'pipecutter', widthMm: 60, cols: 2, price: 15, toolColor: '#D1302A', family: true },
       { id: 'fam-knife', name: 'Utility Knife', fullTitle: 'ULAW Utility Knife Holster', sub: '30 mm · Fastback / Razor Knife', filter: 'Knives', shape: 'knife', widthMm: 30, cols: 1, price: 9, toolColor: '#C9302C', family: true },
-      { id: 'fam-marker', name: 'Marker & Pencil', fullTitle: 'ULAW Marker & Pencil Holster', sub: '30 mm · Pica-Dry / Sharpie PRO', filter: 'Markers', shape: 'marker', widthMm: 30, cols: 1, price: 9, toolColor: '#259656', family: true },
+      { id: 'fam-marker', name: 'Marker & Pencil', fullTitle: 'ULAW Marker & Pencil Holster', sub: '30 mm · Pica-Dry / Inkzall / Sharpie PRO', filter: 'Markers', shape: 'marker', widthMm: 30, cols: 1, price: 9, toolColor: '#259656', family: true },
       { id: 'fam-multitool', name: 'Multi-Tool', fullTitle: 'ULAW Multi-Tool Holster', sub: '45 mm · Wave+ / ARC / Spirit X', filter: 'Multi-Tool', shape: 'multitool', widthMm: 45, cols: 2, price: 10, toolColor: '#9AA3AE', family: true },
       { id: 'fam-tape', name: 'Tape Measure', fullTitle: 'ULAW Tape Measure Holster', sub: '60 mm · 16 ft & 25 ft Tapes', filter: 'Tapes', shape: 'tape', widthMm: 60, cols: 2, price: 15, toolColor: '#EAB308', family: true },
       { id: 'fam-scissors', name: 'Utility Scissors', fullTitle: 'ULAW Utility Scissors Holster', sub: '30 mm · Shop Shears / Snips', filter: 'Specialty', shape: 'scissors', widthMm: 30, cols: 1, price: 9, toolColor: '#DC4A30', family: true },
-      { id: 'fam-level', name: 'Torpedo Level', fullTitle: 'ULAW Torpedo Level Holster', sub: '60 mm · Magnetic Billet Levels', filter: 'Specialty', shape: 'level', widthMm: 60, cols: 2, price: 11, toolColor: '#84CC16', family: true },
+      { id: 'fam-level', name: 'Torpedo Level', fullTitle: 'ULAW Torpedo Level Holster', sub: '45 mm / 60 mm · Magnetic Billet Levels', filter: 'Specialty', shape: 'level', widthMm: 60, cols: 2, price: 11, toolColor: '#84CC16', family: true },
       { id: 'fam-chisel', name: 'Wood Chisel', fullTitle: 'ULAW Wood Chisel Holster', sub: '30 mm · Bevel-Edge Chisels', filter: 'Specialty', shape: 'chisel', widthMm: 30, cols: 1, price: 9, toolColor: '#B57B43', family: true },
       { id: 'fam-precision', name: 'Precision Driver', fullTitle: 'ULAW Precision Driver Holster', sub: '30 mm · Fine Electronics Drivers', filter: 'Drivers', shape: 'screwdriver', widthMm: 30, cols: 1, price: 9, toolColor: '#2E7D32', family: true }
     ];
@@ -229,8 +233,11 @@ window.ULAW_RIG_BUILDER = (function () {
         const w = tool.defaultChannelWidth || 30;
         const h = tool.defaultChannelHeight || 125;
         const isWide = w >= 45;
-        const price = isWide ? (h >= 125 ? 11 : 10) : (h >= 125 ? 9 : 8);
+        const fallbackPrice = isWide ? (h >= 125 ? 11 : 10) : (h >= 125 ? 9 : 8);
         const shape = inferToolShape(`${tool.category} ${tool.model} ${tool.presetName || ''}`);
+        const price = (typeof cat.computeUlawConfiguration === 'function')
+          ? cat.computeUlawConfiguration(tool).unitPrice
+          : ((shape === 'tape' || shape === 'hammer' || shape === 'pipecutter') ? 15 : fallbackPrice);
         const colorMap = {
           'Milwaukee': '#D1302A',
           'Knipex': '#CC2929',
@@ -240,8 +247,17 @@ window.ULAW_RIG_BUILDER = (function () {
           'Pica': '#259656',
           'Sharpie': '#1E293B',
           'Stanley': '#EAB308',
+          'Stanley / DeWalt': '#EAB308',
+          'Stabila': '#EAB308',
+          'Stabila / Empire': '#EAB308',
           'Leatherman': '#94A3B8',
-          'Victorinox': '#A3ACB8'
+          'Victorinox': '#A3ACB8',
+          'SK': '#1E7A4C',
+          'Crescent': '#DC2626',
+          'Channellock': '#2563EB',
+          'Swanson / Dixon': '#D97706',
+          'Buck Bros. / Narex': '#B57B43',
+          'Universal / Standard': '#64748B'
         };
         const shortModel = tool.model.length > 34 ? tool.model.slice(0, 32) + '…' : tool.model;
         toolItems.push({
@@ -254,7 +270,7 @@ window.ULAW_RIG_BUILDER = (function () {
           shape,
           widthMm: w,
           cols: w >= 45 ? 2 : 1,
-          price: shape === 'tape' ? 15 : price,
+          price,
           toolColor: colorMap[tool.brand] || '#D97706',
           family: false,
           brand: tool.brand,
@@ -1699,6 +1715,54 @@ window.ULAW_RIG_BUILDER = (function () {
       return;
     }
 
+    if (shape === 'hammer') {
+      const nameLower = String((item && (item.fullTitle || item.name)) || '').toLowerCase();
+      const isMetal = /metal|steel|forged/.test(nameLower);
+      const shaftCol = C(isMetal ? '#64748B' : '#B57B43');
+      const gripCol = C(isMetal ? '#1E293B' : '#9C6635');
+      // Oval handle shaft extending through the open-bottom 65 mm pass-through sleeve down below yFloor
+      pushCyl3D(faces, f, 0, cz, yFloor - 0.16, 0.048, 0.068, 0, cz, yFloor, 0.050, 0.072, gripCol, { ...inMeta, gloss: true, capBottom: true });
+      pushCyl3D(faces, f, 0, cz, yFloor, 0.050, 0.072, 0, cz, yRim, 0.048, 0.068, shaftCol, { ...inMeta, gloss: true });
+      pushCyl3D(faces, f, 0, cz, yRim, 0.048, 0.068, 0, cz, yRim + 0.08, 0.046, 0.066, shaftCol, { ...topMeta, gloss: true });
+      // Forged steel hammer head eye collar
+      pushBox(faces, f, 0, yRim + 0.135, cz, 0.17, 0.125, 0.115, C('#3F4754'), { ...topMeta, metal: true });
+      // Over-strike steel collar sleeve right beneath the eye
+      pushBox(faces, f, 0, yRim + 0.055, cz, 0.105, 0.045, 0.095, C('#525B68'), { ...topMeta, metal: true });
+      // Cylindrical bell neck + polished striking face on +X
+      pushBox(faces, f, 0.135, yRim + 0.135, cz, 0.12, 0.078, 0.078, C('#556070'), { ...topMeta, metal: true });
+      pushBox(faces, f, 0.225, yRim + 0.135, cz, 0.075, 0.112, 0.112, C('#9AA4B2'), { ...topMeta, metal: true });
+      // Split curved rip claws tapering back on -X
+      [-0.032, 0.032].forEach(zOff => {
+        pushBox(faces, f, -0.145, yRim + 0.138, cz + zOff, 0.13, 0.068, 0.038, C('#4B5563'), { ...topMeta, metal: true });
+        pushBox(faces, f, -0.245, yRim + 0.112, cz + zOff * 0.92, 0.11, 0.048, 0.030, C('#64748B'), { ...topMeta, metal: true });
+        pushBox(faces, f, -0.320, yRim + 0.072, cz + zOff * 0.85, 0.075, 0.030, 0.022, C('#8590A0'), { ...topMeta, metal: true });
+      });
+      return;
+    }
+
+    if (shape === 'pipecutter') {
+      const pcCol = C((item && item.family === false && item.toolColor) ? item.toolColor : '#D1302A');
+      const jawW = Math.min(maxW - 0.02, 0.24);
+      const jawD = Math.min(maxD - 0.02, 0.12);
+      // In-channel cast-metal V-jaw cradle + crescent stainless blade extending down to yFloor
+      pushBox(faces, f, 0, (yFloor + yMidIn) * 0.5, cz, jawW * 0.88, yMidIn - yFloor, jawD * 0.82, C('#2C333D'), inMeta);
+      pushBox(faces, f, 0, (yMidIn + yRim) * 0.5, cz, jawW, yRim - yMidIn, jawD, pcCol, { ...inMeta, gloss: true });
+      // Stainless crescent blade edge inside the jaw throat
+      pushBox(faces, f, 0.02, yFloor + 0.09, cz, jawW * 0.62, 0.15, jawD * 0.24, C('#C6CED8'), { ...inMeta, metal: true });
+      pushBox(faces, f, -0.02, yRim - 0.05, cz, 0.052, 0.052, jawD + 0.022, C('#9AA4B2'), { ...inMeta, metal: true });
+      // Twin curved red ratcheting handles fanning above yRim
+      [-1, 1].forEach(side => {
+        pushCyl3D(faces, f, side * 0.06, cz, yRim, 0.034, 0.032, side * 0.115, cz, yRim + 0.10, 0.038, 0.034, pcCol, { ...topMeta, gloss: true });
+        pushMultiCyl3D(faces, f, [
+          { cx: side * 0.115, cz, y: yRim + 0.10, rx: 0.042, rz: 0.038 },
+          { cx: side * 0.145, cz, y: yRim + 0.23, rx: 0.046, rz: 0.040 },
+          { cx: side * 0.140, cz, y: yRim + 0.36, rx: 0.042, rz: 0.038 },
+          { cx: side * 0.116, cz, y: yRim + 0.44, rx: 0.030, rz: 0.028 }
+        ], side === 1 ? pcCol : C('#242830'), { ...topMeta, gloss: true, capTop: true });
+      });
+      return;
+    }
+
     // chisel: full-length forged blade + brass ferrule inside throat + octagonal hardwood handle
     pushBox(faces, f, 0, (yFloor + yMidIn) * 0.5, cz, 0.088, yMidIn - yFloor, 0.022, C('#BDC5D0'), { ...inMeta, metal: true });
     pushBox(faces, f, 0, (yMidIn + yRim) * 0.5, cz, 0.094, yRim - yMidIn, 0.026, C('#C6CED8'), { ...inMeta, metal: true });
@@ -1734,6 +1798,9 @@ window.ULAW_RIG_BUILDER = (function () {
     }
     if (s.includes('ulaw-level-125x60.jpg')) {
       return { key: 'full', x0: 0, x1: 1, y0: 0, y1: 1, frontX0: 0.05, frontX1: 0.81, frontY0: 0.08, frontY1: 0.85 };
+    }
+    if (s.includes('ulaw-belt-hero-')) {
+      return null;
     }
     return { key: 'full', x0: 0, x1: 1, y0: 0, y1: 1, frontX0: 0.08, frontX1: 0.92, frontY0: 0.08, frontY1: 0.85 };
   }
@@ -1971,6 +2038,7 @@ window.ULAW_RIG_BUILDER = (function () {
     const src = resolveRigHolsterImage(item);
     if (!src) return null;
     const crop = getCutoutCropForItem(item, src);
+    if (!crop) return null;
     const colorKey = item.color || 'black';
     const cacheKey = `${src}|${crop.key}|${colorKey}`;
     if (__rigCutouts[cacheKey]) {
@@ -2231,9 +2299,9 @@ window.ULAW_RIG_BUILDER = (function () {
     const strokeW = isSelected ? 1.8 : 0.6;
     const alpha = isGhost ? 0.56 : 1;
 
-    const w = mounted.cols >= 2 ? (mounted.shape === 'tape' ? 0.60 : 0.56) : (mounted.widthMm === 45 ? 0.46 : 0.31);
-    const h = mounted.clampOnly ? 0.44 : (mounted.shape === 'tape' ? 0.45 : 0.58);
-    const d = mounted.clampOnly ? 0.24 : (mounted.shape === 'tape' ? 0.36 : 0.27);
+    const w = mounted.cols >= 2 ? (mounted.shape === 'tape' ? 0.60 : (mounted.shape === 'hammer' ? 0.48 : 0.56)) : (mounted.widthMm === 45 ? 0.46 : 0.31);
+    const h = mounted.clampOnly ? 0.44 : (mounted.shape === 'tape' ? 0.45 : (mounted.shape === 'hammer' ? 0.42 : 0.58));
+    const d = mounted.clampOnly ? 0.24 : (mounted.shape === 'tape' ? 0.36 : (mounted.shape === 'hammer' ? 0.30 : 0.27));
     const yOff = mounted.clampOnly ? 0 : -0.02;
 
     const meta = {
@@ -2445,11 +2513,11 @@ window.ULAW_RIG_BUILDER = (function () {
         const ghostValid = !!(opts && opts.valid);
         const mountedUid = isGhost ? null : item.uid;
 
-        const w = item.shape === 'tape' ? 0.60 : (item.widthMm === 45 ? 0.46 : (item.cols >= 2 ? 0.56 : 0.31));
-        const d = item.shape === 'tape' ? 0.36 : (item.cols >= 2 ? 0.28 : 0.27);
-        const yRim = item.shape === 'tape' ? 0.24 : 0.27;
+        const w = item.shape === 'tape' ? 0.60 : (item.shape === 'hammer' ? 0.48 : (item.widthMm === 45 ? 0.46 : (item.cols >= 2 ? 0.56 : 0.31)));
+        const d = item.shape === 'tape' ? 0.36 : (item.shape === 'hammer' ? 0.30 : (item.cols >= 2 ? 0.28 : 0.27));
+        const yRim = item.shape === 'tape' ? 0.24 : (item.shape === 'hammer' ? 0.23 : 0.27);
         const isTall = item.shape === 'marker' || item.shape === 'level' || item.shape === 'scissors';
-        const bodyWorldH = item.shape === 'tape' ? 0.45 : (isTall ? 0.66 : 0.58);
+        const bodyWorldH = item.shape === 'tape' ? 0.45 : (item.shape === 'hammer' ? 0.42 : (isTall ? 0.66 : 0.58));
         const yBot = yRim - bodyWorldH;
         const ch = Math.max(0.032, Math.min(0.052, Math.min(w, d) * 0.16));
 
@@ -2968,6 +3036,8 @@ window.ULAW_RIG_BUILDER = (function () {
     }
     const shapeMap = {
       pliers: 'ulaw-pliers-100x60.jpg',
+      pipecutter: 'ulaw-belt-hero-jobsite.jpg',
+      hammer: 'ulaw-belt-hero-hammer-side.jpg',
       screwdriver: 'ulaw-screwdrivers-100x30.jpg',
       knife: 'ulaw-knife-100x30.jpg',
       marker: 'ulaw-marker-125x30.jpg',

@@ -29,27 +29,37 @@
     {
       name: 'Screwdriver',
       category: 'Screwdrivers',
-      keywords: ['screwdriver', 'screwdrivers', 'driver', 'phillips', 'flathead', 'slotted', 'kraftform', 'picofinish', 'stubby', 'ratcheting']
+      keywords: ['screwdriver', 'screwdrivers', 'driver', 'phillips', 'flathead', 'slotted', 'kraftform', 'picofinish', 'stubby', 'ratcheting', 'insulated', 'vde', 'fanned', 'bolster', '#2x100', '#2x125']
     },
     {
       name: 'Pliers',
       category: 'Pliers & Wrenches',
-      keywords: ['pliers', 'plier', 'cobra', 'twingrip', 'linesman', 'lineman', 'needle nose', 'diagonal', 'cutters', 'dykes', 'channellock', 'wire stripper', 'stripper']
+      keywords: ['pliers', 'plier', 'cobra', 'twingrip', 'linesman', 'lineman', 'needle nose', 'diagonal', 'cutters', 'dykes', 'channellock', 'wire stripper', 'stripper', 'slip-joint', 'slip joint', '6101', '6106', '6107', '6206']
     },
     {
       name: 'Wrench',
       category: 'Pliers & Wrenches',
-      keywords: ['wrench', 'wrenches', 'crescent', 'adjustable wrench', 'spud']
+      keywords: ['wrench', 'wrenches', 'crescent', 'adjustable wrench', 'spud', 'pliers wrench', 'plier wrench', '86 03 180', '48-22-6407', 'smooth jaw']
+    },
+    {
+      name: 'Pipe Cutter',
+      category: 'Pipe Cutters',
+      keywords: ['pipe cutter', 'pipe cutters', 'tubing cutter', 'pvc cutter', 'pex cutter', 'copper cutter', '48-22-4200']
+    },
+    {
+      name: 'Hammer',
+      category: 'Hammers',
+      keywords: ['hammer', 'hammers', 'claw hammer', 'framing hammer', '16oz', 'wooden hammer', 'metal hammer', 'drop-leg', 'drop leg', 'pass-through', 'lo-rider', 'head-only', '48-22-9018', 'mallet']
     },
     {
       name: 'Utility Knife',
       category: 'Utility & Folding Knives',
-      keywords: ['utility knife', 'knife', 'knives', 'fastback', 'box cutter', 'blade', '99e', 'folding knife']
+      keywords: ['utility knife', 'knife', 'knives', 'fastback', 'box cutter', 'blade', '99e', 'folding knife', '1501', '1502', 'blade storage', 'flip knife']
     },
     {
       name: 'Scissors & Shears',
       category: 'Utility & Folding Knives',
-      keywords: ['scissors', 'shears', 'snips', 'offset scissors']
+      keywords: ['scissors', 'shears', 'snips', 'offset scissors', 'sk shears', 'sk 8in', 'sk 9in', '9inch scissors', 'shop shears']
     },
     {
       name: 'Multi-Tool',
@@ -59,7 +69,7 @@
     {
       name: 'Marker',
       category: 'Markers & Pencils',
-      keywords: ['marker', 'markers', 'sharpie', 'ink', 'pica big', 'permanent marker']
+      keywords: ['marker', 'markers', 'sharpie', 'ink', 'pica big', 'permanent marker', 'inkzall', 'visor', 'pica visor', 'tpu', 'nib seal', '48-22-3100']
     },
     {
       name: 'Carpenter Pencil',
@@ -69,12 +79,12 @@
     {
       name: 'Tape Measure',
       category: 'Tape Measures & Levels',
-      keywords: ['tape measure', 'tape', 'fatmax', 'powerlock', 'stud', 'bm 300']
+      keywords: ['tape measure', 'tape', 'fatmax', 'powerlock', 'stud', 'bm 300', '33-725', '1025m', '1216m', 'wide blade', 'stabila 16ft']
     },
     {
       name: 'Torpedo Level',
       category: 'Tape Measures & Levels',
-      keywords: ['level', 'torpedo', 'torpedo level', 'spirit level', 'stabila', 'empire']
+      keywords: ['level', 'torpedo', 'torpedo level', 'spirit level', 'stabila', 'empire', '81sm', 'billet', '48-22-5107', '45mm']
     },
     {
       name: 'Wood Chisel',
@@ -86,16 +96,28 @@
   function getToolTypeForTool(tool) {
     if (!tool) return TOOL_TYPES[0];
     const m = (tool.model || '').toLowerCase();
-    if (m.includes('wrench')) return TOOL_TYPES.find(t => t.name === 'Wrench') || TOOL_TYPES[1];
-    if (m.includes('scissor') || m.includes('shear')) return TOOL_TYPES.find(t => t.name === 'Scissors & Shears') || TOOL_TYPES[3];
-    if (m.includes('pencil') || m.includes('pica-dry')) return TOOL_TYPES.find(t => t.name === 'Carpenter Pencil') || TOOL_TYPES[6];
-    if (m.includes('level')) return TOOL_TYPES.find(t => t.name === 'Torpedo Level') || TOOL_TYPES[8];
+    if (tool.category === 'Hammers' || tool.isHammer || m.includes('hammer')) {
+      return TOOL_TYPES.find(t => t.name === 'Hammer') || TOOL_TYPES[0];
+    }
+    if (tool.category === 'Pipe Cutters' || m.includes('pipe cutter')) {
+      return TOOL_TYPES.find(t => t.name === 'Pipe Cutter') || TOOL_TYPES[0];
+    }
+    if (m.includes('wrench')) return TOOL_TYPES.find(t => t.name === 'Wrench') || TOOL_TYPES[0];
+    if (m.includes('scissor') || m.includes('shear')) return TOOL_TYPES.find(t => t.name === 'Scissors & Shears') || TOOL_TYPES[0];
+    if (m.includes('pencil') || m.includes('pica-dry')) return TOOL_TYPES.find(t => t.name === 'Carpenter Pencil') || TOOL_TYPES[0];
+    if (m.includes('level')) return TOOL_TYPES.find(t => t.name === 'Torpedo Level') || TOOL_TYPES[0];
     return TOOL_TYPES.find(t => t.category === tool.category) || TOOL_TYPES[0];
   }
 
   function getToolsForType(typeObj) {
     if (!typeObj) return TOOLS;
-    if (typeObj.name === 'Wrench') {
+    if (typeObj.name === 'Hammer') {
+      const m = TOOLS.filter(t => t.category === 'Hammers' || t.isHammer || (t.model || '').toLowerCase().includes('hammer'));
+      if (m.length) return m;
+    } else if (typeObj.name === 'Pipe Cutter') {
+      const m = TOOLS.filter(t => t.category === 'Pipe Cutters' || (t.model || '').toLowerCase().includes('pipe cutter'));
+      if (m.length) return m;
+    } else if (typeObj.name === 'Wrench') {
       const m = TOOLS.filter(t => t.category === 'Pliers & Wrenches' && t.model.toLowerCase().includes('wrench'));
       if (m.length) return m;
     } else if (typeObj.name === 'Pliers') {
@@ -105,13 +127,22 @@
       const m = TOOLS.filter(t => t.category === 'Utility & Folding Knives' && (t.model.toLowerCase().includes('scissor') || t.model.toLowerCase().includes('shear')));
       if (m.length) return m;
     } else if (typeObj.name === 'Utility Knife') {
-      const m = TOOLS.filter(t => t.category === 'Utility & Folding Knives' && !t.model.toLowerCase().includes('scissor'));
+      const m = TOOLS.filter(t => {
+        const ml = t.model.toLowerCase();
+        return t.category === 'Utility & Folding Knives' && !ml.includes('scissor') && !ml.includes('shear');
+      });
       if (m.length) return m;
     } else if (typeObj.name === 'Carpenter Pencil') {
-      const m = TOOLS.filter(t => t.category === 'Markers & Pencils' && t.model.toLowerCase().includes('pencil'));
+      const m = TOOLS.filter(t => {
+        const ml = t.model.toLowerCase();
+        return t.category === 'Markers & Pencils' && (ml.includes('pencil') || ml.includes('pica-dry'));
+      });
       if (m.length) return m;
     } else if (typeObj.name === 'Marker') {
-      const m = TOOLS.filter(t => t.category === 'Markers & Pencils' && !t.model.toLowerCase().includes('pencil'));
+      const m = TOOLS.filter(t => {
+        const ml = t.model.toLowerCase();
+        return t.category === 'Markers & Pencils' && !ml.includes('pencil') && !ml.includes('pica-dry');
+      });
       if (m.length) return m;
     } else if (typeObj.name === 'Torpedo Level') {
       const m = TOOLS.filter(t => t.category === 'Tape Measures & Levels' && t.model.toLowerCase().includes('level'));
@@ -162,12 +193,12 @@
       return getRecommendedChannelId(tool);
     }
     if (!tool) return 'single_30_125';
-    if (tool.defaultClampDepth > 24 || tool.defaultChannelWidth > 60) {
+    if (tool.isHammer || tool.defaultClampDepth > 24 || tool.defaultChannelWidth > 60) {
       return 'custom';
     }
     const hRaw = parseInt(tool.defaultChannelHeight, 10) || 125;
     const h = hRaw <= 100 ? 100 : (hRaw >= 150 ? 150 : 125);
-    const prefix = tool.defaultChannelWidth >= 60 ? 'single_60' : 'single_30';
+    const prefix = tool.defaultChannelWidth >= 60 ? 'single_60' : (tool.defaultChannelWidth >= 45 ? 'single_45' : 'single_30');
     const id = `${prefix}_${h}`;
     return MAG_POUCH_OPTIONS.some(p => p.id === id) ? id : MAG_POUCH_OPTIONS[0].id;
   }
@@ -1031,7 +1062,7 @@
           }
           const toolsInType = getToolsForType(typeObj) || [];
           toolsInType.forEach(t => {
-            parts.push(t.brand || '', t.model || '', t.mpn || '', t.type || '');
+            parts.push(t.brand || '', t.model || '', t.mpn || '', t.type || '', t.presetName || '', (t.aliases || []).join(' '));
           });
         }
       }
