@@ -321,7 +321,13 @@ window.ULAW_CATALOG = (function () {
       aliases: ['Wire Stripper', 'Milwaukee Pliers', '48-22-6109', 'Combination Pliers', 'Electrician Pliers'],
       category: 'Pliers & Wrenches',
       presetName: '8" Heavy-Duty Linesman Pliers',
-      image: __dbAsset('ulaw-pliers-100x60.jpg'),
+      image: __dbAsset('ulaw-tool-milwaukee-wire-stripper-3079-no-pouch.jpg'),
+      images: {
+        noPouch: __dbAsset('ulaw-tool-milwaukee-wire-stripper-3079-no-pouch.jpg'),
+        withPouch: __dbAsset('ulaw-tool-milwaukee-wire-stripper-3079-with-pouch.jpg'),
+        beltClip: __dbAsset('ulaw-tool-milwaukee-wire-stripper-3079-belt-clip.jpg'),
+        toolOnly: __dbAsset('ulaw-tool-milwaukee-wire-stripper-3079-tool-only.jpg')
+      },
       basePrice: 36.00,
       toolWidth: 44.0,
       toolTopDepth: 15.15,
@@ -350,7 +356,13 @@ window.ULAW_CATALOG = (function () {
       aliases: ['Scissors', 'Shears', 'Shop Shears', 'Crescent Wiss', 'Klein Scissors', '125X30'],
       category: 'Utility & Folding Knives',
       presetName: 'Fixed Utility Knife (Stanley 99E)',
-      image: __dbAsset('ulaw-hero-lineup.jpg'),
+      image: __dbAsset('ulaw-tool-jobsite-utility-scissors-shears-no-pouch.jpg'),
+      images: {
+        noPouch: __dbAsset('ulaw-tool-jobsite-utility-scissors-shears-no-pouch.jpg'),
+        withPouch: __dbAsset('ulaw-tool-jobsite-utility-scissors-shears-with-pouch.jpg'),
+        beltClip: __dbAsset('ulaw-tool-jobsite-utility-scissors-shears-belt-clip.jpg'),
+        toolOnly: __dbAsset('ulaw-tool-jobsite-utility-scissors-shears-tool-only.jpg')
+      },
       basePrice: 34.00,
       toolWidth: 26.0,
       toolTopDepth: 13.0,
@@ -381,7 +393,13 @@ window.ULAW_CATALOG = (function () {
       aliases: ['Fastback', 'Razor Knife', 'Folding Utility Knife', 'Box Cutter'],
       category: 'Utility & Folding Knives',
       presetName: 'Folding Razor Knife (Milwaukee Fastback)',
-      image: __dbAsset('ulaw-knife-100x30.jpg'),
+      image: __dbAsset('ulaw-tool-milwaukee-fastback-1505-no-pouch.jpg'),
+      images: {
+        noPouch: __dbAsset('ulaw-tool-milwaukee-fastback-1505-no-pouch.jpg'),
+        withPouch: __dbAsset('ulaw-tool-milwaukee-fastback-1505-with-pouch.jpg'),
+        beltClip: __dbAsset('ulaw-tool-milwaukee-fastback-1505-belt-clip.jpg'),
+        toolOnly: __dbAsset('ulaw-tool-milwaukee-fastback-1505-tool-only.jpg')
+      },
       basePrice: 34.00,
       toolWidth: 26.0,
       toolTopDepth: 14.0,
@@ -410,7 +428,13 @@ window.ULAW_CATALOG = (function () {
       aliases: ['Compact Fastback', '48-22-1503', 'Folding Knife'],
       category: 'Utility & Folding Knives',
       presetName: 'Folding Razor Knife (Milwaukee Fastback)',
-      image: __dbAsset('ulaw-knife-100x30.jpg'),
+      image: __dbAsset('ulaw-tool-milwaukee-fastback-compact-1500-no-pouch.jpg'),
+      images: {
+        noPouch: __dbAsset('ulaw-tool-milwaukee-fastback-compact-1500-no-pouch.jpg'),
+        withPouch: __dbAsset('ulaw-tool-milwaukee-fastback-compact-1500-with-pouch.jpg'),
+        beltClip: __dbAsset('ulaw-tool-milwaukee-fastback-compact-1500-belt-clip.jpg'),
+        toolOnly: __dbAsset('ulaw-tool-milwaukee-fastback-compact-1500-tool-only.jpg')
+      },
       basePrice: 32.00,
       toolWidth: 24.5,
       toolTopDepth: 12.5,
@@ -439,7 +463,13 @@ window.ULAW_CATALOG = (function () {
       aliases: ['Stanley 99E', 'FatMax Utility Knife', '10-778', 'Fixed Utility Knife'],
       category: 'Utility & Folding Knives',
       presetName: 'Fixed Utility Knife (Stanley 99E)',
-      image: __dbAsset('ulaw-knife-100x30.jpg'),
+      image: __dbAsset('ulaw-tool-stanley-99e-utility-no-pouch.jpg'),
+      images: {
+        noPouch: __dbAsset('ulaw-tool-stanley-99e-utility-no-pouch.jpg'),
+        withPouch: __dbAsset('ulaw-tool-stanley-99e-utility-with-pouch.jpg'),
+        beltClip: __dbAsset('ulaw-tool-stanley-99e-utility-belt-clip.jpg'),
+        toolOnly: __dbAsset('ulaw-tool-stanley-99e-utility-tool-only.jpg')
+      },
       basePrice: 36.00,
       toolWidth: 34.0,
       toolTopDepth: 17.0,
@@ -470,7 +500,13 @@ window.ULAW_CATALOG = (function () {
       aliases: ['Leatherman Wave', 'Wave Plus', '832531', 'Charge+ TTi', 'Multi-Tool', 'Multitool'],
       category: 'Multi-Tools',
       presetName: 'Folding Multi-Tool (Leatherman Wave+)',
-      image: __dbAsset('ulaw-hero-lineup.jpg'),
+      image: __dbAsset('ulaw-tool-leatherman-wave-plus-no-pouch.jpg'),
+      images: {
+        noPouch: __dbAsset('ulaw-tool-leatherman-wave-plus-no-pouch.jpg'),
+        withPouch: __dbAsset('ulaw-tool-leatherman-wave-plus-with-pouch.jpg'),
+        beltClip: __dbAsset('ulaw-tool-leatherman-wave-plus-belt-clip.jpg'),
+        toolOnly: __dbAsset('ulaw-tool-leatherman-wave-plus-tool-only.jpg')
+      },
       basePrice: 36.00,
       toolWidth: 33.5,
       toolTopDepth: 17.2,
@@ -499,7 +535,13 @@ window.ULAW_CATALOG = (function () {
       aliases: ['Leatherman ARC', 'Free P4', 'Free P2', '832640', 'Surge'],
       category: 'Multi-Tools',
       presetName: 'Folding Multi-Tool (Leatherman Wave+)',
-      image: __dbAsset('ulaw-hero-lineup.jpg'),
+      image: __dbAsset('ulaw-tool-leatherman-arc-free-p4-no-pouch.jpg'),
+      images: {
+        noPouch: __dbAsset('ulaw-tool-leatherman-arc-free-p4-no-pouch.jpg'),
+        withPouch: __dbAsset('ulaw-tool-leatherman-arc-free-p4-with-pouch.jpg'),
+        beltClip: __dbAsset('ulaw-tool-leatherman-arc-free-p4-belt-clip.jpg'),
+        toolOnly: __dbAsset('ulaw-tool-leatherman-arc-free-p4-tool-only.jpg')
+      },
       basePrice: 36.00,
       toolWidth: 34.0,
       toolTopDepth: 17.2,
@@ -528,7 +570,13 @@ window.ULAW_CATALOG = (function () {
       aliases: ['Skeletool', 'Rebar', 'Wingman', 'Sidekick'],
       category: 'Multi-Tools',
       presetName: 'Folding Multi-Tool (Leatherman Wave+)',
-      image: __dbAsset('ulaw-hero-lineup.jpg'),
+      image: __dbAsset('ulaw-tool-leatherman-skeletool-cx-no-pouch.jpg'),
+      images: {
+        noPouch: __dbAsset('ulaw-tool-leatherman-skeletool-cx-no-pouch.jpg'),
+        withPouch: __dbAsset('ulaw-tool-leatherman-skeletool-cx-with-pouch.jpg'),
+        beltClip: __dbAsset('ulaw-tool-leatherman-skeletool-cx-belt-clip.jpg'),
+        toolOnly: __dbAsset('ulaw-tool-leatherman-skeletool-cx-tool-only.jpg')
+      },
       basePrice: 34.00,
       toolWidth: 28.0,
       toolTopDepth: 13.5,
@@ -557,7 +605,13 @@ window.ULAW_CATALOG = (function () {
       aliases: ['SwissTool', 'Victorinox Spirit', 'Gerber MP600', 'Multi-Tool'],
       category: 'Multi-Tools',
       presetName: 'Folding Multi-Tool (Leatherman Wave+)',
-      image: __dbAsset('ulaw-hero-lineup.jpg'),
+      image: __dbAsset('ulaw-tool-victorinox-swisstool-spirit-no-pouch.jpg'),
+      images: {
+        noPouch: __dbAsset('ulaw-tool-victorinox-swisstool-spirit-no-pouch.jpg'),
+        withPouch: __dbAsset('ulaw-tool-victorinox-swisstool-spirit-with-pouch.jpg'),
+        beltClip: __dbAsset('ulaw-tool-victorinox-swisstool-spirit-belt-clip.jpg'),
+        toolOnly: __dbAsset('ulaw-tool-victorinox-swisstool-spirit-tool-only.jpg')
+      },
       basePrice: 36.00,
       toolWidth: 32.0,
       toolTopDepth: 16.5,
@@ -588,7 +642,13 @@ window.ULAW_CATALOG = (function () {
       aliases: ['Pica Dry', 'Deep Hole Marker', 'Construction Pencil', '3030/SB'],
       category: 'Markers & Pencils',
       presetName: 'Pica Dry Longlife Pencil (Tapered)',
-      image: __dbAsset('ulaw-marker-125x30.jpg'),
+      image: __dbAsset('ulaw-tool-pica-dry-3030-no-pouch.jpg'),
+      images: {
+        noPouch: __dbAsset('ulaw-tool-pica-dry-3030-no-pouch.jpg'),
+        withPouch: __dbAsset('ulaw-tool-pica-dry-3030-with-pouch.jpg'),
+        beltClip: __dbAsset('ulaw-tool-pica-dry-3030-belt-clip.jpg'),
+        toolOnly: __dbAsset('ulaw-tool-pica-dry-3030-tool-only.jpg')
+      },
       basePrice: 32.00,
       toolWidth: 13.0,
       toolTopDepth: 12.5,
@@ -617,7 +677,13 @@ window.ULAW_CATALOG = (function () {
       aliases: ['Pica Big Ink', '170/40', '170/52', 'Deep Hole Ink Marker', 'Capless Marker'],
       category: 'Markers & Pencils',
       presetName: 'Pica BIG Ink Smart-Use Marker XL (Nib Seal)',
-      image: __dbAsset('ulaw-marker-125x30.jpg'),
+      image: __dbAsset('ulaw-tool-pica-big-ink-170-no-pouch.jpg'),
+      images: {
+        noPouch: __dbAsset('ulaw-tool-pica-big-ink-170-no-pouch.jpg'),
+        withPouch: __dbAsset('ulaw-tool-pica-big-ink-170-with-pouch.jpg'),
+        beltClip: __dbAsset('ulaw-tool-pica-big-ink-170-belt-clip.jpg'),
+        toolOnly: __dbAsset('ulaw-tool-pica-big-ink-170-tool-only.jpg')
+      },
       basePrice: 36.00,
       toolWidth: 15.0,
       toolTopDepth: 18.5,
@@ -647,7 +713,13 @@ window.ULAW_CATALOG = (function () {
       aliases: ['Sharpie Pro', 'Jobsite Marker'],
       category: 'Markers & Pencils',
       presetName: 'Sharpie Pro Permanent Marker (Tapered)',
-      image: __dbAsset('ulaw-marker-125x30.jpg'),
+      image: __dbAsset('ulaw-tool-sharpie-pro-marker-no-pouch.jpg'),
+      images: {
+        noPouch: __dbAsset('ulaw-tool-sharpie-pro-marker-no-pouch.jpg'),
+        withPouch: __dbAsset('ulaw-tool-sharpie-pro-marker-with-pouch.jpg'),
+        beltClip: __dbAsset('ulaw-tool-sharpie-pro-marker-belt-clip.jpg'),
+        toolOnly: __dbAsset('ulaw-tool-sharpie-pro-marker-tool-only.jpg')
+      },
       basePrice: 32.00,
       toolWidth: 14.0,
       toolTopDepth: 13.5,
@@ -676,7 +748,13 @@ window.ULAW_CATALOG = (function () {
       aliases: ['Carpenter Pencil', 'Flat Pencil', 'Home Depot Pencil', 'Dixon Reach'],
       category: 'Markers & Pencils',
       presetName: 'Carpenter Pencil (Flat Octagonal)',
-      image: __dbAsset('ulaw-marker-125x30.jpg'),
+      image: __dbAsset('ulaw-tool-carpenter-pencil-octagonal-no-pouch.jpg'),
+      images: {
+        noPouch: __dbAsset('ulaw-tool-carpenter-pencil-octagonal-no-pouch.jpg'),
+        withPouch: __dbAsset('ulaw-tool-carpenter-pencil-octagonal-with-pouch.jpg'),
+        beltClip: __dbAsset('ulaw-tool-carpenter-pencil-octagonal-belt-clip.jpg'),
+        toolOnly: __dbAsset('ulaw-tool-carpenter-pencil-octagonal-tool-only.jpg')
+      },
       basePrice: 30.00,
       toolWidth: 13.5,
       toolTopDepth: 7.0,
@@ -707,7 +785,13 @@ window.ULAW_CATALOG = (function () {
       aliases: ['Phillips #2', '#2 Screwdriver', 'Klein 603-4', '32500', '11-in-1 Screwdriver'],
       category: 'Screwdrivers',
       presetName: '#2 Phillips Screwdriver (Collar -> Shank)',
-      image: __dbAsset('ulaw-screwdrivers-100x30.jpg'),
+      image: __dbAsset('ulaw-tool-klein-phillips-2-603-4-no-pouch.jpg'),
+      images: {
+        noPouch: __dbAsset('ulaw-tool-klein-phillips-2-603-4-no-pouch.jpg'),
+        withPouch: __dbAsset('ulaw-tool-klein-phillips-2-603-4-with-pouch.jpg'),
+        beltClip: __dbAsset('ulaw-tool-klein-phillips-2-603-4-belt-clip.jpg'),
+        toolOnly: __dbAsset('ulaw-tool-klein-phillips-2-603-4-tool-only.jpg')
+      },
       basePrice: 34.00,
       toolWidth: 9.0,
       toolTopDepth: 9.0,
@@ -736,7 +820,13 @@ window.ULAW_CATALOG = (function () {
       aliases: ['Wera Screwdriver', 'Kraftform', 'PH2x125', 'Chiseldriver', '#2x125'],
       category: 'Screwdrivers',
       presetName: '#2 Phillips Screwdriver (Collar -> Shank)',
-      image: __dbAsset('ulaw-screwdrivers-100x30.jpg'),
+      image: __dbAsset('ulaw-tool-wera-kraftform-ph2-125-no-pouch.jpg'),
+      images: {
+        noPouch: __dbAsset('ulaw-tool-wera-kraftform-ph2-125-no-pouch.jpg'),
+        withPouch: __dbAsset('ulaw-tool-wera-kraftform-ph2-125-with-pouch.jpg'),
+        beltClip: __dbAsset('ulaw-tool-wera-kraftform-ph2-125-belt-clip.jpg'),
+        toolOnly: __dbAsset('ulaw-tool-wera-kraftform-ph2-125-tool-only.jpg')
+      },
       basePrice: 35.00,
       toolWidth: 9.0,
       toolTopDepth: 9.0,
@@ -765,7 +855,13 @@ window.ULAW_CATALOG = (function () {
       aliases: ['Flathead Screwdriver', 'Cabinet Tip', 'Cushion Grip Handle'],
       category: 'Screwdrivers',
       presetName: '#2 Cushion-Grip Screwdriver (Handle)',
-      image: __dbAsset('ulaw-screwdrivers-100x30.jpg'),
+      image: __dbAsset('ulaw-tool-klein-cushion-grip-handle-mode-no-pouch.jpg'),
+      images: {
+        noPouch: __dbAsset('ulaw-tool-klein-cushion-grip-handle-mode-no-pouch.jpg'),
+        withPouch: __dbAsset('ulaw-tool-klein-cushion-grip-handle-mode-with-pouch.jpg'),
+        beltClip: __dbAsset('ulaw-tool-klein-cushion-grip-handle-mode-belt-clip.jpg'),
+        toolOnly: __dbAsset('ulaw-tool-klein-cushion-grip-handle-mode-tool-only.jpg')
+      },
       basePrice: 35.00,
       toolWidth: 28.0,
       toolTopDepth: 17.0,
@@ -794,7 +890,13 @@ window.ULAW_CATALOG = (function () {
       aliases: ['Precision Driver', 'Jewelers Screwdriver', 'PH0', 'PH00', '118022', 'Klein 32581'],
       category: 'Screwdrivers',
       presetName: 'Precision Screwdriver #0/#1 (Tapered)',
-      image: __dbAsset('ulaw-screwdrivers-100x30.jpg'),
+      image: __dbAsset('ulaw-tool-wiha-precision-screwdriver-0-1-no-pouch.jpg'),
+      images: {
+        noPouch: __dbAsset('ulaw-tool-wiha-precision-screwdriver-0-1-no-pouch.jpg'),
+        withPouch: __dbAsset('ulaw-tool-wiha-precision-screwdriver-0-1-with-pouch.jpg'),
+        beltClip: __dbAsset('ulaw-tool-wiha-precision-screwdriver-0-1-belt-clip.jpg'),
+        toolOnly: __dbAsset('ulaw-tool-wiha-precision-screwdriver-0-1-tool-only.jpg')
+      },
       basePrice: 32.00,
       toolWidth: 13.0,
       toolTopDepth: 13.0,
@@ -823,7 +925,13 @@ window.ULAW_CATALOG = (function () {
       aliases: ['Stubby Screwdriver', 'Klein 32593', 'Megapro Stubby', 'Wera Stubby'],
       category: 'Screwdrivers',
       presetName: 'Stubby Ratcheting Screwdriver',
-      image: __dbAsset('ulaw-screwdrivers-100x30.jpg'),
+      image: __dbAsset('ulaw-tool-milwaukee-stubby-ratcheting-driver-no-pouch.jpg'),
+      images: {
+        noPouch: __dbAsset('ulaw-tool-milwaukee-stubby-ratcheting-driver-no-pouch.jpg'),
+        withPouch: __dbAsset('ulaw-tool-milwaukee-stubby-ratcheting-driver-with-pouch.jpg'),
+        beltClip: __dbAsset('ulaw-tool-milwaukee-stubby-ratcheting-driver-belt-clip.jpg'),
+        toolOnly: __dbAsset('ulaw-tool-milwaukee-stubby-ratcheting-driver-tool-only.jpg')
+      },
       basePrice: 32.00,
       toolWidth: 28.0,
       toolTopDepth: 16.0,
@@ -854,7 +962,13 @@ window.ULAW_CATALOG = (function () {
       aliases: ['Knipex Cobra', '87 01 250', 'Alligator Pliers', 'Water Pump Pliers', '88 01 180'],
       category: 'Pliers & Wrenches',
       presetName: '10" Tongue & Groove Pliers (Channellock)',
-      image: __dbAsset('ulaw-pliers-100x60.jpg'),
+      image: __dbAsset('ulaw-tool-knipex-cobra-180-no-pouch.jpg'),
+      images: {
+        noPouch: __dbAsset('ulaw-tool-knipex-cobra-180-no-pouch.jpg'),
+        withPouch: __dbAsset('ulaw-tool-knipex-cobra-180-with-pouch.jpg'),
+        beltClip: __dbAsset('ulaw-tool-knipex-cobra-180-belt-clip.jpg'),
+        toolOnly: __dbAsset('ulaw-tool-knipex-cobra-180-tool-only.jpg')
+      },
       basePrice: 38.00,
       toolWidth: 48.0,
       toolTopDepth: 15.0,
@@ -883,7 +997,13 @@ window.ULAW_CATALOG = (function () {
       aliases: ['TwinGrip', 'Screw Extraction Pliers'],
       category: 'Pliers & Wrenches',
       presetName: '8" Heavy-Duty Linesman Pliers',
-      image: __dbAsset('ulaw-pliers-100x60.jpg'),
+      image: __dbAsset('ulaw-tool-knipex-twingrip-200-no-pouch.jpg'),
+      images: {
+        noPouch: __dbAsset('ulaw-tool-knipex-twingrip-200-no-pouch.jpg'),
+        withPouch: __dbAsset('ulaw-tool-knipex-twingrip-200-with-pouch.jpg'),
+        beltClip: __dbAsset('ulaw-tool-knipex-twingrip-200-belt-clip.jpg'),
+        toolOnly: __dbAsset('ulaw-tool-knipex-twingrip-200-tool-only.jpg')
+      },
       basePrice: 38.00,
       toolWidth: 50.0,
       toolTopDepth: 15.0,
@@ -912,7 +1032,13 @@ window.ULAW_CATALOG = (function () {
       aliases: ['Linesman Pliers', 'Lineman Pliers', 'D2000-9NE', 'Knipex 09 02 240'],
       category: 'Pliers & Wrenches',
       presetName: '8" Heavy-Duty Linesman Pliers',
-      image: __dbAsset('ulaw-pliers-100x60.jpg'),
+      image: __dbAsset('ulaw-tool-klein-linesman-d213-9ne-no-pouch.jpg'),
+      images: {
+        noPouch: __dbAsset('ulaw-tool-klein-linesman-d213-9ne-no-pouch.jpg'),
+        withPouch: __dbAsset('ulaw-tool-klein-linesman-d213-9ne-with-pouch.jpg'),
+        beltClip: __dbAsset('ulaw-tool-klein-linesman-d213-9ne-belt-clip.jpg'),
+        toolOnly: __dbAsset('ulaw-tool-klein-linesman-d213-9ne-tool-only.jpg')
+      },
       basePrice: 38.00,
       toolWidth: 54.0,
       toolTopDepth: 15.0,
@@ -941,7 +1067,13 @@ window.ULAW_CATALOG = (function () {
       aliases: ['Diagonal Cutters', 'Dykes', 'Side Cutters', 'Knipex 74 01 180', 'D228-7'],
       category: 'Pliers & Wrenches',
       presetName: '7" Diagonal Cutting Pliers (Dykes)',
-      image: __dbAsset('ulaw-pliers-100x60.jpg'),
+      image: __dbAsset('ulaw-tool-klein-diagonal-cutters-d248-8-no-pouch.jpg'),
+      images: {
+        noPouch: __dbAsset('ulaw-tool-klein-diagonal-cutters-d248-8-no-pouch.jpg'),
+        withPouch: __dbAsset('ulaw-tool-klein-diagonal-cutters-d248-8-with-pouch.jpg'),
+        beltClip: __dbAsset('ulaw-tool-klein-diagonal-cutters-d248-8-belt-clip.jpg'),
+        toolOnly: __dbAsset('ulaw-tool-klein-diagonal-cutters-d248-8-tool-only.jpg')
+      },
       basePrice: 36.00,
       toolWidth: 50.0,
       toolTopDepth: 14.0,
@@ -970,7 +1102,13 @@ window.ULAW_CATALOG = (function () {
       aliases: ['Needle Nose Pliers', 'Long Nose Pliers', 'D203-8', 'Knipex 26 11 200'],
       category: 'Pliers & Wrenches',
       presetName: '6" Needle-Nose Pliers (Tapered Jaws)',
-      image: __dbAsset('ulaw-pliers-100x60.jpg'),
+      image: __dbAsset('ulaw-tool-klein-needle-nose-d203-6-no-pouch.jpg'),
+      images: {
+        noPouch: __dbAsset('ulaw-tool-klein-needle-nose-d203-6-no-pouch.jpg'),
+        withPouch: __dbAsset('ulaw-tool-klein-needle-nose-d203-6-with-pouch.jpg'),
+        beltClip: __dbAsset('ulaw-tool-klein-needle-nose-d203-6-belt-clip.jpg'),
+        toolOnly: __dbAsset('ulaw-tool-klein-needle-nose-d203-6-tool-only.jpg')
+      },
       basePrice: 36.00,
       toolWidth: 48.0,
       toolTopDepth: 13.0,
@@ -999,7 +1137,13 @@ window.ULAW_CATALOG = (function () {
       aliases: ['Channellock 430', '420X', 'Tongue and Groove Pliers', 'Slip Joint Pliers'],
       category: 'Pliers & Wrenches',
       presetName: '10" Tongue & Groove Pliers (Channellock)',
-      image: __dbAsset('ulaw-pliers-100x60.jpg'),
+      image: __dbAsset('ulaw-tool-channellock-420-pliers-no-pouch.jpg'),
+      images: {
+        noPouch: __dbAsset('ulaw-tool-channellock-420-pliers-no-pouch.jpg'),
+        withPouch: __dbAsset('ulaw-tool-channellock-420-pliers-with-pouch.jpg'),
+        beltClip: __dbAsset('ulaw-tool-channellock-420-pliers-belt-clip.jpg'),
+        toolOnly: __dbAsset('ulaw-tool-channellock-420-pliers-tool-only.jpg')
+      },
       basePrice: 38.00,
       toolWidth: 55.0,
       toolTopDepth: 15.5,
@@ -1028,7 +1172,13 @@ window.ULAW_CATALOG = (function () {
       aliases: ['Adjustable Wrench', 'Crescent Wrench', 'Spanner', ' Bahco 9072', 'Milwaukee 48-22-7408'],
       category: 'Pliers & Wrenches',
       presetName: '8" Adjustable Wrench (Crescent)',
-      image: __dbAsset('ulaw-pliers-100x60.jpg'),
+      image: __dbAsset('ulaw-tool-crescent-ac28vs-wrench-no-pouch.jpg'),
+      images: {
+        noPouch: __dbAsset('ulaw-tool-crescent-ac28vs-wrench-no-pouch.jpg'),
+        withPouch: __dbAsset('ulaw-tool-crescent-ac28vs-wrench-with-pouch.jpg'),
+        beltClip: __dbAsset('ulaw-tool-crescent-ac28vs-wrench-belt-clip.jpg'),
+        toolOnly: __dbAsset('ulaw-tool-crescent-ac28vs-wrench-tool-only.jpg')
+      },
       basePrice: 38.00,
       toolWidth: 56.0,
       toolTopDepth: 14.5,
@@ -1059,7 +1209,13 @@ window.ULAW_CATALOG = (function () {
       aliases: ['Stabila BM 300', 'BM300', '25260', 'Stabila Tape Measure'],
       category: 'Tape Measures & Levels',
       presetName: 'Stabila BM 300 Tape Measure (44.2 mm depth)',
-      image: __dbAsset('ulaw-tapemeasure-65x100x48.jpg'),
+      image: __dbAsset('ulaw-tool-stabila-bm300-25ft-no-pouch.jpg'),
+      images: {
+        noPouch: __dbAsset('ulaw-tool-stabila-bm300-25ft-no-pouch.jpg'),
+        withPouch: __dbAsset('ulaw-tool-stabila-bm300-25ft-with-pouch.jpg'),
+        beltClip: __dbAsset('ulaw-tool-stabila-bm300-25ft-belt-clip.jpg'),
+        toolOnly: __dbAsset('ulaw-tool-stabila-bm300-25ft-tool-only.jpg')
+      },
       basePrice: 44.00,
       toolWidth: 96.0,
       toolTopDepth: 44.0,
@@ -1088,7 +1244,13 @@ window.ULAW_CATALOG = (function () {
       aliases: ['25 ft Tape Measure', 'DeWalt ToughSeries 25ft', '48-22-0225'],
       category: 'Tape Measures & Levels',
       presetName: '25 ft Framing Tape Measure',
-      image: __dbAsset('ulaw-tapemeasure-65x100x48.jpg'),
+      image: __dbAsset('ulaw-tool-milwaukee-stud-25ft-tape-no-pouch.jpg'),
+      images: {
+        noPouch: __dbAsset('ulaw-tool-milwaukee-stud-25ft-tape-no-pouch.jpg'),
+        withPouch: __dbAsset('ulaw-tool-milwaukee-stud-25ft-tape-with-pouch.jpg'),
+        beltClip: __dbAsset('ulaw-tool-milwaukee-stud-25ft-tape-belt-clip.jpg'),
+        toolOnly: __dbAsset('ulaw-tool-milwaukee-stud-25ft-tape-tool-only.jpg')
+      },
       basePrice: 44.00,
       toolWidth: 82.0,
       toolTopDepth: 46.0,
@@ -1117,7 +1279,13 @@ window.ULAW_CATALOG = (function () {
       aliases: ['16 ft Tape Measure', 'Compact Tape Measure', '33-716', 'Milwaukee 16ft 48-22-6616', 'Tajima 16ft'],
       category: 'Tape Measures & Levels',
       presetName: '16 ft Compact Tape Measure',
-      image: __dbAsset('ulaw-tapemeasure-65x100x48.jpg'),
+      image: __dbAsset('ulaw-tool-stanley-powerlock-16ft-tape-no-pouch.jpg'),
+      images: {
+        noPouch: __dbAsset('ulaw-tool-stanley-powerlock-16ft-tape-no-pouch.jpg'),
+        withPouch: __dbAsset('ulaw-tool-stanley-powerlock-16ft-tape-with-pouch.jpg'),
+        beltClip: __dbAsset('ulaw-tool-stanley-powerlock-16ft-tape-belt-clip.jpg'),
+        toolOnly: __dbAsset('ulaw-tool-stanley-powerlock-16ft-tape-tool-only.jpg')
+      },
       basePrice: 42.00,
       toolWidth: 68.0,
       toolTopDepth: 36.0,
@@ -1146,7 +1314,13 @@ window.ULAW_CATALOG = (function () {
       aliases: ['Torpedo Level', 'Spirit Level', 'Empire em81.9', 'Klein 935RB'],
       category: 'Tape Measures & Levels',
       presetName: '8" Torpedo Spirit Level (Uniform)',
-      image: __dbAsset('ulaw-level-125x60.jpg'),
+      image: __dbAsset('ulaw-tool-stabila-torpedo-level-81sm-no-pouch.jpg'),
+      images: {
+        noPouch: __dbAsset('ulaw-tool-stabila-torpedo-level-81sm-no-pouch.jpg'),
+        withPouch: __dbAsset('ulaw-tool-stabila-torpedo-level-81sm-with-pouch.jpg'),
+        beltClip: __dbAsset('ulaw-tool-stabila-torpedo-level-81sm-belt-clip.jpg'),
+        toolOnly: __dbAsset('ulaw-tool-stabila-torpedo-level-81sm-tool-only.jpg')
+      },
       basePrice: 38.00,
       toolWidth: 46.0,
       toolTopDepth: 17.0,
@@ -1175,7 +1349,13 @@ window.ULAW_CATALOG = (function () {
       aliases: ['Wood Chisel', 'Bevel Edge Chisel', 'Stanley Sweetheart 16-791', 'Marples Chisel', 'DeWalt DWHT16063'],
       category: 'Woodworking & Chisels',
       presetName: '3/4" Bevel-Edge Wood Chisel (Tapered)',
-      image: __dbAsset('ulaw-hero-lineup.jpg'),
+      image: __dbAsset('ulaw-tool-buck-bros-wood-chisel-3-4-no-pouch.jpg'),
+      images: {
+        noPouch: __dbAsset('ulaw-tool-buck-bros-wood-chisel-3-4-no-pouch.jpg'),
+        withPouch: __dbAsset('ulaw-tool-buck-bros-wood-chisel-3-4-with-pouch.jpg'),
+        beltClip: __dbAsset('ulaw-tool-buck-bros-wood-chisel-3-4-belt-clip.jpg'),
+        toolOnly: __dbAsset('ulaw-tool-buck-bros-wood-chisel-3-4-tool-only.jpg')
+      },
       basePrice: 35.00,
       toolWidth: 19.5,
       toolTopDepth: 13.0,
@@ -1208,7 +1388,13 @@ window.ULAW_CATALOG = (function () {
       presetName: 'Milwaukee 16oz Wooden Hammer (Head-Only 65mm MOLLE)',
       isHammer: true,
       clampMarkOverride: 'HEAD-ONLY H65',
-      image: __dbAsset('ulaw-belt-hero-hammer-side.jpg'),
+      image: __dbAsset('ulaw-tool-milwaukee-16oz-wood-hammer-head-only-no-pouch.jpg'),
+      images: {
+        noPouch: __dbAsset('ulaw-tool-milwaukee-16oz-wood-hammer-head-only-no-pouch.jpg'),
+        withPouch: __dbAsset('ulaw-tool-milwaukee-16oz-wood-hammer-head-only-with-pouch.jpg'),
+        beltClip: __dbAsset('ulaw-tool-milwaukee-16oz-wood-hammer-head-only-belt-clip.jpg'),
+        toolOnly: __dbAsset('ulaw-tool-milwaukee-16oz-wood-hammer-head-only-tool-only.jpg')
+      },
       basePrice: 15.00,
       toolWidth: 48.6,
       toolTopDepth: 32.08,
@@ -1239,7 +1425,13 @@ window.ULAW_CATALOG = (function () {
       presetName: 'Milwaukee 16oz Hammer 48-22-9018 (3-Stage Drop-Leg)',
       isHammer: true,
       clampMarkOverride: 'DROP-LEG H65',
-      image: __dbAsset('ulaw-belt-hero-hammer-side.jpg'),
+      image: __dbAsset('ulaw-tool-milwaukee-16oz-wood-hammer-dropleg-no-pouch.jpg'),
+      images: {
+        noPouch: __dbAsset('ulaw-tool-milwaukee-16oz-wood-hammer-dropleg-no-pouch.jpg'),
+        withPouch: __dbAsset('ulaw-tool-milwaukee-16oz-wood-hammer-dropleg-with-pouch.jpg'),
+        beltClip: __dbAsset('ulaw-tool-milwaukee-16oz-wood-hammer-dropleg-belt-clip.jpg'),
+        toolOnly: __dbAsset('ulaw-tool-milwaukee-16oz-wood-hammer-dropleg-tool-only.jpg')
+      },
       basePrice: 15.00,
       toolWidth: 46.0,
       toolTopDepth: 36.0,
@@ -1270,7 +1462,13 @@ window.ULAW_CATALOG = (function () {
       presetName: 'Milwaukee 16oz Hammer 48-22-9018 (Hourglass / Lo-Rider)',
       isHammer: true,
       clampMarkOverride: 'PASS-THRU H65',
-      image: __dbAsset('ulaw-belt-hero-hammer-side.jpg'),
+      image: __dbAsset('ulaw-tool-milwaukee-16oz-wood-hammer-passthrough-no-pouch.jpg'),
+      images: {
+        noPouch: __dbAsset('ulaw-tool-milwaukee-16oz-wood-hammer-passthrough-no-pouch.jpg'),
+        withPouch: __dbAsset('ulaw-tool-milwaukee-16oz-wood-hammer-passthrough-with-pouch.jpg'),
+        beltClip: __dbAsset('ulaw-tool-milwaukee-16oz-wood-hammer-passthrough-belt-clip.jpg'),
+        toolOnly: __dbAsset('ulaw-tool-milwaukee-16oz-wood-hammer-passthrough-tool-only.jpg')
+      },
       basePrice: 15.00,
       toolWidth: 46.0,
       toolTopDepth: 36.0,
@@ -1301,7 +1499,13 @@ window.ULAW_CATALOG = (function () {
       presetName: 'Milwaukee 16oz Metal Hammer (Head-Only 65mm MOLLE)',
       isHammer: true,
       clampMarkOverride: 'HEAD-ONLY H65',
-      image: __dbAsset('ulaw-belt-hero-hammer-side.jpg'),
+      image: __dbAsset('ulaw-tool-milwaukee-16oz-metal-hammer-head-only-no-pouch.jpg'),
+      images: {
+        noPouch: __dbAsset('ulaw-tool-milwaukee-16oz-metal-hammer-head-only-no-pouch.jpg'),
+        withPouch: __dbAsset('ulaw-tool-milwaukee-16oz-metal-hammer-head-only-with-pouch.jpg'),
+        beltClip: __dbAsset('ulaw-tool-milwaukee-16oz-metal-hammer-head-only-belt-clip.jpg'),
+        toolOnly: __dbAsset('ulaw-tool-milwaukee-16oz-metal-hammer-head-only-tool-only.jpg')
+      },
       basePrice: 15.00,
       toolWidth: 42.0,
       toolTopDepth: 30.0,
@@ -1332,7 +1536,13 @@ window.ULAW_CATALOG = (function () {
       presetName: 'Universal 16oz Hammer Lower Channel (Lo-Rider Oval 65mm)',
       isHammer: true,
       clampMarkOverride: 'LO-RIDER H65',
-      image: __dbAsset('ulaw-belt-hero-hammer-side.jpg'),
+      image: __dbAsset('ulaw-tool-universal-16oz-hammer-lorider-no-pouch.jpg'),
+      images: {
+        noPouch: __dbAsset('ulaw-tool-universal-16oz-hammer-lorider-no-pouch.jpg'),
+        withPouch: __dbAsset('ulaw-tool-universal-16oz-hammer-lorider-with-pouch.jpg'),
+        beltClip: __dbAsset('ulaw-tool-universal-16oz-hammer-lorider-belt-clip.jpg'),
+        toolOnly: __dbAsset('ulaw-tool-universal-16oz-hammer-lorider-tool-only.jpg')
+      },
       basePrice: 15.00,
       toolWidth: 48.6,
       toolTopDepth: 36.0,
@@ -1363,7 +1573,13 @@ window.ULAW_CATALOG = (function () {
       aliases: ['Pipe Cutter', 'Pipe Cutters', 'Tubing Cutter', 'PVC Cutter', 'PEX Cutter', 'Copper Cutter', '48-22-4202'],
       category: 'Pipe Cutters',
       presetName: 'Milwaukee 1" Pipe Cutters',
-      image: __dbAsset('ulaw-belt-hero-jobsite.jpg'),
+      image: __dbAsset('ulaw-tool-milwaukee-1in-pipe-cutters-no-pouch.jpg'),
+      images: {
+        noPouch: __dbAsset('ulaw-tool-milwaukee-1in-pipe-cutters-no-pouch.jpg'),
+        withPouch: __dbAsset('ulaw-tool-milwaukee-1in-pipe-cutters-with-pouch.jpg'),
+        beltClip: __dbAsset('ulaw-tool-milwaukee-1in-pipe-cutters-belt-clip.jpg'),
+        toolOnly: __dbAsset('ulaw-tool-milwaukee-1in-pipe-cutters-tool-only.jpg')
+      },
       basePrice: 15.00,
       toolWidth: 59.0,
       toolTopDepth: 22.0,
@@ -1394,7 +1610,13 @@ window.ULAW_CATALOG = (function () {
       aliases: ['Diagonal Cutters', 'Side Cutters', 'Dykes', 'Milwaukee Cutters'],
       category: 'Pliers & Wrenches',
       presetName: 'Milwaukee 7in diagonal cutting pliers',
-      image: __dbAsset('ulaw-pliers-100x60.jpg'),
+      image: __dbAsset('ulaw-tool-milwaukee-7in-diagonal-cutters-no-pouch.jpg'),
+      images: {
+        noPouch: __dbAsset('ulaw-tool-milwaukee-7in-diagonal-cutters-no-pouch.jpg'),
+        withPouch: __dbAsset('ulaw-tool-milwaukee-7in-diagonal-cutters-with-pouch.jpg'),
+        beltClip: __dbAsset('ulaw-tool-milwaukee-7in-diagonal-cutters-belt-clip.jpg'),
+        toolOnly: __dbAsset('ulaw-tool-milwaukee-7in-diagonal-cutters-tool-only.jpg')
+      },
       basePrice: 10.00,
       toolWidth: 58.0,
       toolTopDepth: 12.0,
@@ -1423,7 +1645,13 @@ window.ULAW_CATALOG = (function () {
       aliases: ['6in Diagonal Cutters', 'Side Cutters', 'Dykes', 'Milwaukee Cutters'],
       category: 'Pliers & Wrenches',
       presetName: 'Milwaukee 6in diagonal cutting pliers',
-      image: __dbAsset('ulaw-pliers-100x60.jpg'),
+      image: __dbAsset('ulaw-tool-milwaukee-6in-diagonal-cutters-no-pouch.jpg'),
+      images: {
+        noPouch: __dbAsset('ulaw-tool-milwaukee-6in-diagonal-cutters-no-pouch.jpg'),
+        withPouch: __dbAsset('ulaw-tool-milwaukee-6in-diagonal-cutters-with-pouch.jpg'),
+        beltClip: __dbAsset('ulaw-tool-milwaukee-6in-diagonal-cutters-belt-clip.jpg'),
+        toolOnly: __dbAsset('ulaw-tool-milwaukee-6in-diagonal-cutters-tool-only.jpg')
+      },
       basePrice: 10.00,
       toolWidth: 58.0,
       toolTopDepth: 15.0,
@@ -1452,7 +1680,13 @@ window.ULAW_CATALOG = (function () {
       aliases: ['Slip-Joint Pliers', 'Slip Joint', 'Combination Pliers', '6inch Pliers'],
       category: 'Pliers & Wrenches',
       presetName: 'Milwaukee 6inch pliers',
-      image: __dbAsset('ulaw-pliers-100x60.jpg'),
+      image: __dbAsset('ulaw-tool-milwaukee-6in-pliers-no-pouch.jpg'),
+      images: {
+        noPouch: __dbAsset('ulaw-tool-milwaukee-6in-pliers-no-pouch.jpg'),
+        withPouch: __dbAsset('ulaw-tool-milwaukee-6in-pliers-with-pouch.jpg'),
+        beltClip: __dbAsset('ulaw-tool-milwaukee-6in-pliers-belt-clip.jpg'),
+        toolOnly: __dbAsset('ulaw-tool-milwaukee-6in-pliers-tool-only.jpg')
+      },
       basePrice: 10.00,
       toolWidth: 40.0,
       toolTopDepth: 16.0,
@@ -1481,7 +1715,13 @@ window.ULAW_CATALOG = (function () {
       aliases: ['Needle Nose Pliers', 'Long Nose Pliers', 'Milwaukee Needle Nose'],
       category: 'Pliers & Wrenches',
       presetName: 'Milwaukee Needle Nose Pliers',
-      image: __dbAsset('ulaw-pliers-100x60.jpg'),
+      image: __dbAsset('ulaw-tool-milwaukee-needle-nose-pliers-no-pouch.jpg'),
+      images: {
+        noPouch: __dbAsset('ulaw-tool-milwaukee-needle-nose-pliers-no-pouch.jpg'),
+        withPouch: __dbAsset('ulaw-tool-milwaukee-needle-nose-pliers-with-pouch.jpg'),
+        beltClip: __dbAsset('ulaw-tool-milwaukee-needle-nose-pliers-belt-clip.jpg'),
+        toolOnly: __dbAsset('ulaw-tool-milwaukee-needle-nose-pliers-tool-only.jpg')
+      },
       basePrice: 8.00,
       toolWidth: 29.0,
       toolTopDepth: 11.9,
@@ -1512,7 +1752,13 @@ window.ULAW_CATALOG = (function () {
       aliases: ['Pliers Wrench', 'Plier Wrench', 'Knipex Pliers Wrench', '86 01 180', 'Smooth Jaw Wrench'],
       category: 'Pliers & Wrenches',
       presetName: 'Knipex 7in plier wrench',
-      image: __dbAsset('ulaw-pliers-100x60.jpg'),
+      image: __dbAsset('ulaw-tool-knipex-7in-pliers-wrench-no-pouch.jpg'),
+      images: {
+        noPouch: __dbAsset('ulaw-tool-knipex-7in-pliers-wrench-no-pouch.jpg'),
+        withPouch: __dbAsset('ulaw-tool-knipex-7in-pliers-wrench-with-pouch.jpg'),
+        beltClip: __dbAsset('ulaw-tool-knipex-7in-pliers-wrench-belt-clip.jpg'),
+        toolOnly: __dbAsset('ulaw-tool-knipex-7in-pliers-wrench-tool-only.jpg')
+      },
       basePrice: 10.00,
       toolWidth: 42.0,
       toolTopDepth: 14.5,
@@ -1541,7 +1787,13 @@ window.ULAW_CATALOG = (function () {
       aliases: ['Pliers Wrench', 'Plier Wrench', 'Milwaukee Wrench', 'Smooth Jaw Wrench'],
       category: 'Pliers & Wrenches',
       presetName: 'Milwaukee 7in Pliers Wrench',
-      image: __dbAsset('ulaw-pliers-100x60.jpg'),
+      image: __dbAsset('ulaw-tool-milwaukee-7in-pliers-wrench-no-pouch.jpg'),
+      images: {
+        noPouch: __dbAsset('ulaw-tool-milwaukee-7in-pliers-wrench-no-pouch.jpg'),
+        withPouch: __dbAsset('ulaw-tool-milwaukee-7in-pliers-wrench-with-pouch.jpg'),
+        beltClip: __dbAsset('ulaw-tool-milwaukee-7in-pliers-wrench-belt-clip.jpg'),
+        toolOnly: __dbAsset('ulaw-tool-milwaukee-7in-pliers-wrench-tool-only.jpg')
+      },
       basePrice: 10.00,
       toolWidth: 48.0,
       toolTopDepth: 16.5,
@@ -1572,7 +1824,13 @@ window.ULAW_CATALOG = (function () {
       aliases: ['48-22-1501', 'Fastback', 'Flip Knife', 'Folding Utility Knife'],
       category: 'Utility & Folding Knives',
       presetName: 'Milwaukee Fastback 48-22-1501 (H100-95 HF)',
-      image: __dbAsset('ulaw-knife-100x30.jpg'),
+      image: __dbAsset('ulaw-tool-milwaukee-fastback-compact-1500-no-pouch.jpg'),
+      images: {
+        noPouch: __dbAsset('ulaw-tool-milwaukee-fastback-compact-1500-no-pouch.jpg'),
+        withPouch: __dbAsset('ulaw-tool-milwaukee-fastback-compact-1500-with-pouch.jpg'),
+        beltClip: __dbAsset('ulaw-tool-milwaukee-fastback-compact-1500-belt-clip.jpg'),
+        toolOnly: __dbAsset('ulaw-tool-milwaukee-fastback-compact-1500-tool-only.jpg')
+      },
       basePrice: 8.00,
       toolWidth: 29.0,
       toolTopDepth: 15.5,
@@ -1601,7 +1859,13 @@ window.ULAW_CATALOG = (function () {
       aliases: ['48-22-1502', 'Fastback', 'Blade Storage', 'Folding Utility Knife'],
       category: 'Utility & Folding Knives',
       presetName: 'Milwaukee fastback 48-22-1502',
-      image: __dbAsset('ulaw-knife-100x30.jpg'),
+      image: __dbAsset('ulaw-tool-milwaukee-fastback-1502-no-pouch.jpg'),
+      images: {
+        noPouch: __dbAsset('ulaw-tool-milwaukee-fastback-1502-no-pouch.jpg'),
+        withPouch: __dbAsset('ulaw-tool-milwaukee-fastback-1502-with-pouch.jpg'),
+        beltClip: __dbAsset('ulaw-tool-milwaukee-fastback-1502-belt-clip.jpg'),
+        toolOnly: __dbAsset('ulaw-tool-milwaukee-fastback-1502-tool-only.jpg')
+      },
       basePrice: 8.00,
       toolWidth: 29.5,
       toolTopDepth: 19.0,
@@ -1632,7 +1896,13 @@ window.ULAW_CATALOG = (function () {
       aliases: ['Scissors', '9inch Scissors', 'Jobsite Scissors', 'Milwaukee Scissors'],
       category: 'Utility & Folding Knives',
       presetName: 'Milwaukee 9inch scissors',
-      image: __dbAsset('ulaw-belt-hero-jobsite.jpg'),
+      image: __dbAsset('ulaw-tool-milwaukee-9in-jobsite-scissors-no-pouch.jpg'),
+      images: {
+        noPouch: __dbAsset('ulaw-tool-milwaukee-9in-jobsite-scissors-no-pouch.jpg'),
+        withPouch: __dbAsset('ulaw-tool-milwaukee-9in-jobsite-scissors-with-pouch.jpg'),
+        beltClip: __dbAsset('ulaw-tool-milwaukee-9in-jobsite-scissors-belt-clip.jpg'),
+        toolOnly: __dbAsset('ulaw-tool-milwaukee-9in-jobsite-scissors-tool-only.jpg')
+      },
       basePrice: 9.00,
       toolWidth: 15.0,
       toolTopDepth: 6.0,
@@ -1661,7 +1931,13 @@ window.ULAW_CATALOG = (function () {
       aliases: ['SK Shears', 'SK 8in Shears', 'Shop Shears', 'Heavy-Duty Shears', 'Scissors'],
       category: 'Utility & Folding Knives',
       presetName: 'SK 8in shears',
-      image: __dbAsset('ulaw-belt-hero-jobsite.jpg'),
+      image: __dbAsset('ulaw-tool-sk-8in-shears-no-pouch.jpg'),
+      images: {
+        noPouch: __dbAsset('ulaw-tool-sk-8in-shears-no-pouch.jpg'),
+        withPouch: __dbAsset('ulaw-tool-sk-8in-shears-with-pouch.jpg'),
+        beltClip: __dbAsset('ulaw-tool-sk-8in-shears-belt-clip.jpg'),
+        toolOnly: __dbAsset('ulaw-tool-sk-8in-shears-tool-only.jpg')
+      },
       basePrice: 8.00,
       toolWidth: 23.0,
       toolTopDepth: 10.0,
@@ -1690,7 +1966,13 @@ window.ULAW_CATALOG = (function () {
       aliases: ['SK Shears', 'SK 9in Shears', 'Shop Shears', 'Long-Bow Shears', 'Scissors'],
       category: 'Utility & Folding Knives',
       presetName: 'SK 9in shears',
-      image: __dbAsset('ulaw-belt-hero-jobsite.jpg'),
+      image: __dbAsset('ulaw-tool-sk-9in-shears-no-pouch.jpg'),
+      images: {
+        noPouch: __dbAsset('ulaw-tool-sk-9in-shears-no-pouch.jpg'),
+        withPouch: __dbAsset('ulaw-tool-sk-9in-shears-with-pouch.jpg'),
+        beltClip: __dbAsset('ulaw-tool-sk-9in-shears-belt-clip.jpg'),
+        toolOnly: __dbAsset('ulaw-tool-sk-9in-shears-tool-only.jpg')
+      },
       basePrice: 10.00,
       toolWidth: 36.0,
       toolTopDepth: 10.5,
@@ -1721,7 +2003,13 @@ window.ULAW_CATALOG = (function () {
       aliases: ['Pica Big Ink', 'TPU Bushing', 'Funnel Bushing', 'Nib Seal', 'Capless Marker'],
       category: 'Markers & Pencils',
       presetName: 'Pica BIG Ink (TPU Funnel Bushing H100-95)',
-      image: __dbAsset('ulaw-marker-125x30.jpg'),
+      image: __dbAsset('ulaw-tool-pica-big-ink-170-no-pouch.jpg'),
+      images: {
+        noPouch: __dbAsset('ulaw-tool-pica-big-ink-170-no-pouch.jpg'),
+        withPouch: __dbAsset('ulaw-tool-pica-big-ink-170-with-pouch.jpg'),
+        beltClip: __dbAsset('ulaw-tool-pica-big-ink-170-belt-clip.jpg'),
+        toolOnly: __dbAsset('ulaw-tool-pica-big-ink-170-tool-only.jpg')
+      },
       basePrice: 8.00,
       toolWidth: 18.54,
       toolTopDepth: 18.54,
@@ -1751,7 +2039,13 @@ window.ULAW_CATALOG = (function () {
       aliases: ['Pica Visor', 'Visor Marker', 'Industrial Marker', 'Wax Marker'],
       category: 'Markers & Pencils',
       presetName: 'Pica Visor',
-      image: __dbAsset('ulaw-marker-125x30.jpg'),
+      image: __dbAsset('ulaw-tool-pica-visor-permanent-no-pouch.jpg'),
+      images: {
+        noPouch: __dbAsset('ulaw-tool-pica-visor-permanent-no-pouch.jpg'),
+        withPouch: __dbAsset('ulaw-tool-pica-visor-permanent-with-pouch.jpg'),
+        beltClip: __dbAsset('ulaw-tool-pica-visor-permanent-belt-clip.jpg'),
+        toolOnly: __dbAsset('ulaw-tool-pica-visor-permanent-tool-only.jpg')
+      },
       basePrice: 8.00,
       toolWidth: 18.36,
       toolTopDepth: 16.1,
@@ -1780,7 +2074,13 @@ window.ULAW_CATALOG = (function () {
       aliases: ['Milwaukee Inkzall', 'Inkzall', 'Jobsite Marker', 'Nib Seal Marker', 'Permanent Marker'],
       category: 'Markers & Pencils',
       presetName: 'Milwaukee Inkzall Marker',
-      image: __dbAsset('ulaw-marker-125x30.jpg'),
+      image: __dbAsset('ulaw-tool-milwaukee-inkzall-marker-no-pouch.jpg'),
+      images: {
+        noPouch: __dbAsset('ulaw-tool-milwaukee-inkzall-marker-no-pouch.jpg'),
+        withPouch: __dbAsset('ulaw-tool-milwaukee-inkzall-marker-with-pouch.jpg'),
+        beltClip: __dbAsset('ulaw-tool-milwaukee-inkzall-marker-belt-clip.jpg'),
+        toolOnly: __dbAsset('ulaw-tool-milwaukee-inkzall-marker-tool-only.jpg')
+      },
       basePrice: 8.00,
       toolWidth: 21.0,
       toolTopDepth: 21.0,
@@ -1810,7 +2110,13 @@ window.ULAW_CATALOG = (function () {
       aliases: ['Milwaukee Inkzall', 'Inkzall', 'TPU Bushing', 'Funnel Bushing', 'Nib Seal Marker'],
       category: 'Markers & Pencils',
       presetName: 'Milwaukee Inkzall Marker (TPU Funnel Bushing)',
-      image: __dbAsset('ulaw-marker-125x30.jpg'),
+      image: __dbAsset('ulaw-tool-milwaukee-inkzall-marker-no-pouch.jpg'),
+      images: {
+        noPouch: __dbAsset('ulaw-tool-milwaukee-inkzall-marker-no-pouch.jpg'),
+        withPouch: __dbAsset('ulaw-tool-milwaukee-inkzall-marker-with-pouch.jpg'),
+        beltClip: __dbAsset('ulaw-tool-milwaukee-inkzall-marker-belt-clip.jpg'),
+        toolOnly: __dbAsset('ulaw-tool-milwaukee-inkzall-marker-tool-only.jpg')
+      },
       basePrice: 8.00,
       toolWidth: 21.0,
       toolTopDepth: 21.0,
@@ -1842,7 +2148,13 @@ window.ULAW_CATALOG = (function () {
       aliases: ['#2x100', 'Phillips #2', 'Screwdriver #2x100', 'Standard Screwdriver'],
       category: 'Screwdrivers',
       presetName: 'Screwdriver #2x100',
-      image: __dbAsset('ulaw-screwdrivers-100x30.jpg'),
+      image: __dbAsset('ulaw-tool-standard-screwdriver-2x100-no-pouch.jpg'),
+      images: {
+        noPouch: __dbAsset('ulaw-tool-standard-screwdriver-2x100-no-pouch.jpg'),
+        withPouch: __dbAsset('ulaw-tool-standard-screwdriver-2x100-with-pouch.jpg'),
+        beltClip: __dbAsset('ulaw-tool-standard-screwdriver-2x100-belt-clip.jpg'),
+        toolOnly: __dbAsset('ulaw-tool-standard-screwdriver-2x100-tool-only.jpg')
+      },
       basePrice: 8.00,
       toolWidth: 9.15,
       toolTopDepth: 9.0,
@@ -1871,7 +2183,13 @@ window.ULAW_CATALOG = (function () {
       aliases: ['#2x100x60mm', 'Multi-Lane Screwdriver', 'Fanned Screwdriver', 'Phillips #2'],
       category: 'Screwdrivers',
       presetName: 'Screwdriver #2x100x60mm',
-      image: __dbAsset('ulaw-screwdrivers-100x30.jpg'),
+      image: __dbAsset('ulaw-tool-standard-screwdriver-2x100-60mm-no-pouch.jpg'),
+      images: {
+        noPouch: __dbAsset('ulaw-tool-standard-screwdriver-2x100-60mm-no-pouch.jpg'),
+        withPouch: __dbAsset('ulaw-tool-standard-screwdriver-2x100-60mm-with-pouch.jpg'),
+        beltClip: __dbAsset('ulaw-tool-standard-screwdriver-2x100-60mm-belt-clip.jpg'),
+        toolOnly: __dbAsset('ulaw-tool-standard-screwdriver-2x100-60mm-tool-only.jpg')
+      },
       basePrice: 10.00,
       toolWidth: 8.0,
       toolTopDepth: 8.0,
@@ -1900,7 +2218,13 @@ window.ULAW_CATALOG = (function () {
       aliases: ['#2x125', 'Rim Bolster', 'Phillips #2', 'Screwdriver #2x125'],
       category: 'Screwdrivers',
       presetName: 'Screwdriver #2x125',
-      image: __dbAsset('ulaw-screwdrivers-100x30.jpg'),
+      image: __dbAsset('ulaw-tool-standard-screwdriver-2x125-bolster-no-pouch.jpg'),
+      images: {
+        noPouch: __dbAsset('ulaw-tool-standard-screwdriver-2x125-bolster-no-pouch.jpg'),
+        withPouch: __dbAsset('ulaw-tool-standard-screwdriver-2x125-bolster-with-pouch.jpg'),
+        beltClip: __dbAsset('ulaw-tool-standard-screwdriver-2x125-bolster-belt-clip.jpg'),
+        toolOnly: __dbAsset('ulaw-tool-standard-screwdriver-2x125-bolster-tool-only.jpg')
+      },
       basePrice: 8.00,
       toolWidth: 9.15,
       toolTopDepth: 9.0,
@@ -1929,7 +2253,13 @@ window.ULAW_CATALOG = (function () {
       aliases: ['Insulated Screwdriver', 'VDE Screwdriver', '#1x100', 'Electrician Screwdriver'],
       category: 'Screwdrivers',
       presetName: 'Insulated screwdriver #1x100mm',
-      image: __dbAsset('ulaw-screwdrivers-100x30.jpg'),
+      image: __dbAsset('ulaw-tool-insulated-screwdriver-1x100-no-pouch.jpg'),
+      images: {
+        noPouch: __dbAsset('ulaw-tool-insulated-screwdriver-1x100-no-pouch.jpg'),
+        withPouch: __dbAsset('ulaw-tool-insulated-screwdriver-1x100-with-pouch.jpg'),
+        beltClip: __dbAsset('ulaw-tool-insulated-screwdriver-1x100-belt-clip.jpg'),
+        toolOnly: __dbAsset('ulaw-tool-insulated-screwdriver-1x100-tool-only.jpg')
+      },
       basePrice: 9.00,
       toolWidth: 6.0,
       toolTopDepth: 6.0,
@@ -1958,7 +2288,13 @@ window.ULAW_CATALOG = (function () {
       aliases: ['Insulated Screwdriver', 'VDE Screwdriver', '#2x100', 'Electrician Screwdriver'],
       category: 'Screwdrivers',
       presetName: 'Insulated Screwdriver #2',
-      image: __dbAsset('ulaw-screwdrivers-100x30.jpg'),
+      image: __dbAsset('ulaw-tool-insulated-screwdriver-2x100-no-pouch.jpg'),
+      images: {
+        noPouch: __dbAsset('ulaw-tool-insulated-screwdriver-2x100-no-pouch.jpg'),
+        withPouch: __dbAsset('ulaw-tool-insulated-screwdriver-2x100-with-pouch.jpg'),
+        beltClip: __dbAsset('ulaw-tool-insulated-screwdriver-2x100-belt-clip.jpg'),
+        toolOnly: __dbAsset('ulaw-tool-insulated-screwdriver-2x100-tool-only.jpg')
+      },
       basePrice: 8.00,
       toolWidth: 9.0,
       toolTopDepth: 8.5,
@@ -1987,7 +2323,13 @@ window.ULAW_CATALOG = (function () {
       aliases: ['Fanned Precision', '2-Lane Precision', 'Precision Driver', 'Jewelers Screwdriver'],
       category: 'Screwdrivers',
       presetName: 'Fanned 2-Lane Precision Screwdrivers (+/-4.5 deg)',
-      image: __dbAsset('ulaw-screwdrivers-100x30.jpg'),
+      image: __dbAsset('ulaw-tool-fanned-2lane-precision-drivers-no-pouch.jpg'),
+      images: {
+        noPouch: __dbAsset('ulaw-tool-fanned-2lane-precision-drivers-no-pouch.jpg'),
+        withPouch: __dbAsset('ulaw-tool-fanned-2lane-precision-drivers-with-pouch.jpg'),
+        beltClip: __dbAsset('ulaw-tool-fanned-2lane-precision-drivers-belt-clip.jpg'),
+        toolOnly: __dbAsset('ulaw-tool-fanned-2lane-precision-drivers-tool-only.jpg')
+      },
       basePrice: 8.00,
       toolWidth: 4.0,
       toolTopDepth: 4.0,
@@ -2018,7 +2360,13 @@ window.ULAW_CATALOG = (function () {
       aliases: ['48-22-1025M', 'Milwaukee 25ft Tape', 'Wide Belt Clip', '25 ft Tape Measure'],
       category: 'Tape Measures & Levels',
       presetName: 'Milwaukee 25ft Tape - 48-22-1025M',
-      image: __dbAsset('ulaw-tapemeasure-65x100x48.jpg'),
+      image: __dbAsset('ulaw-tool-milwaukee-25ft-tape-1025m-no-pouch.jpg'),
+      images: {
+        noPouch: __dbAsset('ulaw-tool-milwaukee-25ft-tape-1025m-no-pouch.jpg'),
+        withPouch: __dbAsset('ulaw-tool-milwaukee-25ft-tape-1025m-with-pouch.jpg'),
+        beltClip: __dbAsset('ulaw-tool-milwaukee-25ft-tape-1025m-belt-clip.jpg'),
+        toolOnly: __dbAsset('ulaw-tool-milwaukee-25ft-tape-1025m-tool-only.jpg')
+      },
       basePrice: 15.00,
       toolWidth: 95.0,
       toolTopDepth: 51.0,
@@ -2047,7 +2395,13 @@ window.ULAW_CATALOG = (function () {
       aliases: ['48-22-1216M', '16ft Wide Tape', 'Wide Blade Tape', 'Milwaukee 16ft'],
       category: 'Tape Measures & Levels',
       presetName: 'Milwaukee 16ft Wide Tape - 48-22-1216M',
-      image: __dbAsset('ulaw-tapemeasure-65x100x48.jpg'),
+      image: __dbAsset('ulaw-tool-milwaukee-16ft-wide-tape-1216m-no-pouch.jpg'),
+      images: {
+        noPouch: __dbAsset('ulaw-tool-milwaukee-16ft-wide-tape-1216m-no-pouch.jpg'),
+        withPouch: __dbAsset('ulaw-tool-milwaukee-16ft-wide-tape-1216m-with-pouch.jpg'),
+        beltClip: __dbAsset('ulaw-tool-milwaukee-16ft-wide-tape-1216m-belt-clip.jpg'),
+        toolOnly: __dbAsset('ulaw-tool-milwaukee-16ft-wide-tape-1216m-tool-only.jpg')
+      },
       basePrice: 15.00,
       toolWidth: 85.0,
       toolTopDepth: 52.05,
@@ -2076,7 +2430,13 @@ window.ULAW_CATALOG = (function () {
       aliases: ['FatMax', 'Stanley FatMax', '33-725', '25 ft Tape Measure', 'Wide Belt Clip'],
       category: 'Tape Measures & Levels',
       presetName: 'Stanley FatMax 25ft Tape (33-725)',
-      image: __dbAsset('ulaw-tapemeasure-65x100x48.jpg'),
+      image: __dbAsset('ulaw-tool-stanley-fatmax-25ft-33-725-no-pouch.jpg'),
+      images: {
+        noPouch: __dbAsset('ulaw-tool-stanley-fatmax-25ft-33-725-no-pouch.jpg'),
+        withPouch: __dbAsset('ulaw-tool-stanley-fatmax-25ft-33-725-with-pouch.jpg'),
+        beltClip: __dbAsset('ulaw-tool-stanley-fatmax-25ft-33-725-belt-clip.jpg'),
+        toolOnly: __dbAsset('ulaw-tool-stanley-fatmax-25ft-33-725-tool-only.jpg')
+      },
       basePrice: 15.00,
       toolWidth: 80.25,
       toolTopDepth: 48.75,
@@ -2105,7 +2465,13 @@ window.ULAW_CATALOG = (function () {
       aliases: ['Stabila 16ft', 'Stabila Tape', '16 ft Tape Measure', 'Compact Tape'],
       category: 'Tape Measures & Levels',
       presetName: 'Stabila 16ft Tape Measure',
-      image: __dbAsset('ulaw-tapemeasure-65x100x48.jpg'),
+      image: __dbAsset('ulaw-tool-stabila-16ft-tape-no-pouch.jpg'),
+      images: {
+        noPouch: __dbAsset('ulaw-tool-stabila-16ft-tape-no-pouch.jpg'),
+        withPouch: __dbAsset('ulaw-tool-stabila-16ft-tape-with-pouch.jpg'),
+        beltClip: __dbAsset('ulaw-tool-stabila-16ft-tape-belt-clip.jpg'),
+        toolOnly: __dbAsset('ulaw-tool-stabila-16ft-tape-tool-only.jpg')
+      },
       basePrice: 15.00,
       toolWidth: 81.2,
       toolTopDepth: 44.0,
@@ -2136,7 +2502,13 @@ window.ULAW_CATALOG = (function () {
       aliases: ['81SM', 'Stabila 81SM', 'Stabila Torpedo Level', '10" Torpedo Level', '45mm Level'],
       category: 'Tape Measures & Levels',
       presetName: 'Stabila 81SM Torpedo Level',
-      image: __dbAsset('ulaw-level-125x60.jpg'),
+      image: __dbAsset('ulaw-tool-stabila-81sm-torpedo-45mm-no-pouch.jpg'),
+      images: {
+        noPouch: __dbAsset('ulaw-tool-stabila-81sm-torpedo-45mm-no-pouch.jpg'),
+        withPouch: __dbAsset('ulaw-tool-stabila-81sm-torpedo-45mm-with-pouch.jpg'),
+        beltClip: __dbAsset('ulaw-tool-stabila-81sm-torpedo-45mm-belt-clip.jpg'),
+        toolOnly: __dbAsset('ulaw-tool-stabila-81sm-torpedo-45mm-tool-only.jpg')
+      },
       basePrice: 10.00,
       toolWidth: 36.5,
       toolTopDepth: 20.8,
@@ -2165,7 +2537,13 @@ window.ULAW_CATALOG = (function () {
       aliases: ['Milwaukee Level', 'Billet Level', 'Torpedo Level', '48-22-5107', '45mm Level'],
       category: 'Tape Measures & Levels',
       presetName: 'Milwaukee Torpedo Level',
-      image: __dbAsset('ulaw-level-125x60.jpg'),
+      image: __dbAsset('ulaw-tool-milwaukee-torpedo-level-45mm-no-pouch.jpg'),
+      images: {
+        noPouch: __dbAsset('ulaw-tool-milwaukee-torpedo-level-45mm-no-pouch.jpg'),
+        withPouch: __dbAsset('ulaw-tool-milwaukee-torpedo-level-45mm-with-pouch.jpg'),
+        beltClip: __dbAsset('ulaw-tool-milwaukee-torpedo-level-45mm-belt-clip.jpg'),
+        toolOnly: __dbAsset('ulaw-tool-milwaukee-torpedo-level-45mm-tool-only.jpg')
+      },
       basePrice: 10.00,
       toolWidth: 38.0,
       toolTopDepth: 19.0,
@@ -2454,7 +2832,7 @@ window.ULAW_CATALOG = (function () {
       action: 'product',
       presetToolType: 'Screwdriver',
       isUlawHolster: true,
-      image: __dbAsset('ulaw-screwdrivers-100x30.jpg'),
+      image: __dbAsset('ulaw-tool-wera-kraftform-ph2-125-no-pouch.jpg'),
       summary: 'Long-blade stability for Klein, Wera, Wiha, Milwaukee, Insulated VDE, and fanned #2 screwdrivers.',
       specs: ['30 mm / 60 mm Fanned Lanes', 'N1 Tip Socket + S2 Backstop', 'Clamp Only Option']
     },
@@ -2468,7 +2846,7 @@ window.ULAW_CATALOG = (function () {
       action: 'product',
       presetToolType: 'Pliers',
       isUlawHolster: true,
-      image: __dbAsset('ulaw-pliers-100x60.jpg'),
+      image: __dbAsset('ulaw-tool-knipex-cobra-180-no-pouch.jpg'),
       summary: 'Zero-snag grip for Knipex Cobra, TwinGrip, Klein Linesman, and Milwaukee pliers, cutters & strippers.',
       specs: ['30 mm / 45 mm / 60 mm Fit', '15° Zero-Jam V-Channel', 'Clamp Only Option']
     },
@@ -2482,7 +2860,7 @@ window.ULAW_CATALOG = (function () {
       action: 'product',
       presetToolType: 'Wrench',
       isUlawHolster: true,
-      image: __dbAsset('ulaw-belt-hero-studio-white.jpg'),
+      image: __dbAsset('ulaw-tool-knipex-7in-pliers-wrench-no-pouch.jpg'),
       summary: 'Rattle-free retention for Knipex & Milwaukee 7" Pliers Wrenches and Crescent 8" adjustable wrenches.',
       specs: ['45 mm / 60 mm Channel', 'Head-Up or Handle-Up', 'Clamp Only Option']
     },
@@ -2496,8 +2874,7 @@ window.ULAW_CATALOG = (function () {
       action: 'product',
       presetToolType: 'Pipe Cutter',
       isUlawHolster: true,
-      image: __dbAsset('ulaw-belt-hero-jobsite.jpg'),
-      imageFit: 'cover',
+      image: __dbAsset('ulaw-tool-milwaukee-1in-pipe-cutters-no-pouch.jpg'),
       summary: 'Deep 28 mm channel built for Milwaukee 1" close-quarters and ratcheting PVC/PEX pipe cutters.',
       specs: ['125×60×28 mm Deep Fit', '8 mm Outer Corner Fillets', 'Clamp Only Option']
     },
@@ -2511,8 +2888,7 @@ window.ULAW_CATALOG = (function () {
       action: 'product',
       presetToolType: 'Hammer',
       isUlawHolster: true,
-      image: __dbAsset('ulaw-belt-hero-hammer-side.jpg'),
-      imageFit: 'cover',
+      image: __dbAsset('ulaw-tool-milwaukee-16oz-wood-hammer-head-only-no-pouch.jpg'),
       summary: '65 mm MOLLE head-only, open pass-through & 3-stage drop-leg holsters for 16 oz wooden and forged steel hammers.',
       specs: ['65 mm MOLLE Head-Only / Pass-Thru', 'Over-Center Bell Retention', 'Fits 16 oz Wood & Metal Hammers']
     },
@@ -2526,7 +2902,7 @@ window.ULAW_CATALOG = (function () {
       action: 'product',
       presetToolType: 'Utility Knife',
       isUlawHolster: true,
-      image: __dbAsset('ulaw-knife-100x30.jpg'),
+      image: __dbAsset('ulaw-tool-milwaukee-fastback-1505-no-pouch.jpg'),
       summary: 'One-handed draw engineered for Milwaukee FASTBACK (1500/1501/1502/1505) and Stanley 99E knives.',
       specs: ['30 mm / 60 mm Fit', 'Clears Blade Release Button', 'Clamp Only Option']
     },
@@ -2540,8 +2916,7 @@ window.ULAW_CATALOG = (function () {
       action: 'product',
       presetToolType: 'Scissors & Shears',
       isUlawHolster: true,
-      image: __dbAsset('ulaw-belt-hero-jobsite.jpg'),
-      imageFit: 'cover',
+      image: __dbAsset('ulaw-tool-milwaukee-9in-jobsite-scissors-no-pouch.jpg'),
       summary: 'Tapered & Long-Bow retention for Milwaukee 9" jobsite scissors, offset scissors, and SK 8"/9" shop shears.',
       specs: ['30 mm / 45 mm Channel', 'Long-Bow Anti-Twist Option', 'Clamp Only Option']
     },
@@ -2555,8 +2930,7 @@ window.ULAW_CATALOG = (function () {
       action: 'product',
       presetToolType: 'Multi-Tool',
       isUlawHolster: true,
-      image: __dbAsset('ulaw-belt-hero-edc-side.jpg'),
-      imageFit: 'cover',
+      image: __dbAsset('ulaw-tool-leatherman-wave-plus-no-pouch.jpg'),
       summary: 'Flush-seated retention for Leatherman Wave+, ARC, FREE P4, Skeletool, and Victorinox.',
       specs: ['100 mm Compact Height', '30+ mm Top Finger Purchase', 'Clamp Only Option']
     },
@@ -2570,9 +2944,7 @@ window.ULAW_CATALOG = (function () {
       action: 'product',
       presetToolType: 'Marker',
       isUlawHolster: true,
-      image: __dbAsset('ulaw-belt-hero-studio-dark.jpg'),
-      imageFit: 'cover',
-      imagePos: '72% center',
+      image: __dbAsset('ulaw-tool-milwaukee-inkzall-marker-no-pouch.jpg'),
       summary: 'Airtight nib-seal & tapered retention for Milwaukee Inkzall, Pica BIG Ink (+ TPU funnel bushing), Pica Visor & Sharpie PRO.',
       specs: ['Integral or TPU 95A Nib Seal', '100 / 125 mm 30 mm Channel', 'Clamp Only Option']
     },
@@ -2586,7 +2958,7 @@ window.ULAW_CATALOG = (function () {
       action: 'product',
       presetToolType: 'Carpenter Pencil',
       isUlawHolster: true,
-      image: __dbAsset('ulaw-marker-125x30.jpg'),
+      image: __dbAsset('ulaw-tool-pica-dry-3030-no-pouch.jpg'),
       summary: 'Snug tapered retention for Pica-Dry automatic pencils (8° fanned 2-lane) and flat octagonal carpenter pencils.',
       specs: ['30 mm Channel', '28° V-Channel / Fanned Fit', 'Clamp Only Option']
     },
@@ -2600,7 +2972,7 @@ window.ULAW_CATALOG = (function () {
       action: 'product',
       presetToolType: 'Tape Measure',
       isUlawHolster: true,
-      image: __dbAsset('ulaw-tapemeasure-65x100x48.jpg'),
+      image: __dbAsset('ulaw-tool-stabila-bm300-25ft-no-pouch.jpg'),
       summary: 'Low-profile 65 mm MOLLE & Wide Belt Clip holsters for Milwaukee 25 ft / 16 ft Wide, Stanley FatMax 25 ft & Stabila tapes.',
       specs: ['MOLLE or Wide Belt Clip', 'Compact Front Dual-Wave Clamp', '16 ft & 25 ft Calibrated Models']
     },
@@ -2614,7 +2986,7 @@ window.ULAW_CATALOG = (function () {
       action: 'product',
       presetToolType: 'Torpedo Level',
       isUlawHolster: true,
-      image: __dbAsset('ulaw-level-125x60.jpg'),
+      image: __dbAsset('ulaw-tool-stabila-torpedo-level-81sm-no-pouch.jpg'),
       summary: 'Protected rattle-free carry in slim 45 mm or 60 mm channels for Stabila 81SM, Milwaukee Billet & Empire torpedo levels.',
       specs: ['45 mm / 60 mm Channel', 'Protective Channel Walls', 'Clamp Only Option']
     },
@@ -2628,7 +3000,7 @@ window.ULAW_CATALOG = (function () {
       action: 'product',
       presetToolType: 'Wood Chisel',
       isUlawHolster: true,
-      image: __dbAsset('ulaw-belt-hero-studio-white.jpg'),
+      image: __dbAsset('ulaw-tool-buck-bros-wood-chisel-3-4-no-pouch.jpg'),
       summary: 'Edge-safe retention for Buck Bros., Narex, and bevel-edge wood chisels.',
       specs: ['30 mm Channel', 'Blade-Safe Tang Grip', 'Clamp Only Option']
     },
@@ -2831,7 +3203,7 @@ window.ULAW_CATALOG = (function () {
       badge: 'ULAW TESTED',
       action: 'item',
       isUlawHolster: false,
-      image: __dbAsset('ulaw-pliers-100x60.jpg'),
+      image: __dbAsset('ulaw-tool-knipex-cobra-180-tool-only.jpg'),
       summary: 'Push-button water pump pliers calibrated for the ULAW 150×60 holster.',
       description: 'German-forged Knipex Cobra 180 mm water pump pliers with induction-hardened teeth and fast push-button adjustment.',
       specs: ['Part # 87 01 180', '7-1/4" (180 mm) length', 'Pairs with 150×60 ULAW Holster']
@@ -2845,7 +3217,7 @@ window.ULAW_CATALOG = (function () {
       badge: 'ULAW TESTED',
       action: 'item',
       isUlawHolster: false,
-      image: __dbAsset('ulaw-screwdrivers-100x30.jpg'),
+      image: __dbAsset('ulaw-tool-wera-kraftform-ph2-125-tool-only.jpg'),
       summary: 'Lasertip #2 Phillips screwdriver calibrated for ULAW 30 mm channels.',
       description: 'Ergonomic Kraftform Plus 350 PH2 screwdriver with micro-rough Lasertip grip that bites into screw heads.',
       specs: ['Part # 05008720001', 'PH2 × 125 mm shank', 'Pairs with 150×30 ULAW Holster']
@@ -2859,7 +3231,7 @@ window.ULAW_CATALOG = (function () {
       badge: 'ULAW TESTED',
       action: 'item',
       isUlawHolster: false,
-      image: __dbAsset('ulaw-knife-100x30.jpg'),
+      image: __dbAsset('ulaw-tool-milwaukee-fastback-1505-tool-only.jpg'),
       summary: 'One-handed press-and-flip folding utility knife with built-in bit driver.',
       description: 'Jobsite staple featuring one-handed blade opening, tool-free blade changes, wire stripper, and fold-out 1/4" bit holder.',
       specs: ['Part # 48-22-1505', '6-in-1 folding utility knife', 'Pairs with 125×30 ULAW Holster']
@@ -2873,7 +3245,7 @@ window.ULAW_CATALOG = (function () {
       badge: 'ULAW TESTED',
       action: 'item',
       isUlawHolster: false,
-      image: __dbAsset('ulaw-marker-125x30.jpg'),
+      image: __dbAsset('ulaw-tool-pica-dry-3030-tool-only.jpg'),
       summary: 'Deep-hole construction pencil calibrated for tapered ULAW 30 mm holsters.',
       description: 'Heavy-duty refillable construction marker with integrated sharpener and dust/moisture protection.',
       specs: ['Part # 3030', '2.8 mm universal graphite lead', 'Pairs with 125×30 ULAW Holster']

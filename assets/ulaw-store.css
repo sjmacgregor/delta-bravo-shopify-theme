@@ -594,6 +594,29 @@ button, input, select {
   display: block;
 }
 
+.db-thumbs--tool {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.db-thumb--labeled {
+  height: auto;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px;
+}
+
+.db-thumb--labeled img {
+  height: 60px;
+}
+
+.db-thumb__cap {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--db-muted);
+  line-height: 1.1;
+  white-space: nowrap;
+}
+
 .db-thumb.is-cover img {
   object-fit: cover;
 }

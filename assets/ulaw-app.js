@@ -577,6 +577,31 @@
     showView('product');
   }
 
+  function getToolImageForMount(tool, mount) {
+    if (!tool) return DEFAULT_HOLSTER_IMAGE;
+    if (tool.images) {
+      if (mount === 'Mag Pouch Insert') {
+        return tool.images.withPouch || tool.image || DEFAULT_HOLSTER_IMAGE;
+      }
+      if (mount === 'Belt Clip') {
+        return tool.images.beltClip || tool.image || DEFAULT_HOLSTER_IMAGE;
+      }
+      return tool.images.noPouch || tool.image || DEFAULT_HOLSTER_IMAGE;
+    }
+    return tool.image || DEFAULT_HOLSTER_IMAGE;
+  }
+
+  function getToolGallery(tool) {
+    if (!tool || !tool.images) return null;
+    const name = `${tool.brand} ${tool.model}`;
+    return [
+      { label: 'No Pouch', src: tool.images.noPouch, alt: `${name} — No Pouch (Standalone / MOLLE)` },
+      { label: 'With Pouch', src: tool.images.withPouch, alt: `${name} — Inside Black Mag Pouch` },
+      { label: 'Belt Clip', src: tool.images.beltClip, alt: `${name} — Weaver Belt Clip Rear View` },
+      { label: 'Tool Only', src: tool.images.toolOnly, alt: `${name} — Bare Tool Only` }
+    ].filter(item => !!item.src);
+  }
+
   // ==========================================================================
   // ULAW PRODUCT PAGE (TOOL SEARCH + BRAND POP-DOWN + MODEL POP-DOWN ONLY)
   // ==========================================================================
@@ -585,18 +610,24 @@
     const selectedTypeObj = state.toolTypeName ? (TOOL_TYPES.find(t => t.name === state.toolTypeName) || null) : null;
     const typePreviewTool = selectedTypeObj ? (getToolsForType(selectedTypeObj)[0] || null) : null;
     const previewTool = cfg ? cfg.tool : typePreviewTool;
-    const activeImgSrc = state.customImage || (previewTool && previewTool.image) || DEFAULT_HOLSTER_IMAGE;
+    const mountImgSrc = getToolImageForMount(previewTool, state.clampOnly ? '' : state.mount);
+    const activeImgSrc = state.customImage || mountImgSrc || DEFAULT_HOLSTER_IMAGE;
+    const toolGallery = getToolGallery(previewTool);
 
     if (isProductImagesEnabled()) {
       // Image
       const imgEl = document.getElementById('db-product-img');
       if (imgEl) {
         imgEl.src = activeImgSrc;
-        if (state.customImage && PRODUCT_GALLERY) {
+        if (state.customImage && toolGallery) {
+          const matchedToolView = toolGallery.find(p => p.src === state.customImage);
+          imgEl.alt = matchedToolView ? matchedToolView.alt : 'ULAW Modular Tool Holster';
+        } else if (state.customImage && PRODUCT_GALLERY) {
           const matchedPhoto = PRODUCT_GALLERY.find(p => p.src === state.customImage);
           imgEl.alt = matchedPhoto ? matchedPhoto.alt : 'ULAW Modular Tool Holster';
         } else if (cfg) {
-          imgEl.alt = `${cfg.tool.brand} ${cfg.tool.model} in ULAW Holster`;
+          const mountDesc = state.clampOnly ? 'Clamp Only' : (state.mount || 'No Pouch');
+          imgEl.alt = `${cfg.tool.brand} ${cfg.tool.model} — ${mountDesc}`;
         } else if (selectedTypeObj) {
           imgEl.alt = `ULAW ${selectedTypeObj.name} Holster`;
         } else {
@@ -604,14 +635,25 @@
         }
       }
 
-      // Studio Photo Thumbnails
+      // Studio Photo Thumbnails (4 labeled views per selected tool; default 7-thumb strip otherwise)
       const thumbsEl = document.getElementById('db-thumbs');
-      if (thumbsEl && PRODUCT_GALLERY) {
-        thumbsEl.innerHTML = PRODUCT_GALLERY.map(photo => `
-          <button type="button" class="db-thumb ${photo.src === activeImgSrc ? 'is-active' : ''}" data-photo-src="${photo.src}" aria-label="${escapeHtml(photo.alt)}">
-            <img src="${photo.src}" alt="${escapeHtml(photo.alt)}" />
-          </button>
-        `).join('');
+      if (thumbsEl) {
+        if (toolGallery && toolGallery.length) {
+          thumbsEl.className = 'db-thumbs db-thumbs--tool';
+          thumbsEl.innerHTML = toolGallery.map(photo => `
+            <button type="button" class="db-thumb db-thumb--labeled ${photo.src === activeImgSrc ? 'is-active' : ''}" data-photo-src="${photo.src}" aria-label="${escapeHtml(photo.alt)}">
+              <img src="${photo.src}" alt="${escapeHtml(photo.alt)}" />
+              <span class="db-thumb__cap">${escapeHtml(photo.label)}</span>
+            </button>
+          `).join('');
+        } else if (PRODUCT_GALLERY) {
+          thumbsEl.className = 'db-thumbs';
+          thumbsEl.innerHTML = PRODUCT_GALLERY.map(photo => `
+            <button type="button" class="db-thumb ${photo.src === activeImgSrc ? 'is-active' : ''}" data-photo-src="${photo.src}" aria-label="${escapeHtml(photo.alt)}">
+              <img src="${photo.src}" alt="${escapeHtml(photo.alt)}" />
+            </button>
+          `).join('');
+        }
 
         thumbsEl.querySelectorAll('.db-thumb').forEach(btn => {
           btn.addEventListener('click', () => {
@@ -1586,7 +1628,7 @@
     const unitPrice = getEffectiveProductPrice(cfg, isClampOnly);
     const mountLabel = isClampOnly ? 'Clamp Only' : state.mount;
     const key = `${cfg.sku}-${state.pouchId}-${isClampOnly ? 'clamp-only' : mountLabel.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
-    const activeImgSrc = state.customImage || tool.image;
+    const activeImgSrc = state.customImage || getToolImageForMount(tool, isClampOnly ? '' : state.mount);
     const existing = state.cart.find(i => i.key === key);
     const shopifyProperties = {
       'Configuration': isClampOnly ? 'Clamp Only (No Outer Channel)' : 'Full Holster (Clamp + Channel)',
@@ -2188,6 +2230,7 @@
 
     document.getElementById('db-select-mount')?.addEventListener('change', (e) => {
       state.mount = e.target.value;
+      state.customImage = null;
       renderProductPage();
     });
 
