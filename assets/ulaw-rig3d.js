@@ -3779,6 +3779,18 @@ window.ULAW_RIG_BUILDER = (function () {
       state.paletteQuery = e.target.value;
       renderPaletteList();
     });
+    document.getElementById('db-rig-palette-search')?.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        const trimmed = (e.target.value || '').trim();
+        if (!trimmed) return;
+        const q = trimmed.toLowerCase();
+        const hasMatch = PALETTE_ITEMS.some(item => `${item.name} ${item.sub} ${item.filter}`.toLowerCase().includes(q));
+        if (!hasMatch) {
+          e.preventDefault();
+          openCustomToolBox(trimmed);
+        }
+      }
+    });
 
     // Inline custom tool creator
     document.getElementById('db-rig-custom-toggle')?.addEventListener('click', () => {
