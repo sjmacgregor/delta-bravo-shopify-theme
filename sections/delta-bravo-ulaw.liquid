@@ -1,7 +1,11 @@
 {% liquid
+  assign ulaw_holster_product = all_products['ulaw-modular-tool-holster']
   assign active_product = product
   if active_product == blank
     assign active_product = section.settings.base_product
+  endif
+  if active_product == blank and ulaw_holster_product != blank and ulaw_holster_product.id != blank
+    assign active_product = ulaw_holster_product
   endif
   if active_product == blank
     assign active_product = collections.all.products.first
@@ -740,6 +744,35 @@
 
 <script>
   window.SHOPIFY_VARIANT_ID = {{ active_variant_id | json }};
+  window.SHOPIFY_VARIANT_MAP = (function() {
+    var byHandle = {
+      {%- assign db_first_handle = true -%}
+      {%- assign db_mapped_handles = 'ulaw-modular-tool-holster,acc-molle-clips,acc-belt-clip,acc-divider-3030,acc-nib-seal,acc-dropleg-panel,belt-condor-lcs-vector,belt-kore-micro-molle,belt-operator-molle,belt-inner-loop,belt-edc-work,carrier-condor-mopc-gen2,carrier-low-profile-slick,carrier-trades-chest-rig' | split: ',' -%}
+      {%- for h in db_mapped_handles -%}
+        {%- if h == 'ulaw-modular-tool-holster' -%}
+          {%- assign p = ulaw_holster_product -%}
+        {%- else -%}
+          {%- assign p = all_products[h] -%}
+        {%- endif -%}
+        {%- if p != blank and p.variants.size > 0 -%}
+          {%- unless db_first_handle -%},{%- endunless -%}
+          {%- assign db_first_handle = false -%}
+          {{ h | json }}: [
+            {%- for v in p.variants -%}
+              {"id": {{ v.id | json }}, "sku": {{ v.sku | json }}, "title": {{ v.title | json }}, "price": {{ v.price | json }}}{% unless forloop.last %},{% endunless %}
+            {%- endfor -%}
+          ]
+        {%- endif -%}
+      {%- endfor -%}
+    };
+    var bySku = {};
+    Object.keys(byHandle).forEach(function(h) {
+      byHandle[h].forEach(function(v) {
+        if (v && v.sku) bySku[String(v.sku).toUpperCase()] = v.id;
+      });
+    });
+    return { bySku: bySku, byHandle: byHandle };
+  })();
   window.ULAW_SHOW_IMAGES = {{ show_product_images | json }};
   window.ULAW_ASSET_URLS = {
     "condor-lcs-vector-black.png": {{ "condor-lcs-vector-black.png" | asset_url | json }},

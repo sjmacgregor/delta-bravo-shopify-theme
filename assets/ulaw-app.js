@@ -931,6 +931,157 @@
     return Number.isFinite(id) && id > 0 ? id : 0;
   }
 
+  const KNOWN_SHOPIFY_NON_HOLSTER_HANDLES = [
+    'acc-molle-clips',
+    'acc-belt-clip',
+    'acc-divider-3030',
+    'acc-nib-seal',
+    'acc-dropleg-panel',
+    'belt-condor-lcs-vector',
+    'belt-kore-micro-molle',
+    'belt-operator-molle',
+    'belt-inner-loop',
+    'belt-edc-work',
+    'carrier-condor-mopc-gen2',
+    'carrier-low-profile-slick',
+    'carrier-trades-chest-rig'
+  ];
+
+  function hasMappedShopifyVariants() {
+    const map = window.SHOPIFY_VARIANT_MAP;
+    if (!map || !map.byHandle || typeof map.byHandle !== 'object') return false;
+    return Object.keys(map.byHandle).some(h => Array.isArray(map.byHandle[h]) && map.byHandle[h].length > 0);
+  }
+
+  function isClampOnlyCartItem(item) {
+    if (!item) return false;
+    const text = [
+      item.title,
+      item.customConfig,
+      item.pouch,
+      item.stamp,
+      item.shopifyProperties && item.shopifyProperties['Configuration']
+    ].filter(Boolean).join(' ');
+    if (/clamp only/i.test(text)) return true;
+    const key = String(item.key || '');
+    return /-clamp-only$|^byo-clamp-|-c-\d+$/i.test(key);
+  }
+
+  function inferShopifyHandleForItem(item) {
+    if (!item) return 'ulaw-modular-tool-holster';
+    if (item.isUlawHolster !== false) return 'ulaw-modular-tool-holster';
+    const key = String(item.key || '').toLowerCase();
+    if (key.startsWith('rig-dropleg-')) return 'acc-dropleg-panel';
+    for (let i = 0; i < KNOWN_SHOPIFY_NON_HOLSTER_HANDLES.length; i += 1) {
+      const handle = KNOWN_SHOPIFY_NON_HOLSTER_HANDLES[i];
+      if (key.includes(handle)) return handle;
+    }
+    const title = String(item.title || '').toLowerCase();
+    if (title.includes('drop-leg') || title.includes('drop leg')) return 'acc-dropleg-panel';
+    if (title.includes('molle') && title.includes('clip')) return 'acc-molle-clips';
+    if (title.includes('belt clip')) return 'acc-belt-clip';
+    if (title.includes('30/30') && title.includes('divider')) return 'acc-divider-3030';
+    if (title.includes('nib seal') || title.includes('funnel bushing')) return 'acc-nib-seal';
+    if (title.includes('condor') && title.includes('vector')) return 'belt-condor-lcs-vector';
+    if (title.includes('kore')) return 'belt-kore-micro-molle';
+    if (title.includes('operator') && title.includes('2-piece')) return 'belt-operator-molle';
+    if (title.includes('inner loop')) return 'belt-inner-loop';
+    if (title.includes('edc') && title.includes('belt')) return 'belt-edc-work';
+    if (title.includes('mopc')) return 'carrier-condor-mopc-gen2';
+    if (title.includes('low-profile slick') || title.includes('slick plate carrier')) return 'carrier-low-profile-slick';
+    if (title.includes('chest rig')) return 'carrier-trades-chest-rig';
+    return '';
+  }
+
+  function normalizeOptionText(value) {
+    return String(value || '')
+      .toLowerCase()
+      .replace(/[–—]/g, '-')
+      .replace(/[“”″]/g, '"')
+      .replace(/[‘’′]/g, "'")
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  function resolveShopifyVariantIdForItem(item) {
+    const map = window.SHOPIFY_VARIANT_MAP;
+    if (map && typeof map === 'object') {
+      const bySku = (map.bySku && typeof map.bySku === 'object') ? map.bySku : {};
+      const byHandle = (map.byHandle && typeof map.byHandle === 'object') ? map.byHandle : {};
+      const handle = inferShopifyHandleForItem(item);
+      const priceCents = Math.round((Number(item && item.price) || 0) * 100);
+
+      if (handle === 'ulaw-modular-tool-holster') {
+        const isClamp = isClampOnlyCartItem(item);
+        const targetSku = `${isClamp ? 'ULAW-CLAMP' : 'ULAW-FULL'}-${priceCents}`;
+        const skuId = parseInt(bySku[targetSku], 10);
+        if (Number.isFinite(skuId) && skuId > 0) return skuId;
+
+        const variants = Array.isArray(byHandle[handle]) ? byHandle[handle] : [];
+        if (variants.length > 0) {
+          const exact = variants.find(v => Number(v.price) === priceCents);
+          if (exact && parseInt(exact.id, 10) > 0) return parseInt(exact.id, 10);
+          let best = variants[0];
+          let bestDiff = Math.abs((Number(best.price) || 0) - priceCents);
+          variants.forEach(v => {
+            const diff = Math.abs((Number(v.price) || 0) - priceCents);
+            if (diff < bestDiff) {
+              best = v;
+              bestDiff = diff;
+            }
+          });
+          if (best && parseInt(best.id, 10) > 0) return parseInt(best.id, 10);
+        }
+      } else if (handle === 'acc-dropleg-panel') {
+        const combined = `${(item && item.title) || ''} ${(item && item.pouch) || ''} ${(item && item.stamp) || ''}`;
+        const isPair = priceCents >= 6000 || /pair|both|left\s*&\s*right/i.test(combined);
+        const skuId = parseInt(bySku[isPair ? 'DB-ACC-DROPLEG-2' : 'DB-ACC-DROPLEG-1'], 10);
+        if (Number.isFinite(skuId) && skuId > 0) return skuId;
+
+        const variants = Array.isArray(byHandle[handle]) ? byHandle[handle] : [];
+        const exact = variants.find(v => Number(v.price) === priceCents);
+        if (exact && parseInt(exact.id, 10) > 0) return parseInt(exact.id, 10);
+        if (variants[0] && parseInt(variants[0].id, 10) > 0) return parseInt(variants[0].id, 10);
+      } else if (handle) {
+        const variants = Array.isArray(byHandle[handle]) ? byHandle[handle] : [];
+        if (variants.length > 0) {
+          const propValues = (item && item.shopifyProperties && typeof item.shopifyProperties === 'object')
+            ? Object.values(item.shopifyProperties)
+            : [];
+          const candidates = [
+            item && item.pouch,
+            item && item.model,
+            item && item.stamp,
+            ...propValues
+          ].map(normalizeOptionText).filter(Boolean);
+
+          // Try exact segment match first (e.g. option value equals text or text segment split by · / ,), then substring
+          let matched = variants.find(v => {
+            const vt = normalizeOptionText(v.title);
+            if (!vt) return false;
+            return candidates.some(c => {
+              if (c === vt) return true;
+              const segs = c.split(/\s*[·|,]\s*/).map(s => s.replace(/^[()]+|[()]+$/g, '').trim());
+              return segs.includes(vt);
+            });
+          });
+          if (!matched) {
+            matched = variants.find(v => {
+              const vt = normalizeOptionText(v.title);
+              return vt && candidates.some(c => c.includes(vt));
+            });
+          }
+          if (!matched && priceCents > 0) {
+            matched = variants.find(v => Number(v.price) === priceCents);
+          }
+          if (!matched) matched = variants[0];
+          if (matched && parseInt(matched.id, 10) > 0) return parseInt(matched.id, 10);
+        }
+      }
+    }
+    return getShopifyVariantId();
+  }
+
   function isCustomToolCartItem(item) {
     if (!item) return false;
     return item.isCustomTool === true
@@ -1032,7 +1183,7 @@
   }
 
   function syncShopifyCartAttributes() {
-    if (getShopifyVariantId() <= 0) return Promise.resolve();
+    if (getShopifyVariantId() <= 0 && !hasMappedShopifyVariants()) return Promise.resolve();
     const meta = buildCustomToolOrderMetadata(state.cart);
     return fetch('/cart/update.js', {
       method: 'POST',
@@ -1048,12 +1199,19 @@
   }
 
   async function syncShopifyCartForCheckout() {
-    const variantId = getShopifyVariantId();
-    if (variantId <= 0 || !state.cart.length) {
+    if (!state.cart.length) {
       return { synced: false, hasCustomTools: false };
     }
     const promo = computeCartBogo(state.cart);
     const meta = buildCustomToolOrderMetadata(state.cart);
+    const shopifyItems = state.cart.map(item => ({
+      id: resolveShopifyVariantIdForItem(item),
+      quantity: Math.max(1, parseInt(item.qty, 10) || 1),
+      properties: buildShopifyLineProperties(item, promo)
+    })).filter(x => x.id > 0);
+    if (!shopifyItems.length) {
+      return { synced: false, hasCustomTools: false };
+    }
 
     await fetch('/cart/clear.js', {
       method: 'POST',
@@ -1070,11 +1228,7 @@
         'Accept': 'application/json'
       },
       body: JSON.stringify({
-        items: state.cart.map(item => ({
-          id: variantId,
-          quantity: Math.max(1, parseInt(item.qty, 10) || 1),
-          properties: buildShopifyLineProperties(item, promo)
-        }))
+        items: shopifyItems
       })
     });
 
@@ -1149,7 +1303,7 @@
     openCart();
 
     const promo = computeCartBogo(state.cart);
-    const variantId = getShopifyVariantId();
+    const variantId = resolveShopifyVariantIdForItem(cartEntry);
     if (variantId > 0) {
       fetch('/cart/add.js', {
         method: 'POST',
@@ -1492,7 +1646,7 @@
     renderCart();
     openCart();
 
-    const variantId = getShopifyVariantId();
+    const variantId = resolveShopifyVariantIdForItem(cartEntry);
     if (variantId > 0) {
       fetch('/cart/add.js', {
         method: 'POST',
@@ -1558,17 +1712,17 @@
     openCart();
 
     const promo = computeCartBogo(state.cart);
-    const variantId = getShopifyVariantId();
-    if (variantId > 0) {
+    const shopifyItems = items.map(entry => ({
+      id: resolveShopifyVariantIdForItem(entry),
+      quantity: Math.max(1, parseInt(entry && entry.qty, 10) || 1),
+      properties: buildShopifyLineProperties(entry, promo)
+    })).filter(x => x.id > 0);
+    if (shopifyItems.length > 0) {
       fetch('/cart/add.js', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          items: items.map(entry => ({
-            id: variantId,
-            quantity: entry.qty || 1,
-            properties: buildShopifyLineProperties(entry, promo)
-          }))
+          items: shopifyItems
         })
       })
         .then(() => syncShopifyCartAttributes())
@@ -1723,7 +1877,7 @@
     const promo = computeCartBogo(state.cart);
 
     // Live Shopify Cart API Integration (POST /cart/add.js)
-    const variantId = getShopifyVariantId();
+    const variantId = resolveShopifyVariantIdForItem(cartEntry);
     if (variantId > 0) {
       fetch('/cart/add.js', {
         method: 'POST',
@@ -2312,7 +2466,7 @@
 
     document.querySelector('.db-checkout-btn')?.addEventListener('click', async (e) => {
       if (!state.cart.length) return;
-      if (window.Shopify || getShopifyVariantId() > 0 || window.location.pathname.includes('/pages/')) {
+      if (window.Shopify || getShopifyVariantId() > 0 || hasMappedShopifyVariants() || window.location.pathname.includes('/pages/')) {
         const btn = e.currentTarget;
         const origLabel = btn.textContent || 'Checkout';
         btn.disabled = true;
