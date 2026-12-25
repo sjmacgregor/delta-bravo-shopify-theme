@@ -2720,7 +2720,6 @@ body.db-rig-dragging {
   color: #FFFFFF;
 }
 
-.db-rig-beltmodel-group,
 .db-rig-dropleg-group {
   display: inline-flex;
   align-items: center;
@@ -2732,7 +2731,6 @@ body.db-rig-dragging {
   transition: opacity 0.14s ease, visibility 0.14s ease;
 }
 
-.db-rig-beltmodel-group.is-hidden,
 .db-rig-dropleg-group.is-hidden {
   visibility: hidden;
   opacity: 0;
@@ -3361,13 +3359,13 @@ body.db-rig-dragging {
 
 .db-rig-inspector__select {
   height: 30px;
-  max-width: 195px;
+  flex: 1;
   min-width: 0;
-  padding: 0 8px;
+  padding: 0 6px;
   border-radius: 7px;
   border: 1px solid var(--db-border-strong);
   background: #FFFFFF;
-  font-size: 0.78rem;
+  font-size: 0.71rem;
   font-weight: 600;
   color: var(--db-text);
   cursor: pointer;
@@ -3571,7 +3569,7 @@ body.db-rig-dragging {
   border: 1px solid var(--db-border);
   border-radius: 9px;
   background: var(--db-surface);
-  max-height: 168px;
+  max-height: 240px;
   overflow-y: auto;
   box-shadow: 0 6px 16px rgba(20, 21, 24, 0.06);
 }
@@ -3624,10 +3622,23 @@ body.db-rig-dragging {
   padding: 2px;
 }
 
-.db-rig-base-option__name {
+.db-rig-base-option__info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
   flex: 1;
   min-width: 0;
+}
+
+.db-rig-base-option__name {
   line-height: 1.25;
+}
+
+.db-rig-base-option__mount {
+  font-family: var(--db-font-mono);
+  font-size: 0.67rem;
+  font-weight: 600;
+  color: var(--db-muted);
 }
 
 .db-rig-base-option__price {
@@ -3636,6 +3647,35 @@ body.db-rig-dragging {
   font-weight: 700;
   color: var(--db-dark);
   flex-shrink: 0;
+}
+
+.db-rig-rec-mount {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  background: #F0FDF4;
+  border: 1px solid #BBF7D0;
+  font-size: 0.75rem;
+  color: #166534;
+}
+
+.db-rig-rec-mount__label {
+  font-weight: 600;
+}
+
+.db-rig-rec-mount__val {
+  font-family: var(--db-font-mono);
+  font-weight: 700;
+  color: #15803D;
+}
+
+.db-rig-inspector__hint {
+  font-size: 0.72rem;
+  color: var(--db-muted);
+  margin-top: -2px;
 }
 
 .db-rig-base-no-match {

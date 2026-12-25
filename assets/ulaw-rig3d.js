@@ -78,24 +78,33 @@ window.ULAW_RIG_BUILDER = (function () {
     return (window.ULAW_ASSET_URLS && window.ULAW_ASSET_URLS[file]) ? window.ULAW_ASSET_URLS[file] : ('assets/' + file);
   }
 
+  const MOUNT_STYLES = ['Mag Pouch Insert', 'Laser Cut MOLLE', 'Micro MOLLE', 'MOLLE', 'Belt Clip'];
+
   const FALLBACK_BELT_MODELS = [
-    { id: 'belt-condor-lcs-vector', name: 'Condor LCS Vector Belt', price: 47, image: rigAsset('condor-lcs-vector-black.png') },
-    { id: 'belt-kore-micro-molle', name: 'KORE Essentials Micro MOLLE Battle Belt', price: 140, image: rigAsset('kore-micro-molle-black.png'), sizes: ['Standard (Cut-to-Size 24–48" Waist)', 'XL (Cut-to-Size 48–60" Waist)'] },
-    { id: 'belt-operator-molle', name: 'Operator 2-Piece MOLLE Tool Belt', price: 68, image: rigAsset('ulaw-belt-hero-studio-white.jpg') },
-    { id: 'belt-edc-work', name: 'Compact 1.5" EDC Trades Belt', price: 42, image: rigAsset('ulaw-belt-hero-edc-side.jpg') },
-    { id: 'belt-inner-loop', name: 'Low-Profile Inner Loop Belt', price: 24, image: rigAsset('ulaw-belt-hero-studio-dark.jpg') }
+    { id: 'belt-condor-lcs-vector', name: 'Condor LCS Vector Belt', price: 47, recommendedMount: 'Laser Cut MOLLE', image: rigAsset('condor-lcs-vector-black.png') },
+    { id: 'belt-kore-micro-molle', name: 'KORE Essentials Micro MOLLE Battle Belt', price: 140, recommendedMount: 'Micro MOLLE', image: rigAsset('kore-micro-molle-black.png'), sizes: ['Standard (Cut-to-Size 24–48" Waist)', 'XL (Cut-to-Size 48–60" Waist)'] },
+    { id: 'belt-operator-molle', name: 'Operator 2-Piece MOLLE Tool Belt', price: 68, recommendedMount: 'Laser Cut MOLLE', image: rigAsset('ulaw-belt-hero-studio-white.jpg') },
+    { id: 'belt-edc-work', name: 'Compact 1.5" EDC Trades Belt', price: 42, recommendedMount: 'Belt Clip', image: rigAsset('ulaw-belt-hero-edc-side.jpg') },
+    { id: 'belt-inner-loop', name: 'Low-Profile Inner Loop Belt', price: 24, recommendedMount: 'Belt Clip', image: rigAsset('ulaw-belt-hero-studio-dark.jpg') }
   ];
 
   const CARRIER_MODELS = [
-    { id: 'carrier-condor-mopc-gen2', name: 'Condor MOPC Gen 2 Plate Carrier', price: 99, image: rigAsset('condor-mopc-gen2-black.png') },
-    { id: 'carrier-low-profile-slick', name: 'Low-Profile Slick Plate Carrier', price: 98, image: rigAsset('ulaw-vest-hero-trio.jpg') },
-    { id: 'carrier-trades-chest-rig', name: 'Heavy-Duty Trades Chest Rig', price: 89, image: rigAsset('ulaw-vest-hero-woman-workshop.jpg') }
+    { id: 'carrier-condor-mopc-gen2', name: 'Condor MOPC Gen 2 Plate Carrier', price: 99, recommendedMount: 'MOLLE', image: rigAsset('condor-mopc-gen2-black.png') },
+    { id: 'carrier-low-profile-slick', name: 'Low-Profile Slick Plate Carrier', price: 98, recommendedMount: 'Mag Pouch Insert', image: rigAsset('ulaw-vest-hero-trio.jpg') },
+    { id: 'carrier-trades-chest-rig', name: 'Heavy-Duty Trades Chest Rig', price: 89, recommendedMount: 'MOLLE', image: rigAsset('ulaw-vest-hero-woman-workshop.jpg') }
   ];
 
   const BASE_SIZES = {
     belt: ['XS/S (26–28" Waist)', 'S/M (30–32" Waist)', 'M/L (34–36" Waist)', 'L/XL (38–40" Waist)', 'XL/XXL (42–44" Waist)'],
     carrier: ['Small / Medium (SAPI M)', 'Large (SAPI L)', 'XL (SAPI XL)']
   };
+
+  function inferRecommendedMountForBelt(p) {
+    const key = `${(p && p.id) || ''} ${(p && p.name) || ''}`.toLowerCase();
+    if (key.includes('micro') || key.includes('kore')) return 'Micro MOLLE';
+    if (key.includes('edc') || key.includes('inner')) return 'Belt Clip';
+    return 'Laser Cut MOLLE';
+  }
 
   function getBaseModels(platformId) {
     if (platformId === 'belt') {
@@ -110,6 +119,7 @@ window.ULAW_RIG_BUILDER = (function () {
             id: p.id,
             name: p.name,
             price: Number(p.price) || 0,
+            recommendedMount: p.recommendedMount || inferRecommendedMountForBelt(p),
             sizes: Array.isArray(p.options) && p.options.length ? p.options : BASE_SIZES.belt,
             image: p.id === 'belt-kore-micro-molle'
               ? koreImg
@@ -141,38 +151,34 @@ window.ULAW_RIG_BUILDER = (function () {
     return getBaseModels(pid).find(m => m.id === id) || null;
   }
 
-  function getDefaultMountForPlatform(platformId) {
+  function getRecommendedMountForPlatform(platformId) {
     const pid = platformId || state.platform;
+    const selBase = getSelectedBaseModel(pid);
+    if (selBase && selBase.recommendedMount) return selBase.recommendedMount;
     if (pid === 'carrier') return 'MOLLE';
     return state.beltStyle === 'kore' ? 'Micro MOLLE' : 'Laser Cut MOLLE';
   }
 
+  function getDefaultMountForPlatform(platformId) {
+    return getRecommendedMountForPlatform(platformId);
+  }
+
   function getActivePlatformShortName(platformId) {
     const pid = platformId || state.platform;
+    const selBase = getSelectedBaseModel(pid);
+    if (selBase && selBase.name) return selBase.name;
     if (pid === 'belt' && state.beltStyle === 'kore') return 'KORE Micro MOLLE Battle Belt';
     return BASE_PLATFORMS[pid].shortName;
   }
 
-  function setBeltStyle(nextStyle, opts) {
-    if (nextStyle !== 'condor' && nextStyle !== 'kore') return;
-    const prevDefault = state.beltStyle === 'kore' ? 'Micro MOLLE' : 'Laser Cut MOLLE';
-    const nextDefault = nextStyle === 'kore' ? 'Micro MOLLE' : 'Laser Cut MOLLE';
-    state.beltStyle = nextStyle;
-    state.mounted.belt.forEach(m => {
-      if (!m.mount || m.mount === prevDefault) m.mount = nextDefault;
-    });
-    if (!(opts && opts.skipBaseSync) && state.includeBase) {
-      const curId = state.baseModelId.belt;
-      if (!curId || curId === 'belt-condor-lcs-vector' || curId === 'belt-kore-micro-molle') {
-        const targetId = nextStyle === 'kore' ? 'belt-kore-micro-molle' : 'belt-condor-lcs-vector';
-        const match = getBaseModels('belt').find(m => m.id === targetId);
-        if (match) {
-          state.baseModelId.belt = match.id;
-          state.baseQuery.belt = match.name;
-        }
+  function applyRecommendedMountToMounted(platformId, prevRec, nextRec) {
+    if (!nextRec) return;
+    (state.mounted[platformId] || []).forEach(m => {
+      if (!m.mountManual || !m.mount || m.mount === prevRec) {
+        m.mount = nextRec;
+        m.mountManual = false;
       }
-    }
-    updateAll();
+    });
   }
 
   // --------------------------------------------------------------------------
@@ -3247,18 +3253,6 @@ window.ULAW_RIG_BUILDER = (function () {
       btn.setAttribute('aria-pressed', active ? 'true' : 'false');
     });
     const showDropLeg = state.platform === 'belt';
-    const beltModelGroup = document.getElementById('db-rig-beltmodel-group');
-    if (beltModelGroup) {
-      beltModelGroup.classList.toggle('is-hidden', !showDropLeg);
-      beltModelGroup.setAttribute('aria-hidden', showDropLeg ? 'false' : 'true');
-    }
-    document.querySelectorAll('[data-rig-belt-style]').forEach(btn => {
-      const s = btn.getAttribute('data-rig-belt-style');
-      const active = s === state.beltStyle;
-      btn.classList.toggle('is-active', active);
-      btn.setAttribute('aria-pressed', active ? 'true' : 'false');
-      btn.disabled = !showDropLeg;
-    });
     const dropGroup = document.getElementById('db-rig-dropleg-group');
     if (dropGroup) {
       dropGroup.classList.toggle('is-hidden', !showDropLeg);
@@ -3570,8 +3564,8 @@ window.ULAW_RIG_BUILDER = (function () {
     const zone = getZoneForCol(state.platform, sel.startCol);
     const canLeft = validatePlacement(state.platform, sel.startCol - 1, sel.cols, sel.uid).valid;
     const canRight = validatePlacement(state.platform, sel.startCol + 1, sel.cols, sel.uid).valid;
-    const defaultMount = getDefaultMountForPlatform(state.platform);
-    const selMount = sel.mount || defaultMount;
+    const recMount = getRecommendedMountForPlatform(state.platform);
+    const selMount = sel.mount || recMount;
 
     el.style.display = 'block';
     el.innerHTML = `
@@ -3611,13 +3605,12 @@ window.ULAW_RIG_BUILDER = (function () {
         <div class="db-rig-inspector__row">
           <label class="db-rig-inspector__label" for="db-rig-sel-mount">Mount</label>
           <select id="db-rig-sel-mount" class="db-rig-inspector__select" aria-label="Mount Style">
-            <option value="Mag Pouch Insert" ${selMount === 'Mag Pouch Insert' ? 'selected' : ''}>Mag Pouch Insert</option>
-            <option value="Laser Cut MOLLE" ${selMount === 'Laser Cut MOLLE' ? 'selected' : ''}>Laser Cut MOLLE</option>
-            <option value="Micro MOLLE" ${selMount === 'Micro MOLLE' ? 'selected' : ''}>Micro MOLLE</option>
-            <option value="MOLLE" ${selMount === 'MOLLE' ? 'selected' : ''}>MOLLE</option>
-            <option value="Belt Clip" ${selMount === 'Belt Clip' ? 'selected' : ''}>Belt Clip</option>
+            ${MOUNT_STYLES.map(ms => `
+              <option value="${escapeHtml(ms)}" ${selMount === ms ? 'selected' : ''}>${escapeHtml(ms)}${ms === recMount ? ' (Recommended)' : ''}</option>
+            `).join('')}
           </select>
         </div>
+        ${selMount !== recMount ? `<div class="db-rig-inspector__hint">Recommended for your rig: ${escapeHtml(recMount)}</div>` : ''}
       `}
       <label class="db-rig-inspector__toggle">
         <input type="checkbox" id="db-rig-sel-clamp" ${sel.clampOnly ? 'checked' : ''} />
@@ -3659,6 +3652,7 @@ window.ULAW_RIG_BUILDER = (function () {
     });
     el.querySelector('#db-rig-sel-mount')?.addEventListener('change', (e) => {
       sel.mount = e.target.value;
+      sel.mountManual = (e.target.value !== getRecommendedMountForPlatform(state.platform));
       updateAll();
     });
     el.querySelector('#db-rig-sel-clamp')?.addEventListener('change', (e) => {
@@ -3675,27 +3669,25 @@ window.ULAW_RIG_BUILDER = (function () {
     const showAll = !rawQ || (selectedBase && rawQ === selectedBase.name.toLowerCase());
     if (showAll) return models;
     return models.filter(m => {
-      const hay = `${m.name} $${m.price} ${isBelt ? 'belt' : 'plate carrier'}`.toLowerCase();
+      const hay = `${m.name} $${m.price} ${m.recommendedMount || ''} ${isBelt ? 'belt' : 'plate carrier'}`.toLowerCase();
       return rawQ.split(/\s+/).every(tok => hay.includes(tok));
     });
   }
 
   function selectBaseModel(model) {
     if (!model) return;
+    const prevRec = getRecommendedMountForPlatform(state.platform);
     state.baseModelId[state.platform] = model.id;
     state.baseQuery[state.platform] = model.name;
     state.baseDropdownOpen = false;
     const searchEl = document.getElementById('db-rig-base-search');
     if (searchEl) searchEl.value = model.name;
-    if (state.platform === 'belt' && model.id === 'belt-kore-micro-molle') {
-      setBeltStyle('kore', { skipBaseSync: true });
-      return;
+    if (state.platform === 'belt') {
+      state.beltStyle = (model.id === 'belt-kore-micro-molle') ? 'kore' : 'condor';
     }
-    if (state.platform === 'belt' && model.id === 'belt-condor-lcs-vector') {
-      setBeltStyle('condor', { skipBaseSync: true });
-      return;
-    }
-    renderSummary();
+    const nextRec = getRecommendedMountForPlatform(state.platform);
+    applyRecommendedMountToMounted(state.platform, prevRec, nextRec);
+    updateAll();
   }
 
   function renderBaseResults() {
@@ -3723,7 +3715,10 @@ window.ULAW_RIG_BUILDER = (function () {
       return `
       <button type="button" class="db-rig-base-option ${selectedBase && selectedBase.id === m.id ? 'is-selected' : ''}" role="option" aria-selected="${selectedBase && selectedBase.id === m.id ? 'true' : 'false'}" data-rig-base-pick="${escapeHtml(m.id)}">
         <img class="db-rig-base-option__thumb${isContain ? ' is-contain' : ''}" src="${escapeHtml(thumbSrc)}" alt="" />
-        <span class="db-rig-base-option__name">${escapeHtml(m.name)}</span>
+        <span class="db-rig-base-option__info">
+          <span class="db-rig-base-option__name">${escapeHtml(m.name)}</span>
+          ${m.recommendedMount ? `<span class="db-rig-base-option__mount">Recommended: ${escapeHtml(m.recommendedMount)}</span>` : ''}
+        </span>
         <span class="db-rig-base-option__price">${api.formatPrice(m.price)}</span>
       </button>
     `;
@@ -3790,6 +3785,20 @@ window.ULAW_RIG_BUILDER = (function () {
           ${escapeHtml(sz)}
         </option>
       `).join('');
+    }
+
+    const recMountEl = document.getElementById('db-rig-rec-mount');
+    if (recMountEl) {
+      if (state.includeBase && selectedBase && selectedBase.recommendedMount) {
+        recMountEl.style.display = 'flex';
+        recMountEl.innerHTML = `
+          <span class="db-rig-rec-mount__label">Recommended Mount</span>
+          <strong class="db-rig-rec-mount__val">${escapeHtml(selectedBase.recommendedMount)}</strong>
+        `;
+      } else {
+        recMountEl.style.display = 'none';
+        recMountEl.innerHTML = '';
+      }
     }
 
     const dropCard = document.getElementById('db-rig-dropleg-addon-card');
@@ -3943,6 +3952,7 @@ window.ULAW_RIG_BUILDER = (function () {
         toolColor: item.toolColor,
         color: item.color || 'black',
         mount: item.mount || getDefaultMountForPlatform(state.platform),
+        mountManual: false,
         clampOnly: !!item.clampOnly,
         isCustom: !!item.isCustom,
         startCol
@@ -4195,15 +4205,6 @@ window.ULAW_RIG_BUILDER = (function () {
       });
     });
 
-    // Belt model switcher (Condor LCS / KORE Micro MOLLE)
-    document.querySelectorAll('[data-rig-belt-style]').forEach(btn => {
-      btn.addEventListener('click', () => {
-        const nextStyle = btn.getAttribute('data-rig-belt-style');
-        if ((nextStyle !== 'condor' && nextStyle !== 'kore') || nextStyle === state.beltStyle) return;
-        setBeltStyle(nextStyle);
-      });
-    });
-
     // Drop leg panel selector (MOLLE Belt only)
     document.querySelectorAll('[data-rig-dropleg]').forEach(btn => {
       btn.addEventListener('click', () => {
@@ -4318,22 +4319,19 @@ window.ULAW_RIG_BUILDER = (function () {
     });
 
     // Base platform add-on checkbox, search & size
+    const baseIncludeLabel = document.querySelector('label[for="db-rig-include-base"]');
     document.getElementById('db-rig-include-base')?.addEventListener('change', (e) => {
       state.includeBase = !!e.target.checked;
       if (state.includeBase && !getSelectedBaseModel(state.platform)) {
-        const defaults = getBaseModels(state.platform);
-        const preferred = (state.platform === 'belt' && state.beltStyle === 'kore')
-          ? (defaults.find(m => m.id === 'belt-kore-micro-molle') || defaults[0])
-          : defaults[0];
-        if (preferred) {
-          state.baseModelId[state.platform] = preferred.id;
-          state.baseQuery[state.platform] = preferred.name;
-        }
-        state.baseDropdownOpen = false;
+        state.baseModelId[state.platform] = '';
+        state.baseDropdownOpen = true;
       } else if (!state.includeBase) {
         state.baseDropdownOpen = false;
       }
       renderSummary();
+      if (state.includeBase && !getSelectedBaseModel(state.platform)) {
+        document.getElementById('db-rig-base-search')?.focus();
+      }
     });
     document.getElementById('db-rig-include-dropleg')?.addEventListener('change', (e) => {
       state.includeDropLeg = !!e.target.checked;
@@ -4343,6 +4341,10 @@ window.ULAW_RIG_BUILDER = (function () {
     const baseSearchWrap = document.getElementById('db-rig-base-search-wrap');
     if (baseSearchInput) {
       baseSearchInput.addEventListener('focus', () => {
+        state.baseDropdownOpen = true;
+        renderBaseResults();
+      });
+      baseSearchInput.addEventListener('click', () => {
         state.baseDropdownOpen = true;
         renderBaseResults();
       });
@@ -4371,7 +4373,9 @@ window.ULAW_RIG_BUILDER = (function () {
       });
     }
     document.addEventListener('click', (e) => {
-      if (state.baseDropdownOpen && baseSearchWrap && !baseSearchWrap.contains(e.target)) {
+      const inWrap = baseSearchWrap && baseSearchWrap.contains(e.target);
+      const inToggle = baseIncludeLabel && baseIncludeLabel.contains(e.target);
+      if (state.baseDropdownOpen && !inWrap && !inToggle) {
         state.baseDropdownOpen = false;
         renderBaseResults();
       }

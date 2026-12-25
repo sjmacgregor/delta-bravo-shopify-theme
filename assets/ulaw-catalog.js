@@ -3097,6 +3097,7 @@ window.ULAW_CATALOG = (function () {
       description: 'Official Condor Outdoor LCS Vector Belt (Style 121304) featuring proprietary laser-cut MOLLE exterior slots, a 2-inch self-aligning side-release magnetic buckle, reinforced scuba webbing core, and a removable anti-slip inner pad that swaps cleanly with a hook-and-loop inner belt.',
       specs: ['2" scuba-reinforced rigid webbing', 'Proprietary Condor LCS laser-cut MOLLE', '2" self-aligning magnetic Vector buckle', 'Removable anti-slip inner pad (Style 121304)'],
       optionLabel: 'Size',
+      recommendedMount: 'Laser Cut MOLLE',
       options: ['XS/S (26–28" Waist)', 'S/M (30–32" Waist)', 'M/L (34–36" Waist)', 'L/XL (38–40" Waist)', 'XL/XXL (42–44" Waist)']
     },
     {
@@ -3124,6 +3125,7 @@ window.ULAW_CATALOG = (function () {
         'Cut-to-size fit (Standard 24–48" or XL 48–60" waist)'
       ],
       optionLabel: 'Size',
+      recommendedMount: 'Micro MOLLE',
       options: ['Standard (Cut-to-Size 24–48" Waist)', 'XL (Cut-to-Size 48–60" Waist)']
     },
     {
@@ -3147,6 +3149,7 @@ window.ULAW_CATALOG = (function () {
       description: 'Purpose-built two-piece trades belt pairing a low-profile loop inner belt with a reinforced laser-cut MOLLE outer belt that locks ULAW holsters tight to your hip.',
       specs: ['2" rigid composite-core outer belt', 'Laser-cut PALS/MOLLE slots', 'Quick-release aluminum buckle'],
       optionLabel: 'Size',
+      recommendedMount: 'Laser Cut MOLLE',
       options: ['Small (28–32")', 'Medium (32–36")', 'Large (36–40")', 'XL (40–44")']
     },
     {
@@ -3169,6 +3172,7 @@ window.ULAW_CATALOG = (function () {
       description: 'Replacement or spare inner loop belt designed to anchor any 2" outer MOLLE tool belt cleanly without bulky buckles.',
       specs: ['1.5" width fits standard belt loops', 'Full-length loop face', 'Lay-flat overlap closure'],
       optionLabel: 'Size',
+      recommendedMount: 'Belt Clip',
       options: ['Small (28–32")', 'Medium (32–36")', 'Large (36–40")', 'XL (40–44")']
     },
     {
@@ -3190,6 +3194,7 @@ window.ULAW_CATALOG = (function () {
       description: 'Stiffened nylon-core everyday carry belt that prevents rollover under pliers, knives, and ULAW clip holsters.',
       specs: ['1.5" stiffened webbing', 'Micro-adjust low-profile buckle', 'Zero sag under daily tools'],
       optionLabel: 'Size',
+      recommendedMount: 'Belt Clip',
       options: ['Small (28–32")', 'Medium (32–36")', 'Large (36–40")', 'XL (40–44")']
     },
 
