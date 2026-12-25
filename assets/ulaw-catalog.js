@@ -2722,6 +2722,33 @@ window.ULAW_CATALOG = (function () {
       options: ['XS/S (26–28" Waist)', 'S/M (30–32" Waist)', 'M/L (34–36" Waist)', 'L/XL (38–40" Waist)', 'XL/XXL (42–44" Waist)']
     },
     {
+      id: 'belt-kore-micro-molle',
+      category: 'belts',
+      name: 'KORE Essentials Micro MOLLE Battle Belt',
+      price: 140,
+      priceDisplay: '$140',
+      badge: 'MICRO MOLLE',
+      action: 'item',
+      isUlawHolster: false,
+      image: __dbAsset('kore-micro-molle-black.png'),
+      imageFit: 'contain',
+      gallery: [
+        { src: __dbAsset('kore-micro-molle-black.png'), alt: 'KORE Essentials Micro MOLLE Battle Belt in Black', fit: 'contain' },
+        { src: __dbAsset('kore-micro-molle-coyote.png'), alt: 'KORE Essentials Micro MOLLE Battle Belt in Coyote Brown', fit: 'contain' },
+        { src: __dbAsset('kore-micro-molle-ranger.png'), alt: 'KORE Essentials Micro MOLLE Battle Belt in Ranger Green', fit: 'contain' }
+      ],
+      summary: '1.75" ratcheting Micro MOLLE battle belt with B1 quick-release aluminum buckle, Power-Core™ reinforcement, and 1.5" inner liner.',
+      description: 'Two-part KORE Essentials 1.75" Micro MOLLE Battle Belt system combining a rigid Power-Core™ outer belt lined with precision Micro MOLLE webbing loops, a 1.5" hook-and-loop inner belt, and KORE\'s B1 ratcheting battle buckle with 20+ 1/4" micro-adjust positions.',
+      specs: [
+        '1.75" Power-Core™ rigid outer belt + 1.5" inner belt',
+        'Micro MOLLE exterior webbing loops (zero holster shift)',
+        'B1 powder-coated aluminum ratcheting buckle (1/4" micro-adjust)',
+        'Cut-to-size fit (Standard 24–48" or XL 48–60" waist)'
+      ],
+      optionLabel: 'Size',
+      options: ['Standard (Cut-to-Size 24–48" Waist)', 'XL (Cut-to-Size 48–60" Waist)']
+    },
+    {
       id: 'belt-operator-molle',
       category: 'belts',
       name: 'Operator 2-Piece MOLLE Tool Belt',

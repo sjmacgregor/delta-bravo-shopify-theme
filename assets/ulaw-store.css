@@ -2697,6 +2697,7 @@ body.db-rig-dragging {
   color: #FFFFFF;
 }
 
+.db-rig-beltmodel-group,
 .db-rig-dropleg-group {
   display: inline-flex;
   align-items: center;
@@ -2708,6 +2709,7 @@ body.db-rig-dragging {
   transition: opacity 0.14s ease, visibility 0.14s ease;
 }
 
+.db-rig-beltmodel-group.is-hidden,
 .db-rig-dropleg-group.is-hidden {
   visibility: hidden;
   opacity: 0;

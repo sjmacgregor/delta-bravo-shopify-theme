@@ -12,11 +12,18 @@ window.ULAW_RIG_BUILDER = (function () {
   // CONSTANTS & PALETTES
   // --------------------------------------------------------------------------
   const RIG_COLORS = {
-    black: { label: 'Black', hex: '#23262B', web: '#1A1D22', trim: '#2E3238', inside: '#16181C', buckle: '#1C1F24', swatch: '#202328', condorFile: 'condor-lcs-vector-black.png', mopcFile: 'condor-mopc-gen2-black.png' },
-    coyote: { label: 'Coyote Brown', hex: '#8F7A5B', web: '#7D6A4E', trim: '#9C8767', inside: '#202225', buckle: '#7A6345', swatch: '#8F7A5B', condorFile: 'condor-lcs-vector-coyote.png', mopcFile: 'condor-mopc-gen2-coyote.png' },
-    ranger: { label: 'Olive Drab', hex: '#566142', web: '#495237', trim: '#65714E', inside: '#1E211D', buckle: '#1C1F24', swatch: '#566142', condorFile: 'condor-lcs-vector-olive.png', mopcFile: 'condor-mopc-gen2-olive.png' }
+    black: { label: 'Black', hex: '#23262B', web: '#1A1D22', trim: '#2E3238', inside: '#16181C', buckle: '#1C1F24', swatch: '#202328', condorFile: 'condor-lcs-vector-black.png', koreFile: 'kore-micro-molle-black.png', mopcFile: 'condor-mopc-gen2-black.png' },
+    coyote: { label: 'Coyote Brown', hex: '#8F7A5B', web: '#7D6A4E', trim: '#9C8767', inside: '#202225', buckle: '#7A6345', swatch: '#8F7A5B', condorFile: 'condor-lcs-vector-coyote.png', koreFile: 'kore-micro-molle-coyote.png', mopcFile: 'condor-mopc-gen2-coyote.png' },
+    ranger: { label: 'Olive Drab', hex: '#566142', web: '#495237', trim: '#65714E', inside: '#1E211D', buckle: '#1C1F24', swatch: '#566142', condorFile: 'condor-lcs-vector-olive.png', koreFile: 'kore-micro-molle-ranger.png', mopcFile: 'condor-mopc-gen2-olive.png' }
   };
   const MOPC_BACK_FILE = 'condor-mopc-gen2-black-back.png';
+
+  function getRigColorLabel(colorKey, platformId, beltStyle) {
+    const pid = platformId || state.platform;
+    const bs = beltStyle || state.beltStyle;
+    if (colorKey === 'ranger' && pid === 'belt' && bs === 'kore') return 'Ranger Green';
+    return (RIG_COLORS[colorKey] || RIG_COLORS.black).label;
+  }
 
   const HOLSTER_COLORS = {
     black: { label: 'Matte Black', hex: '#20242C', inner: '#0F1216', accent: '#404856' },
@@ -73,6 +80,7 @@ window.ULAW_RIG_BUILDER = (function () {
 
   const FALLBACK_BELT_MODELS = [
     { id: 'belt-condor-lcs-vector', name: 'Condor LCS Vector Belt', price: 47, image: rigAsset('condor-lcs-vector-black.png') },
+    { id: 'belt-kore-micro-molle', name: 'KORE Essentials Micro MOLLE Battle Belt', price: 140, image: rigAsset('kore-micro-molle-black.png'), sizes: ['Standard (Cut-to-Size 24–48" Waist)', 'XL (Cut-to-Size 48–60" Waist)'] },
     { id: 'belt-operator-molle', name: 'Operator 2-Piece MOLLE Tool Belt', price: 68, image: rigAsset('ulaw-belt-hero-studio-white.jpg') },
     { id: 'belt-edc-work', name: 'Compact 1.5" EDC Trades Belt', price: 42, image: rigAsset('ulaw-belt-hero-edc-side.jpg') },
     { id: 'belt-inner-loop', name: 'Low-Profile Inner Loop Belt', price: 24, image: rigAsset('ulaw-belt-hero-studio-dark.jpg') }
@@ -91,7 +99,9 @@ window.ULAW_RIG_BUILDER = (function () {
 
   function getBaseModels(platformId) {
     if (platformId === 'belt') {
-      const condorImg = rigAsset((RIG_COLORS[state.rigColor] || RIG_COLORS.black).condorFile);
+      const rc = RIG_COLORS[state.rigColor] || RIG_COLORS.black;
+      const condorImg = rigAsset(rc.condorFile);
+      const koreImg = rigAsset(rc.koreFile);
       const cat = window.ULAW_CATALOG;
       if (cat && Array.isArray(cat.CATALOG_PRODUCTS)) {
         const belts = cat.CATALOG_PRODUCTS
@@ -100,14 +110,28 @@ window.ULAW_RIG_BUILDER = (function () {
             id: p.id,
             name: p.name,
             price: Number(p.price) || 0,
-            image: p.id === 'belt-condor-lcs-vector' ? condorImg : (p.image || rigAsset('ulaw-belt-hero-studio-white.jpg'))
+            sizes: Array.isArray(p.options) && p.options.length ? p.options : BASE_SIZES.belt,
+            image: p.id === 'belt-kore-micro-molle'
+              ? koreImg
+              : (p.id === 'belt-condor-lcs-vector' ? condorImg : (p.image || rigAsset('ulaw-belt-hero-studio-white.jpg')))
           }));
         if (belts.length) return belts;
       }
-      return FALLBACK_BELT_MODELS.map(m => m.id === 'belt-condor-lcs-vector' ? { ...m, image: condorImg } : m);
+      return FALLBACK_BELT_MODELS.map(m => {
+        if (m.id === 'belt-kore-micro-molle') return { ...m, image: koreImg };
+        if (m.id === 'belt-condor-lcs-vector') return { ...m, image: condorImg };
+        return m;
+      });
     }
     const mopcImg = rigAsset((RIG_COLORS[state.rigColor] || RIG_COLORS.black).mopcFile);
     return CARRIER_MODELS.map(m => m.id === 'carrier-condor-mopc-gen2' ? { ...m, image: mopcImg } : m);
+  }
+
+  function getBaseSizes(platformId, selectedModel) {
+    if (selectedModel && Array.isArray(selectedModel.sizes) && selectedModel.sizes.length) {
+      return selectedModel.sizes;
+    }
+    return BASE_SIZES[platformId] || BASE_SIZES.belt;
   }
 
   function getSelectedBaseModel(platformId) {
@@ -117,11 +141,46 @@ window.ULAW_RIG_BUILDER = (function () {
     return getBaseModels(pid).find(m => m.id === id) || null;
   }
 
+  function getDefaultMountForPlatform(platformId) {
+    const pid = platformId || state.platform;
+    if (pid === 'carrier') return 'MOLLE';
+    return state.beltStyle === 'kore' ? 'Micro MOLLE' : 'Laser Cut MOLLE';
+  }
+
+  function getActivePlatformShortName(platformId) {
+    const pid = platformId || state.platform;
+    if (pid === 'belt' && state.beltStyle === 'kore') return 'KORE Micro MOLLE Battle Belt';
+    return BASE_PLATFORMS[pid].shortName;
+  }
+
+  function setBeltStyle(nextStyle, opts) {
+    if (nextStyle !== 'condor' && nextStyle !== 'kore') return;
+    const prevDefault = state.beltStyle === 'kore' ? 'Micro MOLLE' : 'Laser Cut MOLLE';
+    const nextDefault = nextStyle === 'kore' ? 'Micro MOLLE' : 'Laser Cut MOLLE';
+    state.beltStyle = nextStyle;
+    state.mounted.belt.forEach(m => {
+      if (!m.mount || m.mount === prevDefault) m.mount = nextDefault;
+    });
+    if (!(opts && opts.skipBaseSync) && state.includeBase) {
+      const curId = state.baseModelId.belt;
+      if (!curId || curId === 'belt-condor-lcs-vector' || curId === 'belt-kore-micro-molle') {
+        const targetId = nextStyle === 'kore' ? 'belt-kore-micro-molle' : 'belt-condor-lcs-vector';
+        const match = getBaseModels('belt').find(m => m.id === targetId);
+        if (match) {
+          state.baseModelId.belt = match.id;
+          state.baseQuery.belt = match.name;
+        }
+      }
+    }
+    updateAll();
+  }
+
   // --------------------------------------------------------------------------
   // STATE
   // --------------------------------------------------------------------------
   const state = {
     platform: 'belt',
+    beltStyle: 'condor',
     rigColor: 'black',
     dropLeg: 'none',
     includeDropLeg: false,
@@ -636,6 +695,181 @@ window.ULAW_RIG_BUILDER = (function () {
   }
 
   // --------------------------------------------------------------------------
+  // KORE ESSENTIALS 1.75" MICRO MOLLE PROCEDURAL TEXTURES
+  // --------------------------------------------------------------------------
+  const __koreTexPacks = {};
+
+  function shiftHex(hex, delta) {
+    const clean = String(hex || '#23262B').replace('#', '');
+    const n = parseInt(clean.length === 3 ? clean.replace(/(.)/g, '$1$1') : clean, 16);
+    const r = Math.max(0, Math.min(255, ((n >> 16) & 255) + delta));
+    const g = Math.max(0, Math.min(255, ((n >> 8) & 255) + delta));
+    const b = Math.max(0, Math.min(255, (n & 255) + delta));
+    return `rgb(${r},${g},${b})`;
+  }
+
+  function buildKoreTexPack(colorKey) {
+    if (typeof document === 'undefined' || !document.createElement) return null;
+    try {
+      const rc = RIG_COLORS[colorKey] || RIG_COLORS.black;
+      const baseHex = rc.hex;
+      const railColor = shiftHex(baseHex, 10);
+      const railHi = shiftHex(baseHex, 26);
+      const railLo = shiftHex(baseHex, -18);
+      const grooveColor = shiftHex(baseHex, -26);
+      const stitchColor = colorKey === 'black' ? 'rgba(130, 138, 150, 0.32)' : 'rgba(20, 18, 14, 0.34)';
+      const bartackColor = colorKey === 'black' ? 'rgba(15, 18, 22, 0.92)' : 'rgba(24, 21, 16, 0.56)';
+
+      // 1) Twin-row Micro MOLLE exterior strip (280x150 tile = 4 micro-MOLLE columns, tiled 2x for safe wrapping)
+      const mw = 280;
+      const mh = 150;
+      const mCanvas = document.createElement('canvas');
+      mCanvas.width = mw * 2;
+      mCanvas.height = mh;
+      const mCtx = mCanvas.getContext('2d');
+      if (!mCtx) return null;
+
+      mCtx.fillStyle = grooveColor;
+      mCtx.fillRect(0, 0, mw, mh);
+
+      // Subtle cordura weave across backing
+      mCtx.fillStyle = 'rgba(255,255,255,0.035)';
+      for (let y = 0; y < mh; y += 3) mCtx.fillRect(0, y, mw, 1);
+      mCtx.fillStyle = 'rgba(0,0,0,0.08)';
+      for (let x = 0; x < mw; x += 4) mCtx.fillRect(x, 0, 1, mh);
+
+      // Heavy stitched top & bottom binding borders
+      mCtx.fillStyle = baseHex;
+      mCtx.fillRect(0, 0, mw, 16);
+      mCtx.fillRect(0, mh - 16, mw, 16);
+      mCtx.fillStyle = railHi;
+      mCtx.fillRect(0, 0, mw, 2);
+      mCtx.fillStyle = railLo;
+      mCtx.fillRect(0, mh - 2, mw, 2);
+      mCtx.strokeStyle = stitchColor;
+      mCtx.lineWidth = 1.4;
+      mCtx.setLineDash([4, 3]);
+      mCtx.beginPath();
+      mCtx.moveTo(0, 11);
+      mCtx.lineTo(mw, 11);
+      mCtx.moveTo(0, mh - 11);
+      mCtx.lineTo(mw, mh - 11);
+      mCtx.stroke();
+      mCtx.setLineDash([]);
+
+      // Twin slim horizontal Micro MOLLE webbing rails (0.5" micro cadence)
+      const rails = [[24, 42], [84, 42]];
+      rails.forEach(([ry, rh]) => {
+        mCtx.fillStyle = 'rgba(0,0,0,0.42)';
+        mCtx.fillRect(0, ry + rh, mw, 5);
+        mCtx.fillStyle = railColor;
+        mCtx.fillRect(0, ry, mw, rh);
+        // Fine horizontal nylon ribbing inside each rail
+        mCtx.fillStyle = 'rgba(255,255,255,0.05)';
+        for (let yy = ry + 3; yy < ry + rh; yy += 4) mCtx.fillRect(0, yy, mw, 1);
+        mCtx.fillStyle = 'rgba(0,0,0,0.12)';
+        for (let yy = ry + 5; yy < ry + rh; yy += 4) mCtx.fillRect(0, yy, mw, 1);
+        // Top highlight & bottom shadow bevel
+        mCtx.fillStyle = railHi;
+        mCtx.fillRect(0, ry, mw, 2);
+        mCtx.fillStyle = railLo;
+        mCtx.fillRect(0, ry + rh - 2, mw, 2);
+      });
+
+      // Dense vertical bar-tack stitches creating 4 crisp Micro MOLLE loops per tile
+      const colsPerTile = 4;
+      const colW = mw / colsPerTile;
+      for (let c = 0; c <= colsPerTile; c++) {
+        const bx = Math.round(c * colW);
+        rails.forEach(([ry, rh]) => {
+          mCtx.fillStyle = bartackColor;
+          mCtx.fillRect(bx - 3, ry - 1, 6, rh + 2);
+          mCtx.strokeStyle = stitchColor;
+          mCtx.lineWidth = 1.2;
+          mCtx.beginPath();
+          for (let sy = ry + 3; sy < ry + rh - 2; sy += 4) {
+            mCtx.moveTo(bx - 2.5, sy);
+            mCtx.lineTo(bx + 2.5, sy);
+          }
+          mCtx.stroke();
+        });
+      }
+      // Tile x2 for seam-free horizontal wrap
+      mCtx.drawImage(mCanvas, 0, 0, mw, mh, mw, 0, mw, mh);
+
+      // 2) Smooth reinforced front tongue / Trackline webbing strip
+      const ww = 140;
+      const wCanvas = document.createElement('canvas');
+      wCanvas.width = ww * 2;
+      wCanvas.height = mh;
+      const wCtx = wCanvas.getContext('2d');
+      if (wCtx) {
+        wCtx.fillStyle = baseHex;
+        wCtx.fillRect(0, 0, ww, mh);
+        wCtx.fillStyle = 'rgba(255,255,255,0.04)';
+        for (let y = 0; y < mh; y += 3) wCtx.fillRect(0, y, ww, 1);
+        wCtx.fillStyle = 'rgba(0,0,0,0.09)';
+        for (let x = 0; x < ww; x += 4) wCtx.fillRect(x, 0, 1, mh);
+        wCtx.fillStyle = railHi;
+        wCtx.fillRect(0, 0, ww, 3);
+        wCtx.fillStyle = railLo;
+        wCtx.fillRect(0, mh - 3, ww, 3);
+        wCtx.strokeStyle = stitchColor;
+        wCtx.lineWidth = 1.4;
+        wCtx.setLineDash([4, 3]);
+        wCtx.beginPath();
+        wCtx.moveTo(0, 12);
+        wCtx.lineTo(ww, 12);
+        wCtx.moveTo(0, mh - 12);
+        wCtx.lineTo(ww, mh - 12);
+        wCtx.stroke();
+        wCtx.setLineDash([]);
+        wCtx.drawImage(wCanvas, 0, 0, ww, mh, ww, 0, ww, mh);
+      }
+
+      // 3) 1.5" matte charcoal hook-and-loop inner liner belt
+      const iw = 160;
+      const iCanvas = document.createElement('canvas');
+      iCanvas.width = iw * 2;
+      iCanvas.height = mh;
+      const iCtx = iCanvas.getContext('2d');
+      if (iCtx) {
+        iCtx.fillStyle = '#14161A';
+        iCtx.fillRect(0, 0, iw, mh);
+        for (let y = 2; y < mh; y += 3) {
+          for (let x = (y % 6 === 2 ? 0 : 2); x < iw; x += 4) {
+            iCtx.fillStyle = (x + y) % 8 === 0 ? 'rgba(255,255,255,0.055)' : 'rgba(0,0,0,0.18)';
+            iCtx.fillRect(x, y, 2, 2);
+          }
+        }
+        iCtx.strokeStyle = 'rgba(130, 138, 150, 0.22)';
+        iCtx.lineWidth = 1.3;
+        iCtx.setLineDash([4, 3]);
+        iCtx.beginPath();
+        iCtx.moveTo(0, 12);
+        iCtx.lineTo(iw, 12);
+        iCtx.moveTo(0, mh - 12);
+        iCtx.lineTo(iw, mh - 12);
+        iCtx.stroke();
+        iCtx.setLineDash([]);
+        iCtx.drawImage(iCanvas, 0, 0, iw, mh, iw, 0, iw, mh);
+      }
+
+      return { molle: mCanvas, lcs: mCanvas, web: wCanvas, inner: iCanvas };
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function getKoreBeltTextures(colorKey) {
+    const ck = RIG_COLORS[colorKey] ? colorKey : 'black';
+    if (__koreTexPacks[ck]) return __koreTexPacks[ck].failed ? null : __koreTexPacks[ck];
+    const pack = buildKoreTexPack(ck);
+    __koreTexPacks[ck] = pack || { failed: true };
+    return pack;
+  }
+
+  // --------------------------------------------------------------------------
   // CONDOR MOPC GEN 2 PLATE CARRIER TEXTURE EXTRACTION & CACHING
   // --------------------------------------------------------------------------
   const MOPC_FRONT_UVS = {
@@ -1017,6 +1251,106 @@ window.ULAW_RIG_BUILDER = (function () {
     } else {
       pushBox(faces, buckleFrame, 0, 0, 0.05, 0.36, 0.38, 0.04, rigColorObj.web, { metal: false, gloss: false, stroke: null });
     }
+  }
+
+  function buildKoreBeltGeometry(faces, rigColorObj, koreTex) {
+    const outerH = 0.39;
+    const innerH = 0.35;
+    const thick = 0.085;
+    const yOut = outerH * 0.5;
+    const yIn = innerH * 0.5;
+    const twoPi = Math.PI * 2;
+    const kMolleStart = 0.38;
+
+    const bands = [
+      { a0: 0, a1: kMolleStart, count: 6, kind: 'web' },
+      { a0: kMolleStart, a1: twoPi - kMolleStart, count: 56, kind: 'molle' },
+      { a0: twoPi - kMolleStart, a1: twoPi, count: 6, kind: 'web' }
+    ];
+
+    for (let bi = 0; bi < bands.length; bi++) {
+      const band = bands[bi];
+      for (let i = 0; i < band.count; i++) {
+        const a0 = band.a0 + ((band.a1 - band.a0) * i) / band.count;
+        const a1 = band.a0 + ((band.a1 - band.a0) * (i + 1)) / band.count;
+        const f0 = getBeltPointAndFrame(a0);
+        const f1 = getBeltPointAndFrame(a1);
+
+        const o0 = add(f0.o, mul(f0.n, thick * 0.5));
+        const o1 = add(f1.o, mul(f1.n, thick * 0.5));
+        const b0 = add(f0.o, mul(f0.n, -thick * 0.5));
+        const b1 = add(f1.o, mul(f1.n, -thick * 0.5));
+
+        let outerTex = null;
+        if (koreTex) {
+          if (band.kind === 'molle') {
+            const span = twoPi - kMolleStart * 2;
+            const s0 = ((a0 - kMolleStart) / span) * 5;
+            const u0 = ((s0 % 1) + 1) % 1;
+            const du = ((a1 - a0) / span) * 5;
+            outerTex = { img: koreTex.molle, sx: u0 * 280, sy: 0, sw: du * 280, sh: 150, hasAlpha: false };
+          } else {
+            const u0 = (((a0 * 5) % 1) + 1) % 1;
+            const du = (a1 - a0) * 5;
+            outerTex = { img: koreTex.web, sx: u0 * 140, sy: 0, sw: du * 140, sh: 150, hasAlpha: false };
+          }
+        }
+        faces.push({
+          verts: [[o0[0], -yOut, o0[2]], [o1[0], -yOut, o1[2]], [o1[0], yOut, o1[2]], [o0[0], yOut, o0[2]]],
+          color: rigColorObj.hex,
+          stroke: null,
+          alpha: 1,
+          tex: outerTex,
+          expandPx: 0.85
+        });
+
+        let innerTex = null;
+        if (koreTex && koreTex.inner) {
+          const u0 = ((((a0 / twoPi) * 10) % 1) + 1) % 1;
+          const du = ((a1 - a0) / twoPi) * 10;
+          innerTex = { img: koreTex.inner, sx: u0 * 160, sy: 0, sw: du * 160, sh: 150, hasAlpha: false, isInner: true };
+        }
+        faces.push({
+          verts: [[b1[0], -yIn, b1[2]], [b0[0], -yIn, b0[2]], [b0[0], yIn, b0[2]], [b1[0], yIn, b1[2]]],
+          color: '#14161A',
+          stroke: null,
+          alpha: 1,
+          tex: innerTex,
+          expandPx: 0.85
+        });
+
+        // Top & bottom edges
+        faces.push({
+          verts: [[o0[0], yOut, o0[2]], [o1[0], yOut, o1[2]], [b1[0], yIn, b1[2]], [b0[0], yIn, b0[2]]],
+          color: rigColorObj.trim,
+          stroke: null,
+          alpha: 1
+        });
+        faces.push({
+          verts: [[b0[0], -yIn, b0[2]], [b1[0], -yIn, b1[2]], [o1[0], -yOut, o1[2]], [o0[0], -yOut, o0[2]]],
+          color: '#14161A',
+          stroke: null,
+          alpha: 1
+        });
+      }
+    }
+
+    // KORE B1 powder-coated aluminum ratcheting battle buckle (closed rectangular silhouette)
+    const bf = getBeltPointAndFrame(0);
+    const buckleFrame = { o: add(bf.o, mul(bf.n, 0.050)), t: bf.t, u: bf.u, n: bf.n };
+    pushBox(faces, buckleFrame, 0, 0, 0, 0.58, 0.48, 0.092, '#1A1D22', { metal: true, gloss: false, stroke: null });
+    // Dual side quick-release pinch tabs
+    pushBox(faces, buckleFrame, -0.305, 0, 0.002, 0.07, 0.24, 0.068, '#262A32', { metal: true, gloss: false, stroke: null });
+    pushBox(faces, buckleFrame, 0.305, 0, 0.002, 0.07, 0.24, 0.068, '#262A32', { metal: true, gloss: false, stroke: null });
+    // Stepped beveled front faceplate & recessed detail strip
+    pushBox(faces, buckleFrame, 0, 0, 0.050, 0.42, 0.36, 0.024, '#22262E', { metal: true, gloss: false, stroke: null });
+    pushBox(faces, buckleFrame, 0, 0, 0.064, 0.32, 0.055, 0.012, '#14171B', { metal: false, gloss: false, stroke: null });
+    // Bottom Trackline ratcheting release lever
+    pushBox(faces, buckleFrame, 0.06, -0.255, 0.010, 0.16, 0.055, 0.055, '#14171B', { metal: true, gloss: false, stroke: null });
+
+    // 1.75" nylon belt tip keeper loop beside the buckle
+    const kf = getBeltPointAndFrame(0.34);
+    pushBox(faces, kf, 0, 0, 0.014, 0.125, 0.425, 0.118, rigColorObj.web, { stroke: null });
   }
 
   function buildDropLegGeometry(faces, side, rigColorObj, condorTex) {
@@ -2455,10 +2789,17 @@ window.ULAW_RIG_BUILDER = (function () {
     const rigColorObj = RIG_COLORS[state.rigColor] || RIG_COLORS.black;
 
     if (state.platform === 'belt') {
-      const condorTex = getCondorBeltTextures(state.rigColor);
-      buildBeltGeometry(faces, rigColorObj, condorTex);
-      if (hasDropLegSide('right')) buildDropLegGeometry(faces, 1, rigColorObj, condorTex);
-      if (hasDropLegSide('left')) buildDropLegGeometry(faces, -1, rigColorObj, condorTex);
+      if (state.beltStyle === 'kore') {
+        const koreTex = getKoreBeltTextures(state.rigColor);
+        buildKoreBeltGeometry(faces, rigColorObj, koreTex);
+        if (hasDropLegSide('right')) buildDropLegGeometry(faces, 1, rigColorObj, koreTex);
+        if (hasDropLegSide('left')) buildDropLegGeometry(faces, -1, rigColorObj, koreTex);
+      } else {
+        const condorTex = getCondorBeltTextures(state.rigColor);
+        buildBeltGeometry(faces, rigColorObj, condorTex);
+        if (hasDropLegSide('right')) buildDropLegGeometry(faces, 1, rigColorObj, condorTex);
+        if (hasDropLegSide('left')) buildDropLegGeometry(faces, -1, rigColorObj, condorTex);
+      }
     } else {
       const carrierTex = getCondorCarrierTextures(state.rigColor);
       buildPlateCarrierGeometry(faces, rigColorObj, carrierTex);
@@ -2774,8 +3115,10 @@ window.ULAW_RIG_BUILDER = (function () {
         ? (state.dropLeg === 'both' ? ' + LEGS' : ' + LEG')
         : (state.dropLeg === 'both' ? ' + DUAL DROP LEGS' : (state.dropLeg === 'right' ? ' + RIGHT DROP LEG' : ' + LEFT DROP LEG')))
       : '';
-    const platCaption = isCompactCaption && state.platform === 'belt'
-      ? 'CONDOR VECTOR BELT'
+    const platCaption = state.platform === 'belt'
+      ? (state.beltStyle === 'kore'
+        ? (isCompactCaption ? 'KORE MICRO MOLLE' : 'KORE MICRO MOLLE BATTLE BELT')
+        : (isCompactCaption ? 'CONDOR VECTOR BELT' : plat.shortName.toUpperCase()))
       : plat.shortName.toUpperCase();
     ctx.save();
     ctx.fillStyle = 'rgba(30, 43, 64, 0.62)';
@@ -2889,6 +3232,18 @@ window.ULAW_RIG_BUILDER = (function () {
       btn.setAttribute('aria-pressed', active ? 'true' : 'false');
     });
     const showDropLeg = state.platform === 'belt';
+    const beltModelGroup = document.getElementById('db-rig-beltmodel-group');
+    if (beltModelGroup) {
+      beltModelGroup.classList.toggle('is-hidden', !showDropLeg);
+      beltModelGroup.setAttribute('aria-hidden', showDropLeg ? 'false' : 'true');
+    }
+    document.querySelectorAll('[data-rig-belt-style]').forEach(btn => {
+      const s = btn.getAttribute('data-rig-belt-style');
+      const active = s === state.beltStyle;
+      btn.classList.toggle('is-active', active);
+      btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+      btn.disabled = !showDropLeg;
+    });
     const dropGroup = document.getElementById('db-rig-dropleg-group');
     if (dropGroup) {
       dropGroup.classList.toggle('is-hidden', !showDropLeg);
@@ -3064,14 +3419,14 @@ window.ULAW_RIG_BUILDER = (function () {
   }
 
   function buildCartItemsForSummary() {
-    const plat = BASE_PLATFORMS[state.platform];
+    const platShortName = getActivePlatformShortName(state.platform);
+    const defaultMount = getDefaultMountForPlatform(state.platform);
     const items = state.mounted[state.platform].map(m => {
       const zone = getZoneForCol(state.platform, m.startCol);
       const colLabel = formatSlotLabel(zone, m.startCol, m.cols);
       const colColor = (HOLSTER_COLORS[m.color] || HOLSTER_COLORS.black).label;
-      const defaultMount = state.platform === 'carrier' ? 'MOLLE' : 'Laser Cut MOLLE';
       const mountVal = m.clampOnly ? 'Clamp Only' : (m.mount || defaultMount);
-      const placementLabel = `${plat.shortName} · ${zone ? zone.name : ''} (${colLabel})`;
+      const placementLabel = `${platShortName} · ${zone ? zone.name : ''} (${colLabel})`;
       const configLabel = m.clampOnly ? 'Clamp Only' : 'Full Holster';
       if (m.isCustom) {
         return {
@@ -3082,7 +3437,7 @@ window.ULAW_RIG_BUILDER = (function () {
           model: `${m.name} · ${m.widthMm} mm · ${mountVal} · ${colColor}`,
           mpn: '',
           pouch: placementLabel,
-          stamp: `Custom (${m.name}) · ${plat.shortName} · ${zone ? zone.name : ''} · ${colLabel} · ${mountVal} · ${colColor}`,
+          stamp: `Custom (${m.name}) · ${platShortName} · ${zone ? zone.name : ''} · ${colLabel} · ${mountVal} · ${colColor}`,
           price: m.price,
           qty: 1,
           isUlawHolster: true,
@@ -3115,7 +3470,7 @@ window.ULAW_RIG_BUILDER = (function () {
         model: `${m.widthMm} mm · ${mountVal} · ${colColor}`,
         mpn: m.mpn || '',
         pouch: placementLabel,
-        stamp: `${plat.shortName} · ${zone ? zone.name : ''} · ${colLabel} · ${mountVal} · ${colColor}`,
+        stamp: `${platShortName} · ${zone ? zone.name : ''} · ${colLabel} · ${mountVal} · ${colColor}`,
         price: m.price,
         qty: 1,
         isUlawHolster: true,
@@ -3136,8 +3491,9 @@ window.ULAW_RIG_BUILDER = (function () {
     if (state.includeBase) {
       const baseModel = getSelectedBaseModel(state.platform);
       if (baseModel) {
-        const rc = (RIG_COLORS[state.rigColor] || RIG_COLORS.black).label;
-        const sizeVal = state.baseSize[state.platform] || BASE_SIZES[state.platform][0];
+        const rc = getRigColorLabel(state.rigColor, state.platform, baseModel.id === 'belt-kore-micro-molle' ? 'kore' : state.beltStyle);
+        const sizes = getBaseSizes(state.platform, baseModel);
+        const sizeVal = sizes.includes(state.baseSize[state.platform]) ? state.baseSize[state.platform] : sizes[0];
         items.push({
           key: `rig-base-${state.platform}-${baseModel.id}-${state.rigColor}-${sizeVal.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`,
           toolId: null,
@@ -3161,7 +3517,7 @@ window.ULAW_RIG_BUILDER = (function () {
 
     if (isDropLegActive() && state.includeDropLeg) {
       const isBoth = state.dropLeg === 'both';
-      const rc = (RIG_COLORS[state.rigColor] || RIG_COLORS.black).label;
+      const rc = getRigColorLabel(state.rigColor, state.platform, state.beltStyle);
       const sideLabel = isBoth ? 'Left & Right' : (state.dropLeg === 'right' ? 'Right Thigh' : 'Left Thigh');
       const title = isBoth ? 'Drop-Leg MOLLE Panels (Pair)' : 'Drop-Leg MOLLE Panel';
       items.push({
@@ -3199,7 +3555,7 @@ window.ULAW_RIG_BUILDER = (function () {
     const zone = getZoneForCol(state.platform, sel.startCol);
     const canLeft = validatePlacement(state.platform, sel.startCol - 1, sel.cols, sel.uid).valid;
     const canRight = validatePlacement(state.platform, sel.startCol + 1, sel.cols, sel.uid).valid;
-    const defaultMount = state.platform === 'carrier' ? 'MOLLE' : 'Laser Cut MOLLE';
+    const defaultMount = getDefaultMountForPlatform(state.platform);
     const selMount = sel.mount || defaultMount;
 
     el.style.display = 'block';
@@ -3316,6 +3672,14 @@ window.ULAW_RIG_BUILDER = (function () {
     state.baseDropdownOpen = false;
     const searchEl = document.getElementById('db-rig-base-search');
     if (searchEl) searchEl.value = model.name;
+    if (state.platform === 'belt' && model.id === 'belt-kore-micro-molle') {
+      setBeltStyle('kore', { skipBaseSync: true });
+      return;
+    }
+    if (state.platform === 'belt' && model.id === 'belt-condor-lcs-vector') {
+      setBeltStyle('condor', { skipBaseSync: true });
+      return;
+    }
     renderSummary();
   }
 
@@ -3340,7 +3704,7 @@ window.ULAW_RIG_BUILDER = (function () {
 
     resultsEl.innerHTML = matches.map(m => {
       const thumbSrc = m.image || rigAsset('condor-lcs-vector-black.png');
-      const isContain = String(thumbSrc).includes('studio-white') || String(thumbSrc).includes('condor-lcs-vector');
+      const isContain = String(thumbSrc).includes('studio-white') || String(thumbSrc).includes('condor-lcs-vector') || String(thumbSrc).includes('kore-micro-molle');
       return `
       <button type="button" class="db-rig-base-option ${selectedBase && selectedBase.id === m.id ? 'is-selected' : ''}" role="option" aria-selected="${selectedBase && selectedBase.id === m.id ? 'true' : 'false'}" data-rig-base-pick="${escapeHtml(m.id)}">
         <img class="db-rig-base-option__thumb${isContain ? ' is-contain' : ''}" src="${escapeHtml(thumbSrc)}" alt="" />
@@ -3376,7 +3740,7 @@ window.ULAW_RIG_BUILDER = (function () {
     const isBelt = state.platform === 'belt';
     const baseTypeLabel = isBelt ? 'Belt' : 'Plate Carrier';
     const selectedBase = getSelectedBaseModel(state.platform);
-    const sizes = BASE_SIZES[state.platform] || BASE_SIZES.belt;
+    const sizes = getBaseSizes(state.platform, selectedBase);
     if (!sizes.includes(state.baseSize[state.platform])) {
       state.baseSize[state.platform] = sizes[0];
     }
@@ -3422,7 +3786,7 @@ window.ULAW_RIG_BUILDER = (function () {
       dropCard.style.display = showDrop ? 'flex' : 'none';
       if (showDrop) {
         const isBoth = state.dropLeg === 'both';
-        const rc = (RIG_COLORS[state.rigColor] || RIG_COLORS.black).label;
+        const rc = getRigColorLabel(state.rigColor, state.platform, state.beltStyle);
         if (dropAddonLabel) {
           dropAddonLabel.textContent = isBoth
             ? `Include Drop-Leg Panels (+${api.formatPrice(DROP_LEG_UNIT_PRICE * 2)})`
@@ -3563,7 +3927,7 @@ window.ULAW_RIG_BUILDER = (function () {
         price: item.price,
         toolColor: item.toolColor,
         color: item.color || 'black',
-        mount: item.mount || (state.platform === 'carrier' ? 'MOLLE' : 'Laser Cut MOLLE'),
+        mount: item.mount || getDefaultMountForPlatform(state.platform),
         clampOnly: !!item.clampOnly,
         isCustom: !!item.isCustom,
         startCol
@@ -3816,6 +4180,15 @@ window.ULAW_RIG_BUILDER = (function () {
       });
     });
 
+    // Belt model switcher (Condor LCS / KORE Micro MOLLE)
+    document.querySelectorAll('[data-rig-belt-style]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const nextStyle = btn.getAttribute('data-rig-belt-style');
+        if ((nextStyle !== 'condor' && nextStyle !== 'kore') || nextStyle === state.beltStyle) return;
+        setBeltStyle(nextStyle);
+      });
+    });
+
     // Drop leg panel selector (MOLLE Belt only)
     document.querySelectorAll('[data-rig-dropleg]').forEach(btn => {
       btn.addEventListener('click', () => {
@@ -3934,9 +4307,12 @@ window.ULAW_RIG_BUILDER = (function () {
       state.includeBase = !!e.target.checked;
       if (state.includeBase && !getSelectedBaseModel(state.platform)) {
         const defaults = getBaseModels(state.platform);
-        if (defaults.length) {
-          state.baseModelId[state.platform] = defaults[0].id;
-          state.baseQuery[state.platform] = defaults[0].name;
+        const preferred = (state.platform === 'belt' && state.beltStyle === 'kore')
+          ? (defaults.find(m => m.id === 'belt-kore-micro-molle') || defaults[0])
+          : defaults[0];
+        if (preferred) {
+          state.baseModelId[state.platform] = preferred.id;
+          state.baseQuery[state.platform] = preferred.name;
         }
         state.baseDropdownOpen = false;
       } else if (!state.includeBase) {
