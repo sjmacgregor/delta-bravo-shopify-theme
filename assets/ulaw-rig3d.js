@@ -81,7 +81,7 @@ window.ULAW_RIG_BUILDER = (function () {
   const CARRIER_MODELS = [
     { id: 'carrier-condor-mopc-gen2', name: 'Condor MOPC Gen 2 Plate Carrier', price: 99, image: rigAsset('condor-mopc-gen2-black.png') },
     { id: 'carrier-low-profile-slick', name: 'Low-Profile Slick Plate Carrier', price: 98, image: rigAsset('ulaw-vest-hero-trio.jpg') },
-    { id: 'carrier-trades-chest-rig', name: 'Heavy-Duty Trades Chest Rig', price: 89, image: rigAsset('ulaw-vest-hero-workshop.jpg') }
+    { id: 'carrier-trades-chest-rig', name: 'Heavy-Duty Trades Chest Rig', price: 89, image: rigAsset('ulaw-vest-hero-woman-workshop.jpg') }
   ];
 
   const BASE_SIZES = {
@@ -2827,24 +2827,32 @@ window.ULAW_RIG_BUILDER = (function () {
   }
 
   function findNearestSnapSlot(localX, localY, cols, ignoreUid) {
-    let best = null;
-    let bestDist = 115; // px snap radius
+    let bestValid = null;
+    let bestValidDist = 220; // px snap radius
+    let bestAny = null;
+    let bestAnyDist = 220;
     for (let i = 0; i < slotScreenPts.length; i++) {
       const pt = slotScreenPts[i];
       if (pt.facing < -0.15) continue;
       const dist = Math.hypot(localX - pt.x, localY - pt.y);
-      if (dist < bestDist) {
-        bestDist = dist;
-        const zone = getZoneForCol(state.platform, pt.col);
-        let startCol = pt.col;
-        if (zone && startCol + cols > zone.startCol + zone.count) {
-          startCol = Math.max(zone.startCol, zone.startCol + zone.count - cols);
-        }
-        const check = validatePlacement(state.platform, startCol, cols, ignoreUid);
-        best = { startCol, zone, valid: check.valid, reason: check.reason, dist };
+      if (dist >= bestAnyDist && dist >= bestValidDist) continue;
+      const zone = getZoneForCol(state.platform, pt.col);
+      let startCol = pt.col;
+      if (zone && startCol + cols > zone.startCol + zone.count) {
+        startCol = Math.max(zone.startCol, zone.startCol + zone.count - cols);
+      }
+      const check = validatePlacement(state.platform, startCol, cols, ignoreUid);
+      const candidate = { startCol, zone, valid: check.valid, reason: check.reason, dist };
+      if (dist < bestAnyDist) {
+        bestAnyDist = dist;
+        bestAny = candidate;
+      }
+      if (check.valid && dist < bestValidDist) {
+        bestValidDist = dist;
+        bestValid = candidate;
       }
     }
-    return best;
+    return bestValid || bestAny;
   }
 
   // --------------------------------------------------------------------------
@@ -2868,6 +2876,9 @@ window.ULAW_RIG_BUILDER = (function () {
     document.querySelectorAll('[data-rig-platform]').forEach(btn => {
       const p = btn.getAttribute('data-rig-platform');
       const active = p === state.platform;
+      const count = (state.mounted[p] || []).length;
+      const baseLabel = p === 'carrier' ? 'Plate Carrier' : 'MOLLE Belt';
+      btn.textContent = count > 0 ? `${baseLabel} (${count})` : baseLabel;
       btn.classList.toggle('is-active', active);
       btn.setAttribute('aria-pressed', active ? 'true' : 'false');
     });
@@ -3430,7 +3441,7 @@ window.ULAW_RIG_BUILDER = (function () {
       if (!mounted.length) {
         listEl.innerHTML = `
           <div class="db-rig-empty">
-            <p>Drag any holster from the left onto the 3D ${state.platform === 'belt' ? 'belt' : 'plate carrier'}, or click <strong>+</strong> to add.</p>
+            <p>Drag any holster onto the 3D ${state.platform === 'belt' ? 'belt' : 'plate carrier'}, or tap <strong>+</strong> to add.</p>
           </div>
         `;
       } else {
@@ -3474,24 +3485,32 @@ window.ULAW_RIG_BUILDER = (function () {
     }
 
     const cartItems = buildCartItemsForSummary();
-    const promo = api.computeCartBogo(cartItems);
+    const existingCart = (typeof api.getCart === 'function' ? api.getCart() : []) || [];
+    const existingPromo = api.computeCartBogo(existingCart);
+    const combinedPromo = api.computeCartBogo([...existingCart, ...cartItems]);
+    const buildSubtotal = cartItems.reduce((s, i) => s + (Number(i.price) || 0) * Math.max(1, i.qty || 1), 0);
+    const marginalDiscount = Math.max(0, combinedPromo.discount - existingPromo.discount);
+    const buildNetTotal = Math.max(0, buildSubtotal - marginalDiscount);
+    const buildHasHolster = cartItems.some(i => i.isUlawHolster !== false);
     if (pricingEl) {
       pricingEl.innerHTML = `
         <div class="db-rig-price-line">
           <span>Items (${cartItems.length})</span>
-          <span>${api.formatPrice(promo.subtotal)}</span>
+          <span>${api.formatPrice(buildSubtotal)}</span>
         </div>
-        ${promo.discount > 0 ? `
+        ${marginalDiscount > 0 ? `
           <div class="db-rig-price-line db-rig-price-line--deal">
             <span>Huge Deal · BOGO (1 Free ULAW)</span>
-            <span>-${api.formatPrice(promo.discount)}</span>
+            <span>-${api.formatPrice(marginalDiscount)}</span>
           </div>
-        ` : (promo.ulawQty === 1 ? `
-          <div class="db-rig-price-hint">Add 1 more ULAW holster to get 1 free (BOGO).</div>
-        ` : '')}
+        ` : (existingPromo.freeCount >= 1 && buildHasHolster ? `
+          <div class="db-rig-price-hint">BOGO free holster already applied in your cart (limit 1 free per order).</div>
+        ` : (combinedPromo.ulawQty === 1 ? `
+          <div class="db-rig-price-hint">Add 1 more ULAW holster to get 1 free (lowest-priced free).</div>
+        ` : ''))}
         <div class="db-rig-price-total">
           <span>Build Total</span>
-          <span>${api.formatPrice(promo.total)}</span>
+          <span>${api.formatPrice(buildNetTotal)}</span>
         </div>
       `;
     }
@@ -3502,7 +3521,7 @@ window.ULAW_RIG_BUILDER = (function () {
       if (needsBaseSelection) {
         addBtn.textContent = `Select a ${baseTypeLabel}`;
       } else {
-        addBtn.textContent = cartItems.length ? `Add Build to Cart · ${api.formatPrice(promo.total)}` : 'Add Build to Cart';
+        addBtn.textContent = cartItems.length ? `Add Build to Cart · ${api.formatPrice(buildNetTotal)}` : 'Add Build to Cart';
       }
     }
   }
@@ -3612,7 +3631,7 @@ window.ULAW_RIG_BUILDER = (function () {
   }
 
   function startDrag(source, item, mountedUid, clientX, clientY) {
-    state.drag = { source, item, mountedUid, clientX, clientY, snapSlot: null, valid: false, reason: '' };
+    state.drag = { source, item, mountedUid, clientX, clientY, snapSlot: null, valid: false, insideCanvas: false, reason: '' };
     document.body.classList.add('db-rig-dragging');
     handleDragMove(clientX, clientY);
   }
@@ -3623,13 +3642,14 @@ window.ULAW_RIG_BUILDER = (function () {
     state.drag.clientY = clientY;
     const rect = canvas.getBoundingClientRect();
     const inside = clientX >= rect.left && clientX <= rect.right && clientY >= rect.top && clientY <= rect.bottom;
+    state.drag.insideCanvas = inside;
     if (inside) {
       const lx = clientX - rect.left;
       const ly = clientY - rect.top;
       const snap = findNearestSnapSlot(lx, ly, state.drag.item.cols, state.drag.mountedUid);
       state.drag.snapSlot = snap;
       state.drag.valid = !!(snap && snap.valid);
-      state.drag.reason = snap ? snap.reason : 'Move closer to a MOLLE dot to snap';
+      state.drag.reason = snap ? snap.reason : 'Drop to mount in first open MOLLE slot';
       setDropStatus(state.drag.reason, snap ? (snap.valid ? 'valid' : 'invalid') : '');
     } else {
       state.drag.snapSlot = null;
@@ -3649,7 +3669,16 @@ window.ULAW_RIG_BUILDER = (function () {
 
     if (d.snapSlot && d.valid) {
       placeHolster(d.item, d.snapSlot.startCol, d.mountedUid);
-      setDropStatus(`Mounted ${d.item.name} → ${d.snapSlot.zone.name} Slot ${d.snapSlot.startCol + 1}`, 'valid');
+      setDropStatus(`Mounted ${d.item.name} → ${d.snapSlot.zone.name} ${formatSlotLabel(d.snapSlot.zone, d.snapSlot.startCol, d.item.cols)}`, 'valid');
+    } else if (d.source === 'palette' && d.insideCanvas) {
+      const fallback = findFirstOpenSlot(state.platform, d.item.cols);
+      if (fallback) {
+        placeHolster(d.item, fallback.startCol, null);
+        setDropStatus(`Mounted ${d.item.name} → ${fallback.zone.name} ${formatSlotLabel(fallback.zone, fallback.startCol, d.item.cols)}`, 'valid');
+      } else {
+        setDropStatus('All slots full on this platform — remove a holster or switch to Plate Carrier.', 'invalid');
+        requestRender();
+      }
     } else if (d.source === 'mounted' && !d.snapSlot) {
       removeMounted(d.mountedUid);
       setDropStatus(`Removed ${d.item.name}`, 'valid');
@@ -3903,7 +3932,14 @@ window.ULAW_RIG_BUILDER = (function () {
     // Base platform add-on checkbox, search & size
     document.getElementById('db-rig-include-base')?.addEventListener('change', (e) => {
       state.includeBase = !!e.target.checked;
-      if (!state.includeBase) {
+      if (state.includeBase && !getSelectedBaseModel(state.platform)) {
+        const defaults = getBaseModels(state.platform);
+        if (defaults.length) {
+          state.baseModelId[state.platform] = defaults[0].id;
+          state.baseQuery[state.platform] = defaults[0].name;
+        }
+        state.baseDropdownOpen = false;
+      } else if (!state.includeBase) {
         state.baseDropdownOpen = false;
       }
       renderSummary();
@@ -3992,5 +4028,5 @@ window.ULAW_RIG_BUILDER = (function () {
     requestAnimationFrame(() => requestRender());
   }
 
-  return { init, onShow };
+  return { init, onShow, refreshPricing: renderSummary };
 })();

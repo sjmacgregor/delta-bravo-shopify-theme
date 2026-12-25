@@ -86,7 +86,6 @@ button, input, select {
 }
 
 .db-cart-btn {
-  background: transparent;
   border: 1px solid var(--db-border);
   background: var(--db-surface);
   padding: 7px 13px;
@@ -94,7 +93,7 @@ button, input, select {
   font-size: 0.85rem;
   font-weight: 600;
   cursor: pointer;
-  display: none;
+  display: inline-flex;
   align-items: center;
   gap: 7px;
   transition: border-color 0.15s ease;
@@ -115,6 +114,16 @@ button, input, select {
   color: #FFF;
   padding: 1px 7px;
   border-radius: 999px;
+}
+
+.db-cart-btn:not(.has-items) .db-cart-btn__count {
+  background: rgba(20, 21, 24, 0.14);
+  color: var(--db-text);
+}
+
+.db-shopify-wrapper.is-home-view .db-cart-btn:not(.has-items) .db-cart-btn__count {
+  background: rgba(255, 255, 255, 0.22);
+  color: #FFFFFF;
 }
 
 /* ==========================================================================
@@ -1201,6 +1210,12 @@ button, input, select {
   background: #059669;
 }
 
+.db-bogo-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
 .db-bogo-claim-btn {
   width: 100%;
   padding: 7px 10px;
@@ -1216,6 +1231,18 @@ button, input, select {
 
 .db-bogo-claim-btn:hover {
   opacity: 0.92;
+}
+
+.db-bogo-claim-btn--secondary {
+  background: #FFFFFF;
+  color: #991B1B;
+  border: 1px solid #FCA5A5;
+  font-weight: 600;
+}
+
+.db-bogo-claim-btn--secondary:hover {
+  background: #FEF2F2;
+  opacity: 1;
 }
 
 .db-cart-row__title {
@@ -1255,13 +1282,21 @@ button, input, select {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  flex-wrap: wrap;
+  gap: 6px 10px;
   margin-top: 6px;
+}
+
+.db-cart-row__controls .db-cart-row__meta {
+  flex: 1 1 130px;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .db-cart-qty {
   display: inline-flex;
   align-items: center;
+  flex-shrink: 0;
   border: 1px solid var(--db-border-strong);
   border-radius: 6px;
   overflow: hidden;
@@ -1269,8 +1304,8 @@ button, input, select {
 }
 
 .db-cart-qty__btn {
-  width: 24px;
-  height: 22px;
+  width: 28px;
+  height: 26px;
   border: none;
   background: transparent;
   font-size: 0.85rem;
@@ -3039,8 +3074,8 @@ body.db-rig-dragging {
 }
 
 .db-rig-holster-card__add {
-  width: 26px;
-  height: 26px;
+  width: 30px;
+  height: 30px;
   flex-shrink: 0;
   border-radius: 7px;
   border: 1px solid var(--db-border-strong);
@@ -3657,6 +3692,11 @@ body.db-rig-dragging {
   }
   .db-rig-palette-list {
     max-height: 260px;
+  }
+  .db-rig-holster-card__add {
+    width: 36px;
+    height: 36px;
+    font-size: 1.15rem;
   }
   .db-rig-hud--top {
     top: 34px;

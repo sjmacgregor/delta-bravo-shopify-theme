@@ -2373,24 +2373,32 @@ window.ULAW_CATALOG = (function () {
       const hayAliases = (tool.aliases || []).join(' ').toLowerCase();
       const fullHay = `${hayBrand} ${hayModel} ${hayMpn} ${hayCat} ${hayPreset} ${hayAliases}`;
 
+      const hasSearchTok = (hay, tk) => {
+        if (tk === 'tape' || tk === 'tapes') {
+          const clean = hay.replace(/\btaper(?:ed|ing|s)?\b/g, '');
+          return /(?:^|[^a-z0-9])tapes?(?:[^a-z0-9]|$)|tapemeasure/.test(clean);
+        }
+        return hay.includes(tk);
+      };
+
       let score = 0;
       // Direct phrase matches
       if (hayMpn === q) score += 120;
-      else if (hayMpn.includes(q)) score += 85;
+      else if (hasSearchTok(hayMpn, q)) score += 85;
       if (hayBrand.startsWith(q)) score += 65;
-      if (hayModel.includes(q)) score += 60;
-      if (hayAliases.includes(q)) score += 50;
-      if (hayCat.includes(q)) score += 40;
+      if (hasSearchTok(hayModel, q)) score += 60;
+      if (hasSearchTok(hayAliases, q)) score += 50;
+      if (hasSearchTok(hayCat, q)) score += 40;
 
       // Token matches
       let matchedTokens = 0;
       for (const tk of tokens) {
-        if (hayMpn.includes(tk)) { score += 35; matchedTokens++; }
-        else if (hayBrand.includes(tk)) { score += 28; matchedTokens++; }
-        else if (hayModel.includes(tk)) { score += 25; matchedTokens++; }
-        else if (hayAliases.includes(tk)) { score += 20; matchedTokens++; }
-        else if (hayCat.includes(tk) || hayPreset.includes(tk)) { score += 15; matchedTokens++; }
-        else if (fullHay.includes(tk)) { score += 8; matchedTokens++; }
+        if (hasSearchTok(hayMpn, tk)) { score += 35; matchedTokens++; }
+        else if (hasSearchTok(hayBrand, tk)) { score += 28; matchedTokens++; }
+        else if (hasSearchTok(hayModel, tk)) { score += 25; matchedTokens++; }
+        else if (hasSearchTok(hayAliases, tk)) { score += 20; matchedTokens++; }
+        else if (hasSearchTok(hayCat, tk) || hasSearchTok(hayPreset, tk)) { score += 15; matchedTokens++; }
+        else if (hasSearchTok(fullHay, tk)) { score += 8; matchedTokens++; }
       }
 
       if (matchedTokens < tokens.length) {
@@ -2652,7 +2660,7 @@ window.ULAW_CATALOG = (function () {
       description: 'Low-profile tempered Weaver spring-steel belt clip kit engineered for everyday carry and 25 ft tape measure holsters with positive detent lock.',
       specs: ['Fits 1.5" to 2.0" work belts', 'Black oxide corrosion-resistant finish', 'Standard & Wide clip options'],
       optionLabel: 'Clip Style',
-      options: ['Standard Single Clip', 'Standard 2-Pack', 'Wide Belt Clip (Tape Holsters)']
+      options: ['Standard Clip (30–60 mm Holsters)', 'Wide Clip (Tape Measure Holsters)']
     },
     {
       id: 'acc-divider-3030',

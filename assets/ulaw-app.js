@@ -155,6 +155,17 @@
     return byCat.length ? byCat : TOOLS;
   }
 
+  function matchesSearchToken(hay, tok) {
+    const h = String(hay || '').toLowerCase();
+    const t = String(tok || '').toLowerCase();
+    if (!t) return true;
+    if (t === 'tape' || t === 'tapes') {
+      const clean = h.replace(/\btaper(?:ed|ing|s)?\b/g, '');
+      return /(?:^|[^a-z0-9])tapes?(?:[^a-z0-9]|$)|tapemeasure/.test(clean);
+    }
+    return h.includes(t);
+  }
+
   function matchToolTypes(query) {
     const q = (query || '').trim().toLowerCase();
     if (!q) return TOOL_TYPES;
@@ -164,18 +175,18 @@
       let score = 0;
       if (nameLower === q) score += 120;
       else if (nameLower.startsWith(q)) score += 90;
-      else if (nameLower.includes(q)) score += 70;
+      else if (matchesSearchToken(nameLower, q)) score += 70;
 
       for (const kw of typeObj.keywords) {
         if (kw === q) score += 80;
         else if (kw.startsWith(q)) score += 50;
-        else if (kw.includes(q) || q.includes(kw)) score += 30;
+        else if (matchesSearchToken(kw, q) || q.includes(kw)) score += 30;
       }
 
       // Also check if a user typed a brand or model belonging to this tool type
       const matchingTools = getToolsForType(typeObj);
       for (const t of matchingTools) {
-        if (t.brand.toLowerCase().includes(q) || t.model.toLowerCase().includes(q) || t.mpn.toLowerCase().includes(q)) {
+        if (matchesSearchToken(t.brand, q) || matchesSearchToken(t.model, q) || matchesSearchToken(t.mpn, q)) {
           score += 25;
           break;
         }
@@ -284,7 +295,7 @@
   // ==========================================================================
   // VIEW NAVIGATION
   // ==========================================================================
-  function showView(viewName) {
+  function showView(viewName, opts) {
     state.view = viewName;
     document.querySelector('.db-shopify-wrapper')?.classList.toggle('is-home-view', viewName === 'home');
     document.getElementById('view-home')?.classList.toggle('is-visible', viewName === 'home');
@@ -324,6 +335,45 @@
       window.ULAW_RIG_BUILDER?.onShow();
     } else {
       closeAutocomplete();
+    }
+
+    let targetHash = '#home';
+    let targetTitle = 'DELTA BRAVO — ULAW Tool Holsters';
+    if (viewName === 'catalog') {
+      const catInfo = getCategoryInfo(state.catalogCategory);
+      targetHash = `#shop/${state.catalogCategory || 'holsters'}`;
+      targetTitle = `Shop ${catInfo.name} — DELTA BRAVO`;
+    } else if (viewName === 'product') {
+      if (state.toolId) {
+        targetHash = `#product?id=${encodeURIComponent(state.toolId)}`;
+      } else if (state.toolTypeName) {
+        targetHash = `#product?type=${encodeURIComponent(state.toolTypeName)}`;
+      } else {
+        targetHash = '#product';
+      }
+      targetTitle = `${state.toolTypeName ? 'ULAW ' + state.toolTypeName + ' Holster' : 'ULAW Holster'} — DELTA BRAVO`;
+    } else if (viewName === 'build') {
+      targetHash = '#build';
+      targetTitle = "Can't Find Your Tool? — DELTA BRAVO";
+    } else if (viewName === 'item') {
+      const activeItem = CATALOG_PRODUCTS.find(p => p.id === state.activeItemId);
+      targetHash = `#item/${encodeURIComponent(state.activeItemId || '')}`;
+      targetTitle = `${activeItem ? activeItem.name : 'Product'} — DELTA BRAVO`;
+    } else if (viewName === 'rig-builder') {
+      targetHash = '#rig-builder';
+      targetTitle = '3D Rig Builder — DELTA BRAVO';
+    } else if (viewName === 'about') {
+      targetHash = '#about';
+      targetTitle = 'About — DELTA BRAVO';
+    } else if (viewName === 'contact') {
+      targetHash = '#contact';
+      targetTitle = 'Contact Us — DELTA BRAVO';
+    }
+    document.title = targetTitle;
+    if (!(opts && opts.fromHash) && window.location.hash !== targetHash) {
+      try {
+        window.history.pushState(null, '', targetHash);
+      } catch (e) {}
     }
   }
 
@@ -577,6 +627,12 @@
       }
     }
 
+    // Title
+    const prodTitleEl = document.getElementById('db-product-title');
+    if (prodTitleEl) {
+      prodTitleEl.textContent = state.toolTypeName ? `ULAW ${state.toolTypeName} Holster` : 'ULAW Holster';
+    }
+
     // Price
     const priceEl = document.getElementById('db-product-price');
     if (priceEl) {
@@ -612,6 +668,9 @@
       state.brand = '';
       state.toolId = '';
     }
+    if (typeObj && !state.brand && availableBrands.length === 1) {
+      state.brand = availableBrands[0];
+    }
     const brandSelect = document.getElementById('db-select-brand');
     if (brandSelect) {
       if (!typeObj) {
@@ -646,6 +705,13 @@
         if (state.toolId && !brandTools.some(t => t.id === state.toolId)) {
           state.toolId = '';
         }
+        if (!state.toolId && brandTools.length === 1) {
+          const singleTool = brandTools[0];
+          state.toolId = singleTool.id;
+          state.pouchId = getDefaultPouchId(singleTool);
+          state.heightOverride = 'auto';
+          state.customWidthMm = singleTool.defaultChannelWidth || 45;
+        }
         modelSelect.innerHTML = `
           <option value="" disabled ${!state.toolId ? 'selected' : ''}>Select Model</option>
           ${brandTools.map(t => `
@@ -670,13 +736,38 @@
       mountSelect.classList.toggle('is-placeholder', !state.mount);
     }
 
-    // Re-sync price and Add to Cart in case brand/model reset cleared toolId
+    // Re-sync price and Add to Cart in case auto-select or reset changed toolId
     const refreshedCfg = getActiveConfig();
     if (priceEl) {
-      priceEl.textContent = refreshedCfg ? formatPrice(refreshedCfg.unitPrice) : '$8–$15';
+      if (refreshedCfg) {
+        priceEl.textContent = formatPrice(refreshedCfg.unitPrice);
+      } else if (toolsInType.length) {
+        const typePrices = toolsInType.map(t => computeUlawConfiguration(t).unitPrice).filter(n => Number.isFinite(n));
+        if (typePrices.length) {
+          const minP = Math.min(...typePrices);
+          const maxP = Math.max(...typePrices);
+          priceEl.textContent = minP === maxP ? formatPrice(minP) : `${formatPrice(minP)}–${formatPrice(maxP)}`;
+        } else {
+          priceEl.textContent = '$8–$15';
+        }
+      } else {
+        priceEl.textContent = '$8–$15';
+      }
     }
     if (addBtn) {
-      addBtn.disabled = !(refreshedCfg && (state.clampOnly || state.mount));
+      const ready = Boolean(refreshedCfg && (state.clampOnly || state.mount));
+      addBtn.disabled = !ready;
+      if (!typeObj) {
+        addBtn.textContent = 'Select a Tool';
+      } else if (!state.brand) {
+        addBtn.textContent = 'Select a Brand';
+      } else if (!refreshedCfg) {
+        addBtn.textContent = 'Select a Model';
+      } else if (!(state.clampOnly || state.mount)) {
+        addBtn.textContent = 'Select a Mount Style';
+      } else {
+        addBtn.textContent = `Add to Cart · ${formatPrice(refreshedCfg.unitPrice)}`;
+      }
     }
 
     // Clamp Only Checkbox
@@ -719,9 +810,18 @@
     if (priceEl) {
       priceEl.textContent = formatPrice(getByoUnitPrice());
     }
-    const isReady = Boolean((state.byo.mount || state.byo.clampOnly) && String(state.byo.notes || '').trim());
+    const hasNotes = Boolean(String(state.byo.notes || '').trim());
+    const hasMount = Boolean(state.byo.mount || state.byo.clampOnly);
+    const isReady = hasNotes && hasMount;
     if (addBtn) {
       addBtn.disabled = !isReady;
+      if (!hasNotes) {
+        addBtn.textContent = 'Enter Your Tool';
+      } else if (!hasMount) {
+        addBtn.textContent = 'Select a Mount Style';
+      } else {
+        addBtn.textContent = `Add Custom Holster to Cart · ${formatPrice(getByoUnitPrice())}`;
+      }
     }
   }
 
@@ -996,7 +1096,7 @@
     if (btn) btn.setAttribute('aria-expanded', 'false');
   }
 
-  function openCatalog(category) {
+  function openCatalog(category, opts) {
     const validIds = getVisibleStoreCategories().map(c => c.id);
     const nextCat = validIds.includes(category) ? category : 'holsters';
     state.catalogCategory = nextCat;
@@ -1004,7 +1104,7 @@
     const searchEl = document.getElementById('db-catalog-search');
     if (searchEl) searchEl.value = '';
     dismissShopDropdown();
-    showView('catalog');
+    showView('catalog', opts);
   }
 
   function openBuildForQuery(queryText, returnView) {
@@ -1067,7 +1167,7 @@
         }
       }
       const hay = parts.join(' ').toLowerCase();
-      return q.split(/\s+/).every(tok => hay.includes(tok));
+      return q.split(/\s+/).every(tok => matchesSearchToken(hay, tok));
     });
   }
 
@@ -1241,6 +1341,11 @@
 
     if (addBtn) {
       addBtn.disabled = hasOptions && !state.itemOption;
+      if (hasOptions && !state.itemOption) {
+        addBtn.textContent = `Select ${item.optionLabel || 'Option'}`;
+      } else {
+        addBtn.textContent = `Add to Cart · ${item.priceDisplay || formatPrice(item.price)}`;
+      }
     }
   }
 
@@ -1378,38 +1483,38 @@
 
   function computeCartBogo(cart) {
     let totalQty = 0;
-    let ulawUnitIndex = 0;
+    let ulawQty = 0;
     let subtotal = 0;
-    let discount = 0;
-    let freeCount = 0;
-    let paidCount = 0;
+    let cheapestRowIdx = -1;
+    let cheapestPrice = Infinity;
 
-    const rowBreakdown = cart.map(item => {
-      let rowPaidQty = 0;
-      let rowFreeQty = 0;
-      const isUlaw = item.isUlawHolster !== false;
-      const qty = Math.max(0, parseInt(item.qty, 10) || 0);
-      for (let u = 0; u < qty; u++) {
-        totalQty += 1;
-        subtotal += item.price;
-        if (isUlaw) {
-          ulawUnitIndex += 1;
-          // Buy 1 Get 1 Free on first order, capped at 1 free ULAW total (the 2nd ULAW is FREE)
-          if (ulawUnitIndex === 2 && freeCount < BOGO_MAX_FREE_ULAWS) {
-            rowFreeQty += 1;
-            freeCount += 1;
-            discount += item.price;
-          } else {
-            rowPaidQty += 1;
-            paidCount += 1;
-          }
-        } else {
-          rowPaidQty += 1;
-          paidCount += 1;
+    const rows = Array.isArray(cart) ? cart : [];
+    rows.forEach((item, idx) => {
+      const isUlaw = item && item.isUlawHolster !== false;
+      const qty = Math.max(0, parseInt(item && item.qty, 10) || 0);
+      const price = Number(item && item.price) || 0;
+      totalQty += qty;
+      subtotal += price * qty;
+      if (isUlaw && qty > 0) {
+        ulawQty += qty;
+        if (price < cheapestPrice) {
+          cheapestPrice = price;
+          cheapestRowIdx = idx;
         }
       }
-      const rowSubtotal = item.price * qty;
-      const rowDiscount = item.price * rowFreeQty;
+    });
+
+    const freeCount = (ulawQty >= 2 && BOGO_MAX_FREE_ULAWS > 0 && cheapestRowIdx >= 0) ? 1 : 0;
+    const discount = freeCount > 0 ? cheapestPrice : 0;
+    const paidCount = Math.max(0, totalQty - freeCount);
+
+    const rowBreakdown = rows.map((item, idx) => {
+      const qty = Math.max(0, parseInt(item && item.qty, 10) || 0);
+      const price = Number(item && item.price) || 0;
+      const rowFreeQty = (freeCount > 0 && idx === cheapestRowIdx) ? 1 : 0;
+      const rowPaidQty = Math.max(0, qty - rowFreeQty);
+      const rowSubtotal = price * qty;
+      const rowDiscount = price * rowFreeQty;
       return {
         rowSubtotal,
         rowDiscount,
@@ -1419,11 +1524,11 @@
       };
     });
 
-    const canClaimFreeSecond = ulawUnitIndex === 1 && freeCount === 0;
+    const canClaimFreeSecond = ulawQty === 1 && freeCount === 0;
 
     return {
       totalQty,
-      ulawQty: ulawUnitIndex,
+      ulawQty,
       paidCount,
       freeCount,
       canClaimFreeSecond,
@@ -1575,7 +1680,7 @@
         bannerEl.innerHTML = `
           <div class="db-bogo-note">
             <span class="db-bogo-note__badge">HUGE DEAL</span>
-            <span><strong>Buy One Get One Free</strong> on ULAW holsters!</span>
+            <span><strong>Buy One Get One Free</strong> (1 free ULAW holster per order, lowest-priced free)!</span>
           </div>
         `;
       } else if (promo.canClaimFreeSecond) {
@@ -1583,13 +1688,22 @@
           <div class="db-bogo-note db-bogo-note--action">
             <div class="db-bogo-note__top">
               <span class="db-bogo-note__badge">HUGE DEAL</span>
-              <span>Your 2nd ULAW is <strong>FREE</strong>!</span>
+              <span>Your 2nd ULAW is <strong>FREE</strong> (lowest-priced)!</span>
             </div>
-            <button type="button" class="db-bogo-claim-btn" id="db-bogo-claim-btn">
-              + Add 1 Free ULAW ($0)
-            </button>
+            <div class="db-bogo-actions">
+              <button type="button" class="db-bogo-claim-btn" id="db-bogo-browse-btn">
+                Pick Your Free 2nd Holster &rarr;
+              </button>
+              <button type="button" class="db-bogo-claim-btn db-bogo-claim-btn--secondary" id="db-bogo-claim-btn">
+                + Duplicate This Holster Free ($0)
+              </button>
+            </div>
           </div>
         `;
+        bannerEl.querySelector('#db-bogo-browse-btn')?.addEventListener('click', () => {
+          closeCart();
+          openCatalog('holsters');
+        });
         bannerEl.querySelector('#db-bogo-claim-btn')?.addEventListener('click', () => {
           for (let i = state.cart.length - 1; i >= 0; i--) {
             if (state.cart[i].isUlawHolster !== false) {
@@ -1616,13 +1730,19 @@
 
     if (!state.cart.length) {
       listEl.innerHTML = `<div style="color:var(--db-muted);font-size:0.9rem;text-align:center;padding:32px 0;">Cart is empty</div>`;
+      if (state.view === 'rig-builder') {
+        window.ULAW_RIG_BUILDER?.refreshPricing?.();
+      }
       return;
     }
 
     listEl.innerHTML = state.cart.map((item, idx) => {
       const rb = promo.rowBreakdown[idx];
+      const cleanModel = String(item.model || '').replace(/^·\s*/, '').trim();
+      const pouchText = String(item.pouch || '').trim();
+      const isDuplicatePouch = Boolean(pouchText && cleanModel && cleanModel.toLowerCase().includes(pouchText.toLowerCase()));
       const imgHtml = isProductImagesEnabled()
-        ? `<img class="db-cart-row__img" src="${resolveCartItemImage(item)}" alt="${escapeHtml(item.model)}">`
+        ? `<img class="db-cart-row__img" src="${resolveCartItemImage(item)}" alt="${escapeHtml(cleanModel || item.title)}">`
         : '';
       const priceHtml = rb.rowFreeQty > 0
         ? `<span class="db-cart-row__strike">${formatPrice(rb.rowSubtotal)}</span> <span class="db-cart-row__final">${rb.rowTotal === 0 ? 'FREE' : formatPrice(rb.rowTotal)}</span>`
@@ -1631,6 +1751,9 @@
         ? `<span class="db-cart-row__bogo-tag">1 FREE (BOGO)</span>`
         : '';
       const mpnSuffix = item.mpn ? ` (#${escapeHtml(item.mpn)})` : '';
+      const pouchHtml = (!isDuplicatePouch && pouchText)
+        ? `<span class="db-cart-row__meta">${escapeHtml(pouchText)}</span>`
+        : `<span class="db-cart-row__meta"></span>`;
 
       return `
         <div class="db-cart-row">
@@ -1640,9 +1763,9 @@
               <span>${escapeHtml(item.title)} — ${priceHtml}</span>
               ${discountBadgeHtml}
             </div>
-            <div class="db-cart-row__meta">${escapeHtml(item.brand)} ${escapeHtml(item.model)}${mpnSuffix}</div>
+            <div class="db-cart-row__meta">${escapeHtml(item.brand)}${cleanModel ? ' · ' + escapeHtml(cleanModel) : ''}${mpnSuffix}</div>
             <div class="db-cart-row__controls">
-              <span class="db-cart-row__meta">${escapeHtml(item.pouch)}</span>
+              ${pouchHtml}
               <div class="db-cart-qty">
                 <button type="button" class="db-cart-qty__btn" data-qty-dec="${idx}" aria-label="Decrease quantity">&minus;</button>
                 <span class="db-cart-qty__val">${item.qty}</span>
@@ -1654,6 +1777,10 @@
         </div>
       `;
     }).join('');
+
+    if (state.view === 'rig-builder') {
+      window.ULAW_RIG_BUILDER?.refreshPricing?.();
+    }
 
     listEl.querySelectorAll('[data-qty-dec]').forEach(btn => {
       btn.addEventListener('click', () => {
@@ -1787,6 +1914,7 @@
       document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') {
           dismissShopDropdown();
+          closeCart();
         }
       });
     }
@@ -1904,7 +2032,7 @@
         !!document.querySelector('#view-contact .db-contact-status--success, #view-contact .db-contact-status--error')
       );
       if (hasContactStatus || hash === '#contact' || hash === '#db-contact-form') {
-        showView('contact');
+        showView('contact', { fromHash: true });
         return;
       }
       if (hash.startsWith('#product')) {
@@ -1912,6 +2040,7 @@
         if (queryIdx !== -1) {
           const params = new URLSearchParams(hash.slice(queryIdx + 1));
           const id = params.get('id');
+          const typeParam = params.get('type');
           if (id) {
             const match = TOOLS.find(t => t.id === id);
             if (match) {
@@ -1920,30 +2049,50 @@
               state.toolId = match.id;
               state.pouchId = getDefaultPouchId(match);
             }
+          } else if (typeParam) {
+            const matchedType = TOOL_TYPES.find(t => t.name.toLowerCase() === typeParam.toLowerCase());
+            if (matchedType) {
+              state.toolTypeName = matchedType.name;
+              state.brand = '';
+              state.toolId = '';
+            }
           }
         }
-        showView('product');
+        showView('product', { fromHash: true });
+      } else if (hash.startsWith('#item/')) {
+        const itemId = decodeURIComponent(hash.slice(6).split('?')[0] || '');
+        const item = CATALOG_PRODUCTS.find(p => p.id === itemId && p.action === 'item');
+        if (item) {
+          state.activeItemId = item.id;
+          state.itemOption = '';
+          state.itemImage = null;
+          showView('item', { fromHash: true });
+        } else {
+          openCatalog('accessories', { fromHash: true });
+        }
       } else if (hash.startsWith('#build-belt') || hash.startsWith('#rig-builder')) {
-        showView('rig-builder');
+        showView('rig-builder', { fromHash: true });
       } else if (hash.startsWith('#build')) {
-        showView('build');
+        showView('build', { fromHash: true });
       } else if (hash.startsWith('#shop')) {
         const parts = hash.split('/');
         const cat = parts[1] || 'holsters';
-        openCatalog(cat);
+        openCatalog(cat, { fromHash: true });
       } else if (hash === '#about') {
-        showView('about');
+        showView('about', { fromHash: true });
       } else if (hash === '#home' || hash === '') {
-        showView('home');
+        showView('home', { fromHash: true });
       }
     }
     window.ULAW_RIG_BUILDER?.init({
       addBatchToCart,
       computeCartBogo,
-      formatPrice
+      formatPrice,
+      getCart: () => state.cart
     });
 
     window.addEventListener('hashchange', () => checkHashRoute(false));
+    window.addEventListener('popstate', () => checkHashRoute(false));
     checkHashRoute(true);
 
     const submitBtn = document.getElementById('db-search-submit');
