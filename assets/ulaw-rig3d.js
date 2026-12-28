@@ -236,6 +236,16 @@ window.ULAW_RIG_BUILDER = (function () {
     formatPrice: v => {
       const n = Number(v || 0);
       return n % 1 === 0 ? '$' + n.toFixed(0) : '$' + n.toFixed(2);
+    },
+    getChannelStockStatus: () => ({ status: 'untracked', inStock: true, rawStock: Infinity, inCart: 0, available: Infinity, stockKey: '', message: '' }),
+    isLiveStockActive: () => false,
+    normalizeMountGroupForStock: (mount) => {
+      const s = String(mount || '').trim().toLowerCase();
+      if (!s) return '';
+      if (s.includes('mag pouch')) return 'MAG_POUCH';
+      if (s.includes('belt clip')) return 'BELT_CLIP';
+      if (s.includes('molle')) return 'MOLLE';
+      return '';
     }
   };
 
@@ -249,6 +259,23 @@ window.ULAW_RIG_BUILDER = (function () {
     if (!m) return 0;
     const base = Number(m.price) || 0;
     return m.clampOnly ? getClampOnlyPrice(base) : base;
+  }
+
+  function getRigItemStockKey(m, mountOverride) {
+    if (!m) return '';
+    if (m.clampOnly) return 'PRINT_ON_DEMAND_CLAMP';
+    if (m.isCustom || m.isCustomChannel || isRigItemCustomChannel(m)) return 'PRINT_ON_DEMAND_CUSTOM';
+    const w = parseInt(m.widthMm, 10) || 30;
+    const h = parseInt(m.heightMm, 10) || 125;
+    const stdW = w >= 60 ? 60 : (w >= 45 ? 45 : 30);
+    const stdH = h <= 100 ? 100 : (h >= 150 ? 150 : 125);
+    const defaultMount = getDefaultMountForPlatform(state.platform);
+    const mountVal = mountOverride || m.mount || defaultMount;
+    const mg = typeof api.normalizeMountGroupForStock === 'function'
+      ? api.normalizeMountGroupForStock(mountVal)
+      : '';
+    if (!mg) return '';
+    return `${stdH}X${stdW}|${mg}`;
   }
 
   let PALETTE_ITEMS = [];
@@ -292,18 +319,18 @@ window.ULAW_RIG_BUILDER = (function () {
 
   function buildPalette() {
     const coreFamilies = [
-      { id: 'fam-screwdriver', name: 'Screwdriver', fullTitle: 'ULAW Screwdriver Holster', sub: '30 mm · Standard Driver', filter: 'Drivers', shape: 'screwdriver', widthMm: 30, cols: 1, price: 9, toolColor: '#E1B227', family: true },
-      { id: 'fam-pliers', name: 'Pliers & Wrench', fullTitle: 'ULAW Pliers & Wrench Holster', sub: '60 mm · Cobra / Linesman / Strippers', filter: 'Pliers', shape: 'pliers', widthMm: 60, cols: 2, price: 11, toolColor: '#D6362F', family: true },
-      { id: 'fam-hammer', name: 'Hammer', fullTitle: 'ULAW Hammer Holster', sub: '65 mm · 16 oz Head-Only / Drop-Leg', filter: 'Specialty', shape: 'hammer', widthMm: 45, cols: 2, price: 15, toolColor: '#C58B4B', family: true },
-      { id: 'fam-pipecutter', name: 'Pipe Cutter', fullTitle: 'ULAW Pipe Cutter Holster', sub: '60 mm · 1" Ratcheting Pipe Cutters', filter: 'Pliers', shape: 'pipecutter', widthMm: 60, cols: 2, price: 15, toolColor: '#D1302A', family: true },
-      { id: 'fam-knife', name: 'Utility Knife', fullTitle: 'ULAW Utility Knife Holster', sub: '30 mm · Fastback / Razor Knife', filter: 'Knives', shape: 'knife', widthMm: 30, cols: 1, price: 9, toolColor: '#C9302C', family: true },
-      { id: 'fam-marker', name: 'Marker & Pencil', fullTitle: 'ULAW Marker & Pencil Holster', sub: '30 mm · Pica-Dry / Inkzall / Sharpie PRO', filter: 'Markers', shape: 'marker', widthMm: 30, cols: 1, price: 9, toolColor: '#259656', family: true },
-      { id: 'fam-multitool', name: 'Multi-Tool', fullTitle: 'ULAW Multi-Tool Holster', sub: '45 mm · Wave+ / ARC / Spirit X', filter: 'Multi-Tool', shape: 'multitool', widthMm: 45, cols: 2, price: 10, toolColor: '#9AA3AE', family: true },
-      { id: 'fam-tape', name: 'Tape Measure', fullTitle: 'ULAW Tape Measure Holster', sub: '60 mm · 16 ft & 25 ft Tapes', filter: 'Tapes', shape: 'tape', widthMm: 60, cols: 2, price: 15, toolColor: '#EAB308', family: true },
-      { id: 'fam-scissors', name: 'Utility Scissors', fullTitle: 'ULAW Utility Scissors Holster', sub: '30 mm · Shop Shears / Snips', filter: 'Specialty', shape: 'scissors', widthMm: 30, cols: 1, price: 9, toolColor: '#DC4A30', family: true },
-      { id: 'fam-level', name: 'Torpedo Level', fullTitle: 'ULAW Torpedo Level Holster', sub: '45 mm / 60 mm · Magnetic Billet Levels', filter: 'Specialty', shape: 'level', widthMm: 60, cols: 2, price: 11, toolColor: '#84CC16', family: true },
-      { id: 'fam-chisel', name: 'Wood Chisel', fullTitle: 'ULAW Wood Chisel Holster', sub: '30 mm · Bevel-Edge Chisels', filter: 'Specialty', shape: 'chisel', widthMm: 30, cols: 1, price: 9, toolColor: '#B57B43', family: true },
-      { id: 'fam-precision', name: 'Precision Driver', fullTitle: 'ULAW Precision Driver Holster', sub: '30 mm · Fine Electronics Drivers', filter: 'Drivers', shape: 'screwdriver', widthMm: 30, cols: 1, price: 9, toolColor: '#2E7D32', family: true }
+      { id: 'fam-screwdriver', name: 'Screwdriver', fullTitle: 'ULAW Screwdriver Holster', sub: '30 mm · Standard Driver', filter: 'Drivers', shape: 'screwdriver', widthMm: 30, heightMm: 125, isCustomChannel: false, cols: 1, price: 9, toolColor: '#E1B227', family: true },
+      { id: 'fam-pliers', name: 'Pliers & Wrench', fullTitle: 'ULAW Pliers & Wrench Holster', sub: '60 mm · Cobra / Linesman / Strippers', filter: 'Pliers', shape: 'pliers', widthMm: 60, heightMm: 125, isCustomChannel: false, cols: 2, price: 11, toolColor: '#D6362F', family: true },
+      { id: 'fam-hammer', name: 'Hammer', fullTitle: 'ULAW Hammer Holster', sub: '65 mm · 16 oz Head-Only / Drop-Leg', filter: 'Specialty', shape: 'hammer', widthMm: 45, heightMm: 65, isCustomChannel: true, cols: 2, price: 15, toolColor: '#C58B4B', family: true },
+      { id: 'fam-pipecutter', name: 'Pipe Cutter', fullTitle: 'ULAW Pipe Cutter Holster', sub: '60 mm · 1" Ratcheting Pipe Cutters', filter: 'Pliers', shape: 'pipecutter', widthMm: 60, heightMm: 125, isCustomChannel: true, cols: 2, price: 15, toolColor: '#D1302A', family: true },
+      { id: 'fam-knife', name: 'Utility Knife', fullTitle: 'ULAW Utility Knife Holster', sub: '30 mm · Fastback / Razor Knife', filter: 'Knives', shape: 'knife', widthMm: 30, heightMm: 125, isCustomChannel: false, cols: 1, price: 9, toolColor: '#C9302C', family: true },
+      { id: 'fam-marker', name: 'Marker & Pencil', fullTitle: 'ULAW Marker & Pencil Holster', sub: '30 mm · Pica-Dry / Inkzall / Sharpie PRO', filter: 'Markers', shape: 'marker', widthMm: 30, heightMm: 125, isCustomChannel: false, cols: 1, price: 9, toolColor: '#259656', family: true },
+      { id: 'fam-multitool', name: 'Multi-Tool', fullTitle: 'ULAW Multi-Tool Holster', sub: '45 mm · Wave+ / ARC / Spirit X', filter: 'Multi-Tool', shape: 'multitool', widthMm: 45, heightMm: 100, isCustomChannel: false, cols: 2, price: 10, toolColor: '#9AA3AE', family: true },
+      { id: 'fam-tape', name: 'Tape Measure', fullTitle: 'ULAW Tape Measure Holster', sub: '60 mm · 16 ft & 25 ft Tapes', filter: 'Tapes', shape: 'tape', widthMm: 60, heightMm: 65, isCustomChannel: true, cols: 2, price: 15, toolColor: '#EAB308', family: true },
+      { id: 'fam-scissors', name: 'Utility Scissors', fullTitle: 'ULAW Utility Scissors Holster', sub: '30 mm · Shop Shears / Snips', filter: 'Specialty', shape: 'scissors', widthMm: 30, heightMm: 125, isCustomChannel: false, cols: 1, price: 9, toolColor: '#DC4A30', family: true },
+      { id: 'fam-level', name: 'Torpedo Level', fullTitle: 'ULAW Torpedo Level Holster', sub: '45 mm / 60 mm · Magnetic Billet Levels', filter: 'Specialty', shape: 'level', widthMm: 60, heightMm: 125, isCustomChannel: false, cols: 2, price: 11, toolColor: '#84CC16', family: true },
+      { id: 'fam-chisel', name: 'Wood Chisel', fullTitle: 'ULAW Wood Chisel Holster', sub: '30 mm · Bevel-Edge Chisels', filter: 'Specialty', shape: 'chisel', widthMm: 30, heightMm: 125, isCustomChannel: false, cols: 1, price: 9, toolColor: '#B57B43', family: true },
+      { id: 'fam-precision', name: 'Precision Driver', fullTitle: 'ULAW Precision Driver Holster', sub: '30 mm · Fine Electronics Drivers', filter: 'Drivers', shape: 'screwdriver', widthMm: 30, heightMm: 125, isCustomChannel: false, cols: 1, price: 9, toolColor: '#2E7D32', family: true }
     ];
 
     const cat = window.ULAW_CATALOG;
@@ -315,9 +342,15 @@ window.ULAW_RIG_BUILDER = (function () {
         const isWide = w >= 45;
         const fallbackPrice = isWide ? (h >= 125 ? 11 : 10) : (h >= 125 ? 9 : 8);
         const shape = inferToolShape(`${tool.category} ${tool.model} ${tool.presetName || ''}`);
-        const price = (typeof cat.computeUlawConfiguration === 'function')
-          ? cat.computeUlawConfiguration(tool).unitPrice
-          : ((shape === 'tape' || shape === 'hammer' || shape === 'pipecutter') ? 15 : fallbackPrice);
+        const cfg = (typeof cat.computeUlawConfiguration === 'function')
+          ? cat.computeUlawConfiguration(tool)
+          : null;
+        const price = cfg ? cfg.unitPrice : ((shape === 'tape' || shape === 'hammer' || shape === 'pipecutter') ? 15 : fallbackPrice);
+        const effW = cfg ? cfg.channelWidth : w;
+        const effH = cfg ? cfg.channelHeight : h;
+        const isCustomChannel = (typeof cat.isCustomChannelTool === 'function')
+          ? cat.isCustomChannelTool(tool)
+          : Boolean(tool.category === 'Hammers' || tool.isHammer || tool.defaultClampDepth > 24 || tool.defaultChannelWidth > 60);
         const colorMap = {
           'Milwaukee': '#D1302A',
           'Knipex': '#CC2929',
@@ -348,7 +381,9 @@ window.ULAW_RIG_BUILDER = (function () {
           sub: `${w} mm${tool.mpn ? ' · ' + tool.mpn : ''}`,
           filter: inferFilterGroup(tool.category, tool.model),
           shape,
-          widthMm: w,
+          widthMm: effW,
+          heightMm: effH,
+          isCustomChannel,
           cols: w >= 45 ? 2 : 1,
           price,
           toolColor: colorMap[tool.brand] || '#D97706',
@@ -3467,6 +3502,7 @@ window.ULAW_RIG_BUILDER = (function () {
       const mountVal = m.clampOnly ? 'Clamp Only' : safeMount;
       const placementLabel = `${platShortName} · ${zone ? zone.name : ''} (${colLabel})`;
       const configLabel = m.clampOnly ? 'Clamp Only' : 'Full Holster';
+      const stockKey = getRigItemStockKey(m, safeMount);
       if (m.isCustom) {
         return {
           key: `rig-${state.platform}-${m.id}-${m.color}-${m.clampOnly ? 'c' : mountVal.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${m.startCol}`,
@@ -3488,6 +3524,7 @@ window.ULAW_RIG_BUILDER = (function () {
           customColor: colColor,
           customRigPlacement: placementLabel,
           customBuildSource: "Rig Builder — Can't Find Your Tool",
+          channelStockKey: stockKey,
           shopifyProperties: {
             'Custom Tool Request': 'Yes',
             'Build Source': "Rig Builder — Can't Find Your Tool",
@@ -3496,7 +3533,8 @@ window.ULAW_RIG_BUILDER = (function () {
             'Channel Width': `${m.widthMm} mm`,
             'Holster Color': colColor,
             'Rig Placement': placementLabel,
-            'Tool (Brand / Model / Part #)': m.name
+            'Tool (Brand / Model / Part #)': m.name,
+            '_Channel Stock Key': stockKey
           },
           image: resolveRigHolsterImage(m)
         };
@@ -3513,15 +3551,18 @@ window.ULAW_RIG_BUILDER = (function () {
         price: getMountedItemPrice(m),
         qty: 1,
         isUlawHolster: true,
+        channelStockKey: stockKey,
         shopifyProperties: {
           'Product': m.fullTitle || m.name,
           'Configuration': configLabel,
           'Mount Style': mountVal,
           'Channel Width': `${m.widthMm} mm`,
+          'Channel': m.clampOnly ? 'None (Clamp Only)' : `${m.heightMm || 125}×${m.widthMm} mm`,
           'Holster Color': colColor,
           'Rig Placement': placementLabel,
           ...(m.brand ? { 'Tool Brand': m.brand } : {}),
-          ...(m.mpn ? { 'Part Number': m.mpn } : {})
+          ...(m.mpn ? { 'Part Number': m.mpn } : {}),
+          '_Channel Stock Key': stockKey
         },
         image: resolveRigHolsterImage(m)
       };
@@ -3545,9 +3586,11 @@ window.ULAW_RIG_BUILDER = (function () {
           price: baseModel.price,
           qty: 1,
           isUlawHolster: false,
+          channelStockKey: 'NON_HOLSTER',
           shopifyProperties: {
             'Product': baseModel.name,
-            'Configuration': `${rc} · ${sizeVal}`
+            'Configuration': `${rc} · ${sizeVal}`,
+            '_Channel Stock Key': 'NON_HOLSTER'
           },
           image: baseModel.image || rigAsset('ulaw-belt-hero-studio-white.jpg')
         });
@@ -3571,9 +3614,11 @@ window.ULAW_RIG_BUILDER = (function () {
         price: isBoth ? DROP_LEG_UNIT_PRICE * 2 : DROP_LEG_UNIT_PRICE,
         qty: 1,
         isUlawHolster: false,
+        channelStockKey: 'NON_HOLSTER',
         shopifyProperties: {
           'Product': title,
-          'Configuration': `${sideLabel} · ${rc}`
+          'Configuration': `${sideLabel} · ${rc}`,
+          '_Channel Stock Key': 'NON_HOLSTER'
         },
         image: rigAsset('ulaw-belt-hero-studio-dark.jpg')
       });
@@ -3600,6 +3645,12 @@ window.ULAW_RIG_BUILDER = (function () {
       sel.mount = recMount;
     }
     const selMount = sel.mount || recMount;
+    const selStockKey = getRigItemStockKey(sel, selMount);
+    const selStock = api.getChannelStockStatus ? api.getChannelStockStatus(selStockKey) : { status: 'untracked', inStock: true, message: '' };
+    const selStockCls = selStock.status === 'out'
+      ? 'is-out'
+      : (selStock.status === 'low' ? 'is-low' : (selStock.status === 'in' ? 'is-in' : 'is-pod'));
+    const showSelStock = Boolean(selStock.message);
 
     el.style.display = 'block';
     el.innerHTML = `
@@ -3614,6 +3665,7 @@ window.ULAW_RIG_BUILDER = (function () {
         </div>
         <button type="button" class="db-rig-inspector__remove" id="db-rig-remove-sel" aria-label="Remove selected holster">Remove</button>
       </div>
+      ${showSelStock ? `<div class="db-stock-badge db-rig-stock-badge ${selStockCls}">${escapeHtml(selStock.message)}</div>` : ''}
       ${sel.isCustom ? `
         <div class="db-rig-inspector__row">
           <label class="db-rig-inspector__label" for="db-rig-sel-custom-name">Tool</label>
@@ -3639,9 +3691,15 @@ window.ULAW_RIG_BUILDER = (function () {
         <div class="db-rig-inspector__row">
           <label class="db-rig-inspector__label" for="db-rig-sel-mount">Mount</label>
           <select id="db-rig-sel-mount" class="db-rig-inspector__select" aria-label="Mount Style">
-            ${MOUNT_STYLES.filter(ms => !(selIsCustomChannel && ms === 'Mag Pouch Insert')).map(ms => `
-              <option value="${escapeHtml(ms)}" ${selMount === ms ? 'selected' : ''}>${escapeHtml(ms)}${ms === recMount ? ' (Recommended)' : ''}</option>
-            `).join('')}
+            ${MOUNT_STYLES.filter(ms => !(selIsCustomChannel && ms === 'Mag Pouch Insert')).map(ms => {
+              let optText = `${ms}${ms === recMount ? ' (Recommended)' : ''}`;
+              if (api.isLiveStockActive && api.isLiveStockActive()) {
+                const mk = getRigItemStockKey(sel, ms);
+                const msInfo = api.getChannelStockStatus ? api.getChannelStockStatus(mk) : null;
+                if (msInfo && msInfo.status === 'out') optText += ' — Out of Stock';
+              }
+              return `<option value="${escapeHtml(ms)}" ${selMount === ms ? 'selected' : ''}>${escapeHtml(optText)}</option>`;
+            }).join('')}
           </select>
         </div>
         ${selMount !== recMount ? `<div class="db-rig-inspector__hint">Recommended for your rig: ${escapeHtml(recMount)}</div>` : ''}
@@ -3859,6 +3917,21 @@ window.ULAW_RIG_BUILDER = (function () {
       }
     }
 
+    const stockUsage = {};
+    const mountedStockFlags = {};
+    let hasOutOfStockMount = false;
+    mounted.forEach(m => {
+      const mKey = getRigItemStockKey(m);
+      const usedBefore = stockUsage[mKey] || 0;
+      const info = api.getChannelStockStatus ? api.getChannelStockStatus(mKey, usedBefore) : { inStock: true, status: 'untracked' };
+      const isOos = info.status === 'out';
+      mountedStockFlags[m.uid] = isOos;
+      if (isOos) hasOutOfStockMount = true;
+      if (mKey && mKey.includes('|')) {
+        stockUsage[mKey] = usedBefore + 1;
+      }
+    });
+
     if (listEl) {
       if (!mounted.length) {
         listEl.innerHTML = `
@@ -3870,11 +3943,12 @@ window.ULAW_RIG_BUILDER = (function () {
         listEl.innerHTML = mounted.map(m => {
           const zone = getZoneForCol(state.platform, m.startCol);
           const col = HOLSTER_COLORS[m.color] || HOLSTER_COLORS.black;
+          const oosBadge = mountedStockFlags[m.uid] ? `<span class="db-rig-mounted-item__oos">Out of Stock</span>` : '';
           return `
             <div class="db-rig-mounted-item ${m.uid === state.selectedUid ? 'is-selected' : ''}" data-rig-select="${m.uid}">
               <img class="db-rig-mounted-item__thumb" src="${escapeHtml(resolveRigHolsterImage(m))}" alt="${escapeHtml(m.name)}" />
               <div class="db-rig-mounted-item__meta">
-                <div class="db-rig-mounted-item__title">${escapeHtml(m.name)}</div>
+                <div class="db-rig-mounted-item__title">${escapeHtml(m.name)}${oosBadge}</div>
                 <div class="db-rig-mounted-item__sub">${escapeHtml(zone ? zone.name : '')} · ${formatSlotLabel(zone, m.startCol, m.cols)}${m.clampOnly ? ' · Clamp Only' : ''}</div>
               </div>
               <span class="db-rig-mounted-item__price">${api.formatPrice(getMountedItemPrice(m))}</span>
@@ -3930,6 +4004,9 @@ window.ULAW_RIG_BUILDER = (function () {
         ` : (combinedPromo.ulawQty === 1 ? `
           <div class="db-rig-price-hint">Add 1 more ULAW holster to get 1 free (lowest-priced free).</div>
         ` : ''))}
+        ${hasOutOfStockMount ? `
+          <div class="db-rig-price-hint db-rig-price-hint--oos">Switch mount style or check Clamp Only on out-of-stock holsters.</div>
+        ` : ''}
         <div class="db-rig-price-total">
           <span>Build Total</span>
           <span>${api.formatPrice(buildNetTotal)}</span>
@@ -3939,9 +4016,11 @@ window.ULAW_RIG_BUILDER = (function () {
 
     if (addBtn) {
       const needsBaseSelection = state.includeBase && !selectedBase;
-      addBtn.disabled = needsBaseSelection || cartItems.length === 0;
+      addBtn.disabled = needsBaseSelection || hasOutOfStockMount || cartItems.length === 0;
       if (needsBaseSelection) {
         addBtn.textContent = `Select a ${baseTypeLabel}`;
+      } else if (hasOutOfStockMount) {
+        addBtn.textContent = 'Out-of-Stock Channel in Build';
       } else {
         addBtn.textContent = cartItems.length ? `Add Build to Cart · ${api.formatPrice(buildNetTotal)}` : 'Add Build to Cart';
       }
@@ -3981,6 +4060,8 @@ window.ULAW_RIG_BUILDER = (function () {
         mpn: item.mpn || '',
         shape: item.shape,
         widthMm: item.widthMm,
+        heightMm: item.heightMm || 125,
+        isCustomChannel: !!item.isCustomChannel,
         cols: item.cols,
         price: item.price,
         toolColor: item.toolColor,
@@ -4457,5 +4538,5 @@ window.ULAW_RIG_BUILDER = (function () {
     requestAnimationFrame(() => requestRender());
   }
 
-  return { init, onShow, refreshPricing: renderSummary };
+  return { init, onShow, refreshPricing: renderSummary, refreshStock: updateAll };
 })();

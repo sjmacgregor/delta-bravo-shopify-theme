@@ -823,15 +823,50 @@
         : ['Mag Pouch Insert', 'Laser Cut MOLLE', 'Micro MOLLE', 'MOLLE', 'Belt Clip'];
       mountSelect.innerHTML = `
         <option value="" disabled ${!state.mount ? 'selected' : ''}>Select Mount Style</option>
-        ${mountOptions.map(opt => `
-          <option value="${escapeHtml(opt)}" ${state.mount === opt ? 'selected' : ''}>${escapeHtml(opt)}</option>
-        `).join('')}
+        ${mountOptions.map(opt => {
+          let label = opt;
+          if (refreshedCfg && !state.clampOnly && isLiveStockActive()) {
+            const optKey = computeChannelStockKeyForConfig(refreshedCfg, opt, false);
+            const optStock = getChannelStockStatus(optKey);
+            if (optStock.status === 'out') {
+              label = `${opt} (Out of Stock)`;
+            } else if (optStock.status === 'low') {
+              label = `${opt} (${optStock.available} left)`;
+            }
+          }
+          return `<option value="${escapeHtml(opt)}" ${state.mount === opt ? 'selected' : ''}>${escapeHtml(label)}</option>`;
+        }).join('')}
       `;
       mountSelect.value = state.mount;
       mountSelect.classList.toggle('is-placeholder', !state.mount);
     }
 
-    // Re-sync price and Add to Cart in case auto-select or reset changed toolId
+    // Re-sync price, live stock badge, and Add to Cart in case auto-select or reset changed toolId
+    const activeStockKey = refreshedCfg ? computeChannelStockKeyForConfig(refreshedCfg, state.mount, state.clampOnly) : '';
+    const activeStock = refreshedCfg ? getChannelStockStatus(activeStockKey) : { status: 'untracked', inStock: true, message: '' };
+    const stockBadgeEl = document.getElementById('db-product-stock');
+    if (stockBadgeEl) {
+      if (state.clampOnly) {
+        stockBadgeEl.className = 'db-stock-badge is-pod';
+        stockBadgeEl.textContent = 'Clamp Only · Printed to Order (Always Available)';
+        stockBadgeEl.style.display = 'flex';
+      } else if (refreshedCfg && isCustomChannelTool(refreshedCfg.tool)) {
+        stockBadgeEl.className = 'db-stock-badge is-pod';
+        stockBadgeEl.textContent = 'Custom Channel · Printed to Order (Always Available)';
+        stockBadgeEl.style.display = 'flex';
+      } else if (refreshedCfg && state.mount && activeStock.message) {
+        const cls = activeStock.status === 'out'
+          ? 'is-out'
+          : (activeStock.status === 'low' ? 'is-low' : (activeStock.status === 'in' ? 'is-in' : 'is-pod'));
+        stockBadgeEl.className = `db-stock-badge ${cls}`;
+        stockBadgeEl.textContent = activeStock.message;
+        stockBadgeEl.style.display = 'flex';
+      } else {
+        stockBadgeEl.style.display = 'none';
+        stockBadgeEl.textContent = '';
+      }
+    }
+
     if (priceEl) {
       if (refreshedCfg) {
         priceEl.textContent = formatPrice(getEffectiveProductPrice(refreshedCfg, state.clampOnly));
@@ -851,7 +886,7 @@
       }
     }
     if (addBtn) {
-      const ready = Boolean(refreshedCfg && (state.clampOnly || state.mount));
+      const ready = Boolean(refreshedCfg && (state.clampOnly || state.mount) && activeStock.inStock);
       addBtn.disabled = !ready;
       if (!typeObj) {
         addBtn.textContent = 'Select a Tool';
@@ -861,6 +896,8 @@
         addBtn.textContent = 'Select a Model';
       } else if (!(state.clampOnly || state.mount)) {
         addBtn.textContent = 'Select a Mount Style';
+      } else if (!activeStock.inStock) {
+        addBtn.textContent = 'Channel Out of Stock (Try Clamp Only)';
       } else {
         addBtn.textContent = `Add to Cart · ${formatPrice(getEffectiveProductPrice(refreshedCfg, state.clampOnly))}`;
       }
@@ -1082,6 +1119,319 @@
     return getShopifyVariantId();
   }
 
+  // ==========================================================================
+  // LIVE GOOGLE SHEET CHANNEL STOCK ENGINE
+  // Standard channels tracked by Size + Mount Type; Clamps & Custom Channels
+  // are ALWAYS printed to order (never out of stock).
+  // ==========================================================================
+  const STANDARD_CHANNEL_SIZES = new Set([
+    '100X30', '125X30', '150X30',
+    '100X45', '125X45', '150X45',
+    '100X60', '125X60', '150X60',
+    '100X60-3030', '125X60-3030', '150X60-3030'
+  ]);
+
+  const stockState = {
+    loaded: false,
+    enabled: false,
+    lowThreshold: 5,
+    map: {}
+  };
+
+  function normalizeMountGroupForStock(mount) {
+    const s = String(mount || '').trim().toLowerCase();
+    if (!s) return '';
+    if (s.includes('mag pouch')) return 'MAG_POUCH';
+    if (s.includes('belt clip')) return 'BELT_CLIP';
+    if (s.includes('molle')) return 'MOLLE';
+    return '';
+  }
+
+  function formatMountGroupLabel(mountGroup) {
+    if (mountGroup === 'MAG_POUCH') return 'Mag Pouch';
+    if (mountGroup === 'BELT_CLIP') return 'Belt Clip';
+    if (mountGroup === 'MOLLE') return 'MOLLE';
+    return String(mountGroup || '');
+  }
+
+  function formatChannelSizeLabel(sizeCode) {
+    const code = String(sizeCode || '').toUpperCase();
+    if (code.endsWith('-3030')) {
+      return `${code.replace('-3030', '').replace('X', '×')} (30/30)`;
+    }
+    return code.replace('X', '×');
+  }
+
+  function formatChannelKeyReadable(stockKey) {
+    const parts = String(stockKey || '').split('|');
+    if (parts.length !== 2) return String(stockKey || '');
+    return `${formatChannelSizeLabel(parts[0])} ${formatMountGroupLabel(parts[1])}`;
+  }
+
+  function getStandardChannelCodeForConfig(cfg) {
+    if (!cfg || !cfg.tool) return null;
+    if (isCustomChannelTool(cfg.tool)) return null;
+    if (cfg.selectedPouchId === 'custom' || (cfg.pouch && cfg.pouch.id === 'custom')) return null;
+    const h = parseInt(cfg.channelHeight, 10) || 125;
+    const w = parseInt(cfg.channelWidth, 10) || 30;
+    const isDivided = (cfg.pouch && cfg.pouch.slots > 1)
+      || String(cfg.selectedPouchId || '').startsWith('div_60_30_30');
+    const code = isDivided ? `${h}X60-3030` : `${h}X${w}`;
+    return STANDARD_CHANNEL_SIZES.has(code) ? code : null;
+  }
+
+  function computeChannelStockKeyForConfig(cfg, mount, isClampOnly) {
+    if (isClampOnly) return 'PRINT_ON_DEMAND_CLAMP';
+    if (!cfg) return '';
+    const sizeCode = getStandardChannelCodeForConfig(cfg);
+    if (!sizeCode) return 'PRINT_ON_DEMAND_CUSTOM';
+    const mountGroup = normalizeMountGroupForStock(mount);
+    if (!mountGroup) return '';
+    return `${sizeCode}|${mountGroup}`;
+  }
+
+  function computeChannelStockKeyForCartItem(item) {
+    if (!item || item.isUlawHolster === false) return 'NON_HOLSTER';
+    if (item.channelStockKey) return String(item.channelStockKey).toUpperCase();
+    const explicit = item.shopifyProperties && item.shopifyProperties['_Channel Stock Key'];
+    if (explicit) return String(explicit).toUpperCase();
+    if (isClampOnlyCartItem(item)) return 'PRINT_ON_DEMAND_CLAMP';
+    if (isCustomToolCartItem(item)) return 'PRINT_ON_DEMAND_CUSTOM';
+
+    const tool = item.toolId ? TOOLS.find(t => t.id === item.toolId) : null;
+    if (tool && isCustomChannelTool(tool)) return 'PRINT_ON_DEMAND_CUSTOM';
+
+    const props = item.shopifyProperties || {};
+    const mountText = props['Mount Style'] || item.customMount || item.pouch || item.stamp || '';
+    const mountGroup = normalizeMountGroupForStock(mountText);
+    const sizeSource = `${props['Holster Spec'] || ''} ${props['Channel'] || ''} ${item.stamp || ''} ${item.pouch || ''} ${item.model || ''}`.toUpperCase();
+
+    let sizeCode = '';
+    if (/30\/30|30-30|DIVIDED/.test(sizeSource)) {
+      const dm = sizeSource.match(/(100|125|150)\s*[X×]\s*60/);
+      if (dm) sizeCode = `${dm[1]}X60-3030`;
+    }
+    if (!sizeCode) {
+      const sm = sizeSource.match(/(100|125|150)\s*[X×]\s*(30|45|60)/);
+      if (sm) sizeCode = `${sm[1]}X${sm[2]}`;
+    }
+    if (!sizeCode && tool) {
+      const cfg = computeUlawConfiguration(tool);
+      sizeCode = getStandardChannelCodeForConfig(cfg) || '';
+    }
+    if (sizeCode && STANDARD_CHANNEL_SIZES.has(sizeCode) && mountGroup) {
+      return `${sizeCode}|${mountGroup}`;
+    }
+    return 'PRINT_ON_DEMAND_CUSTOM';
+  }
+
+  function isLiveStockActive() {
+    return Boolean(stockState.loaded && stockState.enabled);
+  }
+
+  function getCartQtyForStockKey(stockKey) {
+    if (!stockKey) return 0;
+    const target = String(stockKey).toUpperCase();
+    return state.cart.reduce((sum, item) => {
+      if (computeChannelStockKeyForCartItem(item) !== target) return sum;
+      return sum + Math.max(0, parseInt(item.qty, 10) || 0);
+    }, 0);
+  }
+
+  function getChannelStockStatus(stockKey, extraUsedQty) {
+    const key = String(stockKey || '').toUpperCase();
+    if (key === 'PRINT_ON_DEMAND_CLAMP') {
+      return {
+        status: 'pod_clamp',
+        inStock: true,
+        rawStock: Infinity,
+        inCart: 0,
+        available: Infinity,
+        stockKey: key,
+        message: 'Clamp Only · Printed to Order (Always Available)'
+      };
+    }
+    if (key === 'PRINT_ON_DEMAND_CUSTOM') {
+      return {
+        status: 'pod_custom',
+        inStock: true,
+        rawStock: Infinity,
+        inCart: 0,
+        available: Infinity,
+        stockKey: key,
+        message: 'Custom Channel · Printed to Order (Always Available)'
+      };
+    }
+    if (!key || key === 'NON_HOLSTER' || !stockState.loaded || !stockState.enabled) {
+      return {
+        status: 'untracked',
+        inStock: true,
+        rawStock: Infinity,
+        inCart: 0,
+        available: Infinity,
+        stockKey: key,
+        message: ''
+      };
+    }
+    if (!Object.prototype.hasOwnProperty.call(stockState.map, key)) {
+      return {
+        status: 'untracked',
+        inStock: true,
+        rawStock: Infinity,
+        inCart: 0,
+        available: Infinity,
+        stockKey: key,
+        message: ''
+      };
+    }
+
+    const rawStock = Math.max(0, Math.floor(Number(stockState.map[key]) || 0));
+    const inCart = getCartQtyForStockKey(key);
+    const extra = Math.max(0, Math.floor(Number(extraUsedQty) || 0));
+    const available = Math.max(0, rawStock - inCart - extra);
+    const readable = formatChannelKeyReadable(key);
+
+    if (available <= 0) {
+      return {
+        status: 'out',
+        inStock: false,
+        rawStock,
+        inCart,
+        available: 0,
+        stockKey: key,
+        message: inCart + extra > 0 && rawStock > 0
+          ? `Out of Stock · All ${rawStock} ${readable} channel${rawStock === 1 ? '' : 's'} already in cart/build`
+          : `Out of Stock · ${readable} channel — Clamp Only is still available`
+      };
+    }
+    if (available <= stockState.lowThreshold) {
+      return {
+        status: 'low',
+        inStock: true,
+        rawStock,
+        inCart,
+        available,
+        stockKey: key,
+        message: `Low Stock · Only ${available} left (${readable} channel · clamp printed to order)`
+      };
+    }
+    return {
+      status: 'in',
+      inStock: true,
+      rawStock,
+      inCart,
+      available,
+      stockKey: key,
+      message: `In Stock · ${available} channels ready (${readable} · clamp printed to order)`
+    };
+  }
+
+  function applyChannelStockPayload(payload) {
+    if (!payload) return false;
+    if (typeof payload === 'string') {
+      // CSV fallback if user supplies a published Google Sheet CSV URL
+      const lines = payload.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      if (lines.length < 2) return false;
+      const map = {};
+      for (let i = 1; i < lines.length; i += 1) {
+        const cols = lines[i].split(',');
+        const key = String(cols[0] || '').replace(/^"|"$/g, '').trim().toUpperCase();
+        if (!key || !key.includes('|')) continue;
+        const avail = parseInt(String(cols[6] != null ? cols[6] : cols[4] || '0').replace(/[^0-9-]/g, ''), 10);
+        map[key] = Number.isFinite(avail) && avail > 0 ? avail : 0;
+      }
+      if (!Object.keys(map).length) return false;
+      stockState.map = map;
+      stockState.enabled = true;
+      stockState.loaded = true;
+      return true;
+    }
+    if (typeof payload === 'object' && payload.stock && typeof payload.stock === 'object') {
+      const nextMap = {};
+      Object.keys(payload.stock).forEach(k => {
+        const cleanKey = String(k || '').trim().toUpperCase();
+        if (!cleanKey) return;
+        const val = Number(payload.stock[k]);
+        nextMap[cleanKey] = Number.isFinite(val) && val > 0 ? Math.floor(val) : 0;
+      });
+      stockState.map = nextMap;
+      stockState.enabled = payload.enabled !== false;
+      const parsedLow = parseInt(payload.lowStockThreshold, 10);
+      stockState.lowThreshold = Number.isFinite(parsedLow) && parsedLow >= 0 ? parsedLow : 5;
+      stockState.loaded = true;
+      return true;
+    }
+    return false;
+  }
+
+  function notifyStockUiUpdated() {
+    if (state.view === 'product') renderProductPage();
+    renderCart();
+    window.ULAW_RIG_BUILDER?.refreshStock?.();
+  }
+
+  function loadChannelStockViaJsonp(baseUrl) {
+    return new Promise((resolve, reject) => {
+      if (typeof document === 'undefined' || !document.head) {
+        reject(new Error('No DOM for JSONP'));
+        return;
+      }
+      const cbName = `ulawStockCb_${Date.now()}_${Math.floor(Math.random() * 10000)}`;
+      const script = document.createElement('script');
+      const timer = setTimeout(() => {
+        cleanup();
+        reject(new Error('JSONP timeout'));
+      }, 8000);
+      function cleanup() {
+        clearTimeout(timer);
+        if (script.parentNode) script.parentNode.removeChild(script);
+        try { delete window[cbName]; } catch (_) { window[cbName] = undefined; }
+      }
+      window[cbName] = (data) => {
+        cleanup();
+        resolve(data);
+      };
+      script.onerror = () => {
+        cleanup();
+        reject(new Error('JSONP failed'));
+      };
+      const sep = baseUrl.includes('?') ? '&' : '?';
+      script.src = `${baseUrl}${sep}callback=${encodeURIComponent(cbName)}&t=${Date.now()}`;
+      document.head.appendChild(script);
+    });
+  }
+
+  async function loadLiveChannelStock() {
+    const rawUrl = String(window.ULAW_STOCK_URL || '').trim();
+    if (!rawUrl || typeof fetch !== 'function') return;
+    const sep = rawUrl.includes('?') ? '&' : '?';
+    const url = `${rawUrl}${sep}t=${Date.now()}`;
+    try {
+      // No custom headers so Google Apps Script does not trigger a CORS preflight
+      const res = await fetch(url, { method: 'GET' });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const text = await res.text();
+      let parsed = null;
+      try {
+        parsed = JSON.parse(text);
+      } catch (_) {
+        parsed = text;
+      }
+      if (applyChannelStockPayload(parsed)) {
+        notifyStockUiUpdated();
+      }
+    } catch (_) {
+      try {
+        const data = await loadChannelStockViaJsonp(rawUrl);
+        if (applyChannelStockPayload(data)) {
+          notifyStockUiUpdated();
+        }
+      } catch (err) {
+        console.log('Channel Stock Notice: using default availability', err);
+      }
+    }
+  }
+
   function isCustomToolCartItem(item) {
     if (!item) return false;
     return item.isCustomTool === true
@@ -1179,6 +1529,9 @@
       props['Promo Deal'] = `Huge Deal: Buy 1 Get 1 Free (${promo.freeCount}/1 Free ULAW Applied)`;
     }
 
+    // Hidden property (underscore prefix) read by Shopify Flow / Apps Script to subtract ONLY stocked standard channels
+    props['_Channel Stock Key'] = computeChannelStockKeyForCartItem(item);
+
     return props;
   }
 
@@ -1257,12 +1610,14 @@
     const price = getByoUnitPrice();
     const key = `byo-${clampOnly ? 'clamp' : 'full'}-${mountLabel.toLowerCase()}-${cleanNotes.toLowerCase()}`;
     const existing = state.cart.find(i => i.key === key);
+    const stockKey = clampOnly ? 'PRINT_ON_DEMAND_CLAMP' : 'PRINT_ON_DEMAND_CUSTOM';
     const shopifyProperties = {
       'Custom Tool Request': 'Yes',
       'Build Source': "Can't Find Your Tool",
       'Configuration': configLabel,
       'Mount Style': mountLabel,
-      'Tool (Brand / Model / Part #)': cleanNotes
+      'Tool (Brand / Model / Part #)': cleanNotes,
+      '_Channel Stock Key': stockKey
     };
 
     let cartEntry = existing;
@@ -1273,6 +1628,7 @@
       existing.customConfig = configLabel;
       existing.customMount = mountLabel;
       existing.customBuildSource = "Can't Find Your Tool";
+      existing.channelStockKey = stockKey;
       existing.shopifyProperties = shopifyProperties;
     } else {
       cartEntry = {
@@ -1292,6 +1648,7 @@
         customConfig: configLabel,
         customMount: mountLabel,
         customBuildSource: "Can't Find Your Tool",
+        channelStockKey: stockKey,
         shopifyProperties,
         image: DEFAULT_HOLSTER_IMAGE
       };
@@ -1616,12 +1973,14 @@
     const shopifyProperties = {
       'Category': catInfo.name,
       'Product': item.name,
-      ...(optionText ? { [item.optionLabel || 'Option']: optionText } : {})
+      ...(optionText ? { [item.optionLabel || 'Option']: optionText } : {}),
+      '_Channel Stock Key': 'NON_HOLSTER'
     };
 
     let cartEntry = existing;
     if (existing) {
       existing.qty += 1;
+      existing.channelStockKey = 'NON_HOLSTER';
       existing.shopifyProperties = shopifyProperties;
     } else {
       cartEntry = {
@@ -1636,6 +1995,7 @@
         price: item.price,
         qty: 1,
         isUlawHolster: false,
+        channelStockKey: 'NON_HOLSTER',
         shopifyProperties,
         image: item.image || DEFAULT_HOLSTER_IMAGE
       };
@@ -1679,6 +2039,7 @@
         if (entry.customColor) existing.customColor = entry.customColor;
         if (entry.customRigPlacement) existing.customRigPlacement = entry.customRigPlacement;
         if (entry.customBuildSource) existing.customBuildSource = entry.customBuildSource;
+        if (entry.channelStockKey) existing.channelStockKey = entry.channelStockKey;
         if (entry.shopifyProperties) existing.shopifyProperties = { ...entry.shopifyProperties };
       } else {
         state.cart.push({
@@ -1693,6 +2054,7 @@
           price: Number(entry.price) || 0,
           qty: entry.qty || 1,
           isUlawHolster: entry.isUlawHolster !== false,
+          ...(entry.channelStockKey ? { channelStockKey: entry.channelStockKey } : {}),
           ...(entry.isCustomTool ? { isCustomTool: true } : {}),
           ...(entry.customToolInput ? { customToolInput: entry.customToolInput } : {}),
           ...(entry.customConfig ? { customConfig: entry.customConfig } : {}),
@@ -1829,6 +2191,12 @@
     if (!cfg || (!state.clampOnly && !state.mount)) return;
     const { tool } = cfg;
     const isClampOnly = !!state.clampOnly;
+    const stockKey = computeChannelStockKeyForConfig(cfg, state.mount, isClampOnly);
+    const stockInfo = getChannelStockStatus(stockKey);
+    if (!stockInfo.inStock) {
+      renderProductPage();
+      return;
+    }
     const unitPrice = getEffectiveProductPrice(cfg, isClampOnly);
     const mountLabel = isClampOnly ? 'Clamp Only' : state.mount;
     const key = `${cfg.sku}-${state.pouchId}-${isClampOnly ? 'clamp-only' : mountLabel.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
@@ -1841,7 +2209,8 @@
       'Tool Model': tool.model,
       'Part Number': tool.mpn,
       'Channel': isClampOnly ? 'None (Clamp Only)' : cfg.pouch.name,
-      'Holster Spec': isClampOnly ? `ULAW ${cfg.clampMark} (Clamp Only)` : `ULAW ${cfg.clampMark} · ${cfg.channelMark}`
+      'Holster Spec': isClampOnly ? `ULAW ${cfg.clampMark} (Clamp Only)` : `ULAW ${cfg.clampMark} · ${cfg.channelMark}`,
+      '_Channel Stock Key': stockKey
     };
 
     let cartEntry = existing;
@@ -1850,6 +2219,7 @@
       existing.toolId = tool.id;
       existing.price = unitPrice;
       existing.image = activeImgSrc;
+      existing.channelStockKey = stockKey;
       existing.shopifyProperties = shopifyProperties;
     } else {
       cartEntry = {
@@ -1864,6 +2234,7 @@
         price: unitPrice,
         qty: 1,
         isUlawHolster: true,
+        channelStockKey: stockKey,
         shopifyProperties,
         image: activeImgSrc
       };
@@ -1963,9 +2334,14 @@
         bannerEl.querySelector('#db-bogo-claim-btn')?.addEventListener('click', () => {
           for (let i = state.cart.length - 1; i >= 0; i--) {
             if (state.cart[i].isUlawHolster !== false) {
+              const dupKey = computeChannelStockKeyForCartItem(state.cart[i]);
+              if (getChannelStockStatus(dupKey).available <= 0) {
+                continue;
+              }
               state.cart[i].qty += 1;
               saveCart();
               renderCart();
+              if (state.view === 'product') renderProductPage();
               syncShopifyCartAttributes();
               break;
             }
@@ -2010,6 +2386,12 @@
       const pouchHtml = (!isDuplicatePouch && pouchText)
         ? `<span class="db-cart-row__meta">${escapeHtml(pouchText)}</span>`
         : `<span class="db-cart-row__meta"></span>`;
+      const itemStockKey = computeChannelStockKeyForCartItem(item);
+      const itemStock = getChannelStockStatus(itemStockKey);
+      const isTrackedAtCap = (itemStock.status === 'out' && itemStockKey && itemStockKey.includes('|'));
+      const stockNoteHtml = isTrackedAtCap
+        ? `<div class="db-cart-row__stock-note">Max available channel stock in cart</div>`
+        : '';
 
       return `
         <div class="db-cart-row">
@@ -2020,12 +2402,13 @@
               ${discountBadgeHtml}
             </div>
             <div class="db-cart-row__meta">${escapeHtml(item.brand)}${cleanModel ? ' · ' + escapeHtml(cleanModel) : ''}${mpnSuffix}</div>
+            ${stockNoteHtml}
             <div class="db-cart-row__controls">
               ${pouchHtml}
               <div class="db-cart-qty">
                 <button type="button" class="db-cart-qty__btn" data-qty-dec="${idx}" aria-label="Decrease quantity">&minus;</button>
                 <span class="db-cart-qty__val">${item.qty}</span>
-                <button type="button" class="db-cart-qty__btn" data-qty-inc="${idx}" aria-label="Increase quantity">+</button>
+                <button type="button" class="db-cart-qty__btn" data-qty-inc="${idx}" aria-label="Increase quantity"${isTrackedAtCap ? ' disabled' : ''}>+</button>
               </div>
             </div>
           </div>
@@ -2049,6 +2432,7 @@
         }
         saveCart();
         renderCart();
+        if (state.view === 'product') renderProductPage();
         syncShopifyCartAttributes();
       });
     });
@@ -2057,9 +2441,12 @@
       btn.addEventListener('click', () => {
         const idx = parseInt(btn.getAttribute('data-qty-inc'), 10);
         if (!state.cart[idx]) return;
+        const incKey = computeChannelStockKeyForCartItem(state.cart[idx]);
+        if (getChannelStockStatus(incKey).available <= 0) return;
         state.cart[idx].qty += 1;
         saveCart();
         renderCart();
+        if (state.view === 'product') renderProductPage();
         syncShopifyCartAttributes();
       });
     });
@@ -2070,6 +2457,7 @@
         state.cart.splice(idx, 1);
         saveCart();
         renderCart();
+        if (state.view === 'product') renderProductPage();
         syncShopifyCartAttributes();
       });
     });
@@ -2344,8 +2732,14 @@
       addBatchToCart,
       computeCartBogo,
       formatPrice,
-      getCart: () => state.cart
+      getCart: () => state.cart,
+      getChannelStockStatus,
+      isLiveStockActive,
+      normalizeMountGroupForStock,
+      formatChannelSizeLabel,
+      formatMountGroupLabel
     });
+    loadLiveChannelStock();
 
     window.addEventListener('hashchange', () => checkHashRoute(false));
     window.addEventListener('popstate', () => checkHashRoute(false));

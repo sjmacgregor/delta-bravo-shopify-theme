@@ -23,6 +23,7 @@
   if contact_email == blank
     assign contact_email = 'ulawtools@gmail.com'
   endif
+  assign channel_stock_url = section.settings.channel_stock_url | strip
 %}
 
 <div class="db-shopify-wrapper is-home-view{% unless show_product_images %} db-no-images{% endunless %}" data-shopify-variant-id="{{ active_variant_id }}" data-show-images="{{ show_product_images }}">
@@ -193,6 +194,8 @@
             </label>
           </div>
 
+          <div class="db-stock-badge" id="db-product-stock" aria-live="polite" style="display:none;"></div>
+
           <button type="button" class="db-add-btn" id="db-add-btn" disabled>
             Add to Cart
           </button>
@@ -273,6 +276,8 @@
               </span>
             </label>
           </div>
+
+          <div class="db-stock-badge is-pod" id="db-byo-stock">Custom Fit · Printed to Order (Always Available)</div>
 
           <button type="button" class="db-add-btn" id="db-byo-add-btn" disabled>
             Add Custom Holster to Cart
@@ -744,6 +749,7 @@
 
 <script>
   window.SHOPIFY_VARIANT_ID = {{ active_variant_id | json }};
+  window.ULAW_STOCK_URL = {{ channel_stock_url | json }};
   window.SHOPIFY_VARIANT_MAP = (function() {
     var byHandle = {
       {%- assign db_first_handle = true -%}
@@ -1117,6 +1123,12 @@
       "label": "Direct contact email link",
       "default": "ulawtools@gmail.com",
       "info": "Displayed below the Contact form. To receive form submissions here, set this address as your Sender email in Shopify Admin → Settings → Notifications."
+    },
+    {
+      "type": "text",
+      "id": "channel_stock_url",
+      "label": "Google Sheet Stock Web App URL",
+      "info": "Paste your deployed Google Apps Script Web App URL (https://script.google.com/macros/s/.../exec) to sync live standard channel stock from Google Sheets. Clamps and custom channels always stay available."
     }
   ],
   "presets": [
