@@ -1,8 +1,26 @@
+/*
+ * ------------------------------------------------------------
+ * IMPORTANT: The contents of this file are auto-generated.
+ *
+ * This file may be updated by the Shopify admin theme editor
+ * or related systems. Please exercise caution as any changes
+ * made to this file may be overwritten.
+ * ------------------------------------------------------------
+ */
 {
   "sections": {
     "main": {
       "type": "delta-bravo-ulaw",
-      "settings": {}
+      "settings": {
+        "hero_video_url": "",
+        "hero_heading": "Wear your tools like an operator",
+        "hero_button_label": "Shop Tool Holsters",
+        "hero_overlay_opacity": 45,
+        "base_product": "",
+        "show_product_images": true,
+        "contact_email": "ulawtools@gmail.com",
+        "channel_stock_url": "https://script.google.com/macros/s/AKfycbwYuSHSWKfscQo0cJDJ5w3CdkZmI6lFw8uG05TIGRtxFTRiXljZJ_cAyIsEa8dmI7mI/exec"
+      }
     }
   },
   "order": [
