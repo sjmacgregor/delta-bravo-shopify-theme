@@ -3649,8 +3649,8 @@ window.ULAW_RIG_BUILDER = (function () {
     const selStock = api.getChannelStockStatus ? api.getChannelStockStatus(selStockKey) : { status: 'untracked', inStock: true, message: '' };
     const selStockCls = selStock.status === 'out'
       ? 'is-out'
-      : (selStock.status === 'low' ? 'is-low' : (selStock.status === 'in' ? 'is-in' : 'is-pod'));
-    const showSelStock = Boolean(selStock.message);
+      : (selStock.status === 'low' ? 'is-low' : 'is-in');
+    const showSelStock = Boolean(selStock.message && (selStock.status === 'in' || selStock.status === 'low' || selStock.status === 'out'));
 
     el.style.display = 'block';
     el.innerHTML = `

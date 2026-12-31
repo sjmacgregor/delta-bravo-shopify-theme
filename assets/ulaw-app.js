@@ -846,18 +846,10 @@
     const activeStock = refreshedCfg ? getChannelStockStatus(activeStockKey) : { status: 'untracked', inStock: true, message: '' };
     const stockBadgeEl = document.getElementById('db-product-stock');
     if (stockBadgeEl) {
-      if (state.clampOnly) {
-        stockBadgeEl.className = 'db-stock-badge is-pod';
-        stockBadgeEl.textContent = 'Clamp Only · Printed to Order (Always Available)';
-        stockBadgeEl.style.display = 'flex';
-      } else if (refreshedCfg && isCustomChannelTool(refreshedCfg.tool)) {
-        stockBadgeEl.className = 'db-stock-badge is-pod';
-        stockBadgeEl.textContent = 'Custom Channel · Printed to Order (Always Available)';
-        stockBadgeEl.style.display = 'flex';
-      } else if (refreshedCfg && state.mount && activeStock.message) {
+      if (refreshedCfg && !state.clampOnly && state.mount && activeStock.message && (activeStock.status === 'in' || activeStock.status === 'low' || activeStock.status === 'out')) {
         const cls = activeStock.status === 'out'
           ? 'is-out'
-          : (activeStock.status === 'low' ? 'is-low' : (activeStock.status === 'in' ? 'is-in' : 'is-pod'));
+          : (activeStock.status === 'low' ? 'is-low' : 'is-in');
         stockBadgeEl.className = `db-stock-badge ${cls}`;
         stockBadgeEl.textContent = activeStock.message;
         stockBadgeEl.style.display = 'flex';

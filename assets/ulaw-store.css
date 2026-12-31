@@ -1160,7 +1160,7 @@ button, input, select {
   display: flex;
   flex-direction: column;
   gap: 5px;
-  padding: 12px 14px;
+  padding: 8px 12px;
   margin-bottom: 18px;
   border-radius: 10px;
   background: #FEF2F2;
