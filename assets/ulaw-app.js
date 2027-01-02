@@ -379,20 +379,10 @@
       btn.addEventListener('click', () => {
         const cat = btn.getAttribute('data-chip-cat') || 'all';
         state.activeCategoryChip = cat;
-        if (cat === 'all') {
-          state.toolTypeName = '';
-          state.brand = '';
-          state.toolId = '';
-          state.variantKey = '';
-        } else {
-          const matching = TOOLS.filter(t => t.category === cat);
-          if (matching.length) {
-            state.toolTypeName = getToolTypeForTool(matching[0]).name;
-            state.brand = '';
-            state.toolId = '';
-            state.variantKey = '';
-          }
-        }
+        state.toolTypeName = '';
+        state.brand = '';
+        state.toolId = '';
+        state.variantKey = '';
         const searchEl = document.getElementById('db-product-search-v1');
         updateProductAutocomplete(searchEl ? searchEl.value : '');
         renderProductPage();
@@ -572,9 +562,12 @@
       return;
     }
 
-    const matches = (typeof searchTools === 'function')
+    let matches = (typeof searchTools === 'function')
       ? searchTools(state.productQuery, { category: state.activeCategoryChip }).slice(0, 12)
       : [];
+    if (hasText && !matches.length && state.activeCategoryChip !== 'all' && typeof searchTools === 'function') {
+      matches = searchTools(state.productQuery, { category: 'all' }).slice(0, 12);
+    }
     state.productResults = matches;
     state.productActiveIndex = matches.length ? 0 : -1;
 
@@ -773,7 +766,12 @@
   function renderProductPage() {
     const cfg = getActiveConfig();
     const selectedTypeObj = state.toolTypeName ? (TOOL_TYPES.find(t => t.name === state.toolTypeName) || null) : null;
-    const selectedTypeTools = selectedTypeObj ? getToolsForType(selectedTypeObj) : [];
+    const hasCategoryChip = Boolean(state.activeCategoryChip && state.activeCategoryChip !== 'all');
+    const selectedTypeTools = selectedTypeObj
+      ? getToolsForType(selectedTypeObj)
+      : hasCategoryChip
+        ? TOOLS.filter(t => t.category === state.activeCategoryChip)
+        : [];
     const typePreviewTool = selectedTypeTools[0] || null;
     const previewTool = cfg ? cfg.tool : typePreviewTool;
     const disallowMagPouchEarly = previewTool
@@ -856,7 +854,11 @@
     // Title
     const prodTitleEl = document.getElementById('db-product-title');
     if (prodTitleEl) {
-      prodTitleEl.textContent = state.toolTypeName ? `ULAW ${state.toolTypeName} Holster` : 'ULAW Holster';
+      prodTitleEl.textContent = state.toolTypeName
+        ? `ULAW ${state.toolTypeName} Holster`
+        : hasCategoryChip
+          ? `ULAW ${state.activeCategoryChip}`
+          : 'ULAW Holster';
     }
 
     // Price
@@ -887,19 +889,24 @@
       toolSelect.classList.toggle('is-placeholder', !typeObj);
     }
 
-    // Brand Pop-Down (filtered by Tool Type)
-    const toolsInType = typeObj ? getToolsForType(typeObj) : [];
-    const availableBrands = typeObj ? Array.from(new Set(toolsInType.map(t => t.brand))) : [];
-    if (!typeObj || (state.brand && !availableBrands.includes(state.brand))) {
+    // Brand Pop-Down (filtered by Tool Type or selected Category Chip)
+    const hasActivePool = Boolean(typeObj || hasCategoryChip);
+    const toolsInType = typeObj
+      ? getToolsForType(typeObj)
+      : hasCategoryChip
+        ? TOOLS.filter(t => t.category === state.activeCategoryChip)
+        : [];
+    const availableBrands = hasActivePool ? Array.from(new Set(toolsInType.map(t => t.brand))) : [];
+    if (!hasActivePool || (state.brand && !availableBrands.includes(state.brand))) {
       state.brand = '';
       state.toolId = '';
     }
-    if (typeObj && !state.brand && availableBrands.length === 1) {
+    if (hasActivePool && !state.brand && availableBrands.length === 1) {
       state.brand = availableBrands[0];
     }
     const brandSelect = document.getElementById('db-select-brand');
     if (brandSelect) {
-      if (!typeObj) {
+      if (!hasActivePool) {
         brandSelect.innerHTML = `<option value="" disabled selected>Select Brand</option>`;
         brandSelect.disabled = true;
         brandSelect.classList.add('is-placeholder');
@@ -915,10 +922,10 @@
       }
     }
 
-    // Model Pop-Down (filtered by Tool Type + Brand)
+    // Model Pop-Down (filtered by Tool Type/Category + Brand)
     const modelSelect = document.getElementById('db-select-model');
     if (modelSelect) {
-      if (!typeObj || !state.brand) {
+      if (!hasActivePool || !state.brand) {
         state.toolId = '';
         modelSelect.innerHTML = `<option value="" disabled selected>Select Model</option>`;
         modelSelect.disabled = true;
@@ -1097,7 +1104,7 @@
     if (addBtn) {
       const ready = Boolean(refreshedCfg && (state.clampOnly || selectedMountObj));
       addBtn.disabled = !ready;
-      if (!typeObj) {
+      if (!hasActivePool) {
         addBtn.textContent = 'Select a Tool';
       } else if (!state.brand) {
         addBtn.textContent = 'Select a Brand';
@@ -3237,6 +3244,7 @@
     });
 
     document.getElementById('db-select-tool')?.addEventListener('change', (e) => {
+      state.activeCategoryChip = 'all';
       state.toolTypeName = e.target.value;
       state.brand = '';
       state.toolId = '';

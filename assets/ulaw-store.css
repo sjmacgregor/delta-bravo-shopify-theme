@@ -3985,6 +3985,20 @@ body.db-rig-dragging {
    ========================================================================== */
 .db-search-v1-wrap {
   position: relative;
+  z-index: 35;
+}
+
+.db-search-v1-wrap .db-autocomplete {
+  top: calc(100% + 4px);
+  border: 1px solid var(--db-border);
+  border-radius: 10px;
+  background: var(--db-surface, #fff);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.12);
+  z-index: 40;
+}
+
+.db-search-v1-wrap.is-open .db-autocomplete {
+  display: block;
 }
 
 .db-search-v1-clear {

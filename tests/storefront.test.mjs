@@ -192,3 +192,16 @@ test('assets/ulaw-app.js & ulaw-rig3d.js contain valid JS syntax', () => {
     execFileSync(process.execPath, ['--check', path.join(ROOT, rel)]);
   }
 });
+
+test('product search dropdown is visible when open and Markers & Pencils / Pica Dry stay discoverable', () => {
+  const css = fs.readFileSync(path.join(ROOT, 'assets/ulaw-store.css'), 'utf8');
+  assert.match(css, /\.db-search-v1-wrap\.is-open\s+\.db-autocomplete\s*\{[^}]*display:\s*block/s);
+
+  const picaDryHits = catalog.searchTools('pica dry');
+  assert.ok(picaDryHits.some(t => t.id === 'pencil/pica/3030_dry_longlife'), 'Expected searchTools("pica dry") to include Pica Dry');
+
+  const picaModels = catalog.TOOLS.filter(t => t.category === 'Markers & Pencils' && t.brand === 'Pica').map(t => t.id);
+  assert.ok(picaModels.includes('nib_marker/pica/170_big_ink_smart_use'), 'Expected Pica BIG Ink');
+  assert.ok(picaModels.includes('marker/pica/990_visor_permanent'), 'Expected Pica Visor');
+  assert.ok(picaModels.includes('pencil/pica/3030_dry_longlife'), 'Expected Pica Dry under Markers & Pencils');
+});
