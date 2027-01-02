@@ -6,6 +6,7 @@
   const {
     TOOLS,
     BRANDS,
+    MOUNTS = [],
     ULAW_WIDTH_OPTIONS,
     MAG_POUCH_OPTIONS,
     STREAM_ITEMS,
@@ -14,11 +15,22 @@
     STORE_CATEGORIES = [],
     CATALOG_PRODUCTS = [],
     getRecommendedChannelId,
+    getValidMounts,
+    getMountById,
     isCustomChannelTool: catalogIsCustomChannelTool,
     getClampOnlyPrice = (p => Math.round((Number(p) || 0) * 0.5 * 2) / 2),
-    computeUlawConfiguration,
+    getToolDisplayConfig,
     searchTools
   } = window.ULAW_CATALOG;
+
+  const SF_V1 = window.ULAW_STOREFRONT_V1 || {};
+  const getPairedLaneVariants = SF_V1.getPairedLaneVariants || (() => ({ hasPair: false, single: null, dual: null }));
+  const resolveStockKeyForSelection = SF_V1.resolveStockKeyForSelection || (() => 'PRINT_ON_DEMAND_CUSTOM');
+  const normalizeStockSnapshot = SF_V1.normalizeStockSnapshot || ((r) => r || { schemaVersion: 'v1', liveStockActive: false, generatedAt: '', byStockKey: {} });
+  const resolveFulfillmentBadge = SF_V1.resolveFulfillmentBadge || (() => ({ code: 'made_to_order', label: 'Made to Order', tone: 'neutral', inStock: true }));
+  const buildDesignChallengeV1 = SF_V1.buildDesignChallengeV1 || ((i) => Object.assign({ schemaVersion: 'v1' }, i));
+  const buildCanonicalCartProperties = SF_V1.buildCanonicalCartProperties || (() => ({ _ulaw_schema: 'v1' }));
+  const inferPreselectionFromQuery = SF_V1.inferPreselectionFromQuery || (() => ({ matched: false, hits: [], tool: null, brand: '', category: '' }));
 
   function isCustomChannelTool(tool) {
     if (typeof catalogIsCustomChannelTool === 'function') {
@@ -104,11 +116,27 @@
       name: 'Wood Chisel',
       category: 'Woodworking & Chisels',
       keywords: ['chisel', 'chisels', 'wood chisel', 'bevel-edge', 'buck bros', 'narex']
+    },
+    {
+      name: 'Fastener Dispenser',
+      category: 'Fastener Dispensers',
+      keywords: ['fastener', 'dispenser', 'screw', 'screws', 'nail', 'nails', 'pez', 'elevator', 'clamshell', 'flex-jaw']
+    },
+    {
+      name: 'Accessory',
+      category: 'Accessories',
+      keywords: ['accessory', 'accessories', 'release button', 'button', 'bushing', 'clip']
     }
   ];
 
   function getToolTypeForTool(tool) {
     if (!tool) return TOOL_TYPES[0];
+    if (tool.category === 'Fastener Dispensers' || tool.toolType === 'dispenser') {
+      return TOOL_TYPES.find(t => t.name === 'Fastener Dispenser') || TOOL_TYPES[0];
+    }
+    if (tool.category === 'Accessories' || tool.toolType === 'accessory') {
+      return TOOL_TYPES.find(t => t.name === 'Accessory') || TOOL_TYPES[0];
+    }
     const m = (tool.model || '').toLowerCase();
     if (tool.category === 'Hammers' || tool.isHammer || m.includes('hammer')) {
       return TOOL_TYPES.find(t => t.name === 'Hammer') || TOOL_TYPES[0];
@@ -225,7 +253,10 @@
     const h = hRaw <= 100 ? 100 : (hRaw >= 150 ? 150 : 125);
     const prefix = tool.defaultChannelWidth >= 60 ? 'single_60' : (tool.defaultChannelWidth >= 45 ? 'single_45' : 'single_30');
     const id = `${prefix}_${h}`;
-    return MAG_POUCH_OPTIONS.some(p => p.id === id) ? id : MAG_POUCH_OPTIONS[0].id;
+    if (Array.isArray(MAG_POUCH_OPTIONS) && MAG_POUCH_OPTIONS.length > 0) {
+      return MAG_POUCH_OPTIONS.some(p => p.id === id) ? id : MAG_POUCH_OPTIONS[0].id;
+    }
+    return id;
   }
 
   const state = {
@@ -237,18 +268,30 @@
     productResults: [],
     productActiveIndex: -1,
     toolTypeName: '',
+    activeCategoryChip: 'all',
     brand: '',
     toolId: '',
+    variantKey: '',
     pouchId: 'single_30_125',
     heightOverride: 'auto',
     customWidthMm: 45,
     customImage: null,
     clampOnly: false,
     mount: '',
+    mountId: '',
     byo: {
+      source: 'customer_byo',
+      brand: '',
+      model: '',
+      sku: '',
+      category: 'Hand Tools',
+      desiredMountId: 'molle-std',
+      symptoms: ['missing_tool'],
+      photoUrl: '',
       clampOnly: false,
-      mount: '',
-      notes: ''
+      mount: 'MOLLE / Laser-Cut PALS',
+      notes: '',
+      challengeStatus: null
     },
     catalogCategory: 'holsters',
     catalogQuery: '',
@@ -303,7 +346,68 @@
 
   function getActiveConfig() {
     const tool = getSelectedTool();
-    return tool ? computeUlawConfiguration(tool, state.pouchId, state.heightOverride, 'inlay', state.customWidthMm) : null;
+    return tool ? getToolDisplayConfig(tool, state.variantKey || undefined) : null;
+  }
+
+  function resolveMountObjFromState(product) {
+    const valid = (typeof getValidMounts === 'function') ? getValidMounts(product) : MOUNTS;
+    if (state.mountId) {
+      const exact = valid.find(m => m.id === state.mountId);
+      if (exact) return exact;
+    }
+    if (state.mount) {
+      const labelMatch = valid.find(m =>
+        m.label === state.mount ||
+        m.shortLabel === state.mount ||
+        (Array.isArray(m.legacyLabels) && m.legacyLabels.includes(state.mount))
+      );
+      if (labelMatch) return labelMatch;
+    }
+    return null;
+  }
+
+  function syncMountFromObj(mountObj) {
+    if (!mountObj) {
+      state.mountId = '';
+      state.mount = '';
+      return;
+    }
+    state.mountId = mountObj.id;
+    state.mount = mountObj.label;
+  }
+
+  function getCategoryChipDefs() {
+    const counts = new Map();
+    TOOLS.forEach(t => {
+      const cat = String(t.category || 'Other');
+      counts.set(cat, (counts.get(cat) || 0) + 1);
+    });
+    const ordered = Array.from(counts.keys()).sort();
+    return [{ id: 'all', label: 'All' }, ...ordered.map(c => ({ id: c, label: c }))];
+  }
+
+  function renderCategoryChips() {
+    const el = document.getElementById('db-category-chips');
+    if (!el) return;
+    const chips = getCategoryChipDefs();
+    el.innerHTML = chips.map(c => `
+      <button type="button" class="db-cat-chip ${state.activeCategoryChip === c.id ? 'is-active' : ''}" data-chip-cat="${escapeHtml(c.id)}" aria-pressed="${state.activeCategoryChip === c.id}">
+        ${escapeHtml(c.label)}
+      </button>
+    `).join('');
+    el.querySelectorAll('[data-chip-cat]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const cat = btn.getAttribute('data-chip-cat') || 'all';
+        state.activeCategoryChip = cat;
+        state.toolTypeName = '';
+        state.brand = '';
+        state.toolId = '';
+        state.variantKey = '';
+        const searchEl = document.getElementById('db-product-search-v1');
+        updateProductAutocomplete(searchEl ? searchEl.value : '');
+        renderProductPage();
+      });
+    });
   }
 
   // ==========================================================================
@@ -458,7 +562,7 @@
   }
 
   // ==========================================================================
-  // PRODUCT PAGE TOOL SEARCH & AUTOFILL
+  // PRODUCT PAGE INSTANT SEARCH-FIRST TOOL FINDER (Brand, Model, MPN, Alias, Type)
   // ==========================================================================
   function updateProductAutocomplete(query) {
     state.productQuery = query || '';
@@ -471,35 +575,131 @@
     const listEl = document.getElementById('db-product-autocomplete');
     if (!wrap || !listEl) return;
 
-    const matches = matchToolTypes(state.productQuery).slice(0, 8);
-    state.productResults = matches;
-    state.productActiveIndex = matches.length ? 0 : -1;
-
-    if (!matches.length) {
+    if (!hasText) {
       wrap.classList.remove('is-open');
+      state.productResults = [];
+      state.productActiveIndex = -1;
       return;
     }
 
-    listEl.innerHTML = matches.map((typeObj, idx) => `
-      <div class="db-ac-item ${idx === state.productActiveIndex ? 'is-active' : ''}" data-type-name="${escapeHtml(typeObj.name)}" data-idx="${idx}">
-        <div class="db-ac-item__main">
-          <span class="db-ac-item__name">${highlightMatch(typeObj.name, state.productQuery)}</span>
+    let matches = (typeof searchTools === 'function')
+      ? searchTools(state.productQuery, { category: state.activeCategoryChip }).slice(0, 12)
+      : [];
+    if (hasText && !matches.length && state.activeCategoryChip !== 'all' && typeof searchTools === 'function') {
+      matches = searchTools(state.productQuery, { category: 'all' }).slice(0, 12);
+    }
+    state.productResults = matches;
+    state.productActiveIndex = matches.length ? 0 : -1;
+
+    // Auto-populate unambiguous Tool/Brand/Category menus live as the user types
+    if (matches.length > 0) {
+      const pre = inferPreselectionFromQuery(state.productQuery, {
+        searchTools: () => matches,
+        scopedTools: matches,
+        allTools: matches,
+      });
+      if (pre.tool) {
+        const typeObj = getToolTypeForTool(pre.tool);
+        state.activeCategoryChip = pre.tool.category || 'all';
+        state.toolTypeName = typeObj.name;
+        state.brand = pre.tool.brand;
+        state.toolId = pre.tool.id;
+        state.variantKey = (pre.tool.variants && pre.tool.variants[0]) ? pre.tool.variants[0].variantKey : '';
+        state.pouchId = getDefaultPouchId(pre.tool);
+        state.heightOverride = 'auto';
+        state.customWidthMm = pre.tool.defaultChannelWidth || 45;
+        state.customImage = null;
+        renderProductPage();
+      } else if (pre.brand) {
+        state.brand = pre.brand;
+        if (pre.category) state.activeCategoryChip = pre.category;
+        const uniqueTypes = Array.from(new Set(matches.map(t => getToolTypeForTool(t).name)));
+        if (uniqueTypes.length === 1) state.toolTypeName = uniqueTypes[0];
+        renderProductPage();
+      }
+    }
+
+    if (!matches.length) {
+      listEl.innerHTML = `
+        <div class="db-ac-item" data-action="byo">
+          <div class="db-ac-item__main">
+            <span class="db-ac-item__name">Can't find "${escapeHtml(state.productQuery)}"? Submit a request &rarr;</span>
+          </div>
         </div>
-      </div>
-    `).join('');
+      `;
+      wrap.classList.add('is-open');
+      const byoItem = listEl.querySelector('[data-action="byo"]');
+      byoItem?.addEventListener('mousedown', (e) => {
+        e.preventDefault();
+      });
+      byoItem?.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        openBuildForQuery(state.productQuery, 'product');
+      });
+      return;
+    }
+
+    listEl.innerHTML = matches.map((tool, idx) => {
+      const betaBadge = tool.lifecycleStatus === 'made_to_order_beta'
+        ? '<span class="db-ac-badge">Beta</span>'
+        : '';
+      const disp = tool.displayName || `${tool.brand} ${tool.model}`;
+      const sub = [tool.category, tool.mpn ? `#${tool.mpn}` : ''].filter(Boolean).join(' · ');
+      return `
+        <div class="db-ac-item ${idx === state.productActiveIndex ? 'is-active' : ''}" data-tool-id="${escapeHtml(tool.id)}" data-idx="${idx}">
+          <div class="db-ac-item__main">
+            <span class="db-ac-item__name">${highlightMatch(disp, state.productQuery)}${betaBadge}</span>
+            <span class="db-ac-item__meta">${escapeHtml(sub)}</span>
+          </div>
+        </div>
+      `;
+    }).join('');
 
     wrap.classList.add('is-open');
 
-    listEl.querySelectorAll('.db-ac-item').forEach(el => {
+    listEl.querySelectorAll('.db-ac-item[data-tool-id]').forEach(el => {
       el.addEventListener('mousedown', (e) => {
         e.preventDefault();
-        applyToolTypeOnProductPage(el.getAttribute('data-type-name'));
+      });
+      el.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        applyToolByIdOnProductPage(el.getAttribute('data-tool-id'));
       });
       el.addEventListener('mouseenter', () => {
         state.productActiveIndex = parseInt(el.getAttribute('data-idx'), 10);
         refreshProductActiveItem();
       });
     });
+  }
+
+  function applyToolByIdOnProductPage(toolId) {
+    const tool = TOOLS.find(t => t.id === toolId);
+    if (!tool) return;
+    const typeObj = getToolTypeForTool(tool);
+    state.activeCategoryChip = tool.category || 'all';
+    state.toolTypeName = typeObj.name;
+    state.brand = tool.brand;
+    state.toolId = tool.id;
+    state.variantKey = (tool.variants && tool.variants[0]) ? tool.variants[0].variantKey : '';
+    state.pouchId = getDefaultPouchId(tool);
+    state.heightOverride = 'auto';
+    state.customWidthMm = tool.defaultChannelWidth || 45;
+    state.customImage = null;
+
+    const validMounts = (typeof getValidMounts === 'function') ? getValidMounts(tool) : MOUNTS;
+    if (state.mountId && !validMounts.some(m => m.id === state.mountId)) {
+      syncMountFromObj(null);
+    }
+
+    const searchInput = document.getElementById('db-product-search-v1');
+    if (searchInput) searchInput.value = tool.displayName || `${tool.brand} ${tool.model}`;
+    const clearBtn = document.getElementById('db-product-search-clear');
+    if (clearBtn) clearBtn.classList.add('is-visible');
+
+    closeProductAutocomplete();
+    renderProductPage();
   }
 
   function refreshProductActiveItem() {
@@ -524,6 +724,7 @@
 
     state.brand = firstTool.brand;
     state.toolId = firstTool.id;
+    state.variantKey = (firstTool.variants && firstTool.variants[0]) ? firstTool.variants[0].variantKey : '';
     state.pouchId = getDefaultPouchId(firstTool);
     state.heightOverride = 'auto';
     state.customWidthMm = firstTool.defaultChannelWidth || 45;
@@ -621,9 +822,46 @@
   // ULAW PRODUCT PAGE (TOOL SEARCH + BRAND POP-DOWN + MODEL POP-DOWN ONLY)
   // ==========================================================================
   function renderProductPage() {
+    // Resolve active type/category pool and auto-selection FIRST so image, title, price, and selects stay synced
+    const typeObj = state.toolTypeName ? (TOOL_TYPES.find(t => t.name === state.toolTypeName) || null) : null;
+    if (!typeObj) {
+      state.toolTypeName = '';
+    }
+    const selectedTypeObj = typeObj;
+    const hasCategoryChip = Boolean(state.activeCategoryChip && state.activeCategoryChip !== 'all');
+    const hasActivePool = Boolean(typeObj || hasCategoryChip);
+    const toolsInType = typeObj
+      ? getToolsForType(typeObj)
+      : hasCategoryChip
+        ? TOOLS.filter(t => t.category === state.activeCategoryChip)
+        : [];
+    const selectedTypeTools = toolsInType;
+    const availableBrands = hasActivePool ? Array.from(new Set(toolsInType.map(t => t.brand))) : [];
+    if (!hasActivePool || (state.brand && !availableBrands.includes(state.brand))) {
+      state.brand = '';
+      state.toolId = '';
+    }
+    if (hasActivePool && !state.brand && availableBrands.length === 1) {
+      state.brand = availableBrands[0];
+    }
+    if (hasActivePool && state.brand) {
+      const brandToolsEarly = toolsInType.filter(t => t.brand === state.brand);
+      if (state.toolId && !brandToolsEarly.some(t => t.id === state.toolId)) {
+        state.toolId = '';
+      }
+      if (!state.toolId && brandToolsEarly.length === 1) {
+        const singleTool = brandToolsEarly[0];
+        state.toolId = singleTool.id;
+        state.variantKey = (singleTool.variants && singleTool.variants[0]) ? singleTool.variants[0].variantKey : '';
+        state.pouchId = getDefaultPouchId(singleTool);
+        state.heightOverride = 'auto';
+        state.customWidthMm = singleTool.defaultChannelWidth || 45;
+      }
+    } else if (!hasActivePool) {
+      state.toolId = '';
+    }
+
     const cfg = getActiveConfig();
-    const selectedTypeObj = state.toolTypeName ? (TOOL_TYPES.find(t => t.name === state.toolTypeName) || null) : null;
-    const selectedTypeTools = selectedTypeObj ? getToolsForType(selectedTypeObj) : [];
     const typePreviewTool = selectedTypeTools[0] || null;
     const previewTool = cfg ? cfg.tool : typePreviewTool;
     const disallowMagPouchEarly = previewTool
@@ -706,7 +944,11 @@
     // Title
     const prodTitleEl = document.getElementById('db-product-title');
     if (prodTitleEl) {
-      prodTitleEl.textContent = state.toolTypeName ? `ULAW ${state.toolTypeName} Holster` : 'ULAW Holster';
+      prodTitleEl.textContent = state.toolTypeName
+        ? `ULAW ${state.toolTypeName} Holster`
+        : hasCategoryChip
+          ? `ULAW ${state.activeCategoryChip}`
+          : 'ULAW Holster';
     }
 
     // Price
@@ -722,10 +964,6 @@
     }
 
     // Tool Pop-Down
-    const typeObj = state.toolTypeName ? (TOOL_TYPES.find(t => t.name === state.toolTypeName) || null) : null;
-    if (!typeObj) {
-      state.toolTypeName = '';
-    }
     const toolSelect = document.getElementById('db-select-tool');
     if (toolSelect) {
       toolSelect.innerHTML = `
@@ -734,23 +972,16 @@
           <option value="${escapeHtml(t.name)}" ${typeObj && t.name === typeObj.name ? 'selected' : ''}>${escapeHtml(t.name)}</option>
         `).join('')}
       `;
+      toolSelect.value = typeObj ? typeObj.name : '';
       toolSelect.classList.toggle('is-placeholder', !typeObj);
     }
 
-    // Brand Pop-Down (filtered by Tool Type)
-    const toolsInType = typeObj ? getToolsForType(typeObj) : [];
-    const availableBrands = typeObj ? Array.from(new Set(toolsInType.map(t => t.brand))) : [];
-    if (!typeObj || (state.brand && !availableBrands.includes(state.brand))) {
-      state.brand = '';
-      state.toolId = '';
-    }
-    if (typeObj && !state.brand && availableBrands.length === 1) {
-      state.brand = availableBrands[0];
-    }
+    // Brand Pop-Down (filtered by Tool Type or selected Category Chip)
     const brandSelect = document.getElementById('db-select-brand');
     if (brandSelect) {
-      if (!typeObj) {
+      if (!hasActivePool) {
         brandSelect.innerHTML = `<option value="" disabled selected>Select Brand</option>`;
+        brandSelect.value = '';
         brandSelect.disabled = true;
         brandSelect.classList.add('is-placeholder');
       } else {
@@ -760,98 +991,160 @@
             <option value="${escapeHtml(b)}" ${b === state.brand ? 'selected' : ''}>${escapeHtml(b)}</option>
           `).join('')}
         `;
+        brandSelect.value = state.brand || '';
         brandSelect.disabled = false;
         brandSelect.classList.toggle('is-placeholder', !state.brand);
       }
     }
 
-    // Model Pop-Down (filtered by Tool Type + Brand)
+    // Model Pop-Down (enabled whenever a Tool Type or Category Chip is active)
     const modelSelect = document.getElementById('db-select-model');
     if (modelSelect) {
-      if (!typeObj || !state.brand) {
+      if (!hasActivePool) {
         state.toolId = '';
         modelSelect.innerHTML = `<option value="" disabled selected>Select Model</option>`;
+        modelSelect.value = '';
         modelSelect.disabled = true;
         modelSelect.classList.add('is-placeholder');
       } else {
-        let brandTools = toolsInType.filter(t => t.brand === state.brand);
-        if (!brandTools.length) {
-          brandTools = TOOLS.filter(t => t.brand === state.brand);
-        }
-        if (state.toolId && !brandTools.some(t => t.id === state.toolId)) {
+        const modelPool = state.brand
+          ? toolsInType.filter(t => t.brand === state.brand)
+          : toolsInType;
+        if (state.toolId && !modelPool.some(t => t.id === state.toolId)) {
           state.toolId = '';
-        }
-        if (!state.toolId && brandTools.length === 1) {
-          const singleTool = brandTools[0];
-          state.toolId = singleTool.id;
-          state.pouchId = getDefaultPouchId(singleTool);
-          state.heightOverride = 'auto';
-          state.customWidthMm = singleTool.defaultChannelWidth || 45;
         }
         modelSelect.innerHTML = `
           <option value="" disabled ${!state.toolId ? 'selected' : ''}>Select Model</option>
-          ${brandTools.map(t => `
+          ${modelPool.map(t => `
             <option value="${t.id}" ${t.id === state.toolId ? 'selected' : ''}>
-              ${escapeHtml(t.model)}
+              ${escapeHtml(state.brand ? t.model : `${t.brand} — ${t.model}`)}
             </option>
           `).join('')}
         `;
+        modelSelect.value = state.toolId || '';
         modelSelect.disabled = false;
         modelSelect.classList.toggle('is-placeholder', !state.toolId);
       }
     }
 
-    // Re-sync config after Brand/Model auto-select before rendering Mount Style options
+    // Re-sync config after Brand/Model auto-select before rendering 1L/2L toggle & Mount cards
+    renderCategoryChips();
     const refreshedCfg = getActiveConfig();
-    const disallowMagPouch = refreshedCfg
-      ? isCustomChannelTool(refreshedCfg.tool)
-      : Boolean(toolsInType.length > 0 && toolsInType.every(isCustomChannelTool));
-    if (disallowMagPouch && state.mount === 'Mag Pouch Insert') {
-      state.mount = '';
-      state.customImage = null;
+    const activeTool = refreshedCfg ? refreshedCfg.tool : null;
+
+    // 1-Tool (1L) vs 2-Tool (2L) paired Policy #3 toggle
+    const laneField = document.getElementById('db-lane-field');
+    const laneToggle = document.getElementById('db-lane-toggle');
+    const paired = getPairedLaneVariants(activeTool);
+    if (laneField && laneToggle) {
+      if (paired.hasPair) {
+        laneField.style.display = 'block';
+        const curLanes = (refreshedCfg && refreshedCfg.lanes) || 1;
+        laneToggle.innerHTML = `
+          <button type="button" class="db-lane-toggle__btn ${curLanes === 1 ? 'is-active' : ''}" data-lane-variant="${escapeHtml(paired.single.variantKey)}" aria-pressed="${curLanes === 1}">
+            1-Tool (1L) · ${formatPrice(getEffectiveProductPrice({ unitPrice: paired.single.unitPrice }, state.clampOnly))}
+          </button>
+          <button type="button" class="db-lane-toggle__btn ${curLanes === 2 ? 'is-active' : ''}" data-lane-variant="${escapeHtml(paired.dual.variantKey)}" aria-pressed="${curLanes === 2}">
+            2-Tool (2L) · ${formatPrice(getEffectiveProductPrice({ unitPrice: paired.dual.unitPrice }, state.clampOnly))}
+          </button>
+        `;
+        laneToggle.querySelectorAll('[data-lane-variant]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.variantKey = btn.getAttribute('data-lane-variant') || '';
+            renderProductPage();
+          });
+        });
+      } else {
+        laneField.style.display = 'none';
+      }
     }
 
-    // Mount Style Pop-Down (hidden when Clamp Only is checked; omits Mag Pouch Insert for custom channels)
+    // Visual Mount Cards driven by Unified Mount Taxonomy (auto-hides incompatible mounts)
+    const validMounts = activeTool
+      ? ((typeof getValidMounts === 'function') ? getValidMounts(activeTool) : MOUNTS)
+      : (MOUNTS.length ? MOUNTS : []);
+    const selectedMountObj = resolveMountObjFromState(activeTool);
+    if (state.mountId && !selectedMountObj) {
+      syncMountFromObj(null);
+      state.customImage = null;
+    } else if (selectedMountObj && state.mount !== selectedMountObj.label) {
+      syncMountFromObj(selectedMountObj);
+    }
+
     const mountField = document.getElementById('db-mount-field');
     if (mountField) {
       mountField.style.display = state.clampOnly ? 'none' : 'block';
     }
-    const mountSelect = document.getElementById('db-select-mount');
-    if (mountSelect) {
-      const mountOptions = disallowMagPouch
-        ? ['Laser Cut MOLLE', 'Micro MOLLE', 'MOLLE', 'Belt Clip']
-        : ['Mag Pouch Insert', 'Laser Cut MOLLE', 'Micro MOLLE', 'MOLLE', 'Belt Clip'];
-      mountSelect.innerHTML = `
-        <option value="" disabled ${!state.mount ? 'selected' : ''}>Select Mount Style</option>
-        ${mountOptions.map(opt => {
-          let label = opt;
-          if (refreshedCfg && !state.clampOnly && isLiveStockActive()) {
-            const optKey = computeChannelStockKeyForConfig(refreshedCfg, opt, false);
-            const optStock = getChannelStockStatus(optKey);
-            if (optStock.status === 'out') {
-              label = `${opt} (Out of Stock)`;
-            } else if (optStock.status === 'low') {
-              label = `${opt} (${optStock.available} left)`;
-            }
+    const mountCardsEl = document.getElementById('db-mount-cards');
+    if (mountCardsEl) {
+      mountCardsEl.innerHTML = validMounts.map(m => {
+        const isActive = Boolean(selectedMountObj && selectedMountObj.id === m.id);
+        let badgeHtml = '';
+        if (refreshedCfg && !state.clampOnly) {
+          const optKey = resolveStockKeyForSelection(refreshedCfg.variant, m, false);
+          const optBadge = resolveFulfillmentBadge({
+            product: refreshedCfg.tool,
+            stockKey: optKey,
+            snapshot: stockState.snapshot
+          });
+          if (optBadge.code === 'in_stock' || optBadge.code === 'low_stock' || optBadge.code === 'made_to_order_beta') {
+            const cls = optBadge.code === 'low_stock' ? ' is-low' : '';
+            badgeHtml = `<span class="db-mount-card__badge${cls}">${escapeHtml(optBadge.label)}</span>`;
           }
-          return `<option value="${escapeHtml(opt)}" ${state.mount === opt ? 'selected' : ''}>${escapeHtml(label)}</option>`;
-        }).join('')}
-      `;
-      mountSelect.value = state.mount;
-      mountSelect.classList.toggle('is-placeholder', !state.mount);
+        }
+        return `
+          <button type="button" class="db-mount-card ${isActive ? 'is-active' : ''}" role="radio" aria-checked="${isActive}" data-mount-id="${escapeHtml(m.id)}">
+            <span class="db-mount-card__title">${escapeHtml(m.shortLabel || m.label)}</span>
+            <span class="db-mount-card__sub">${escapeHtml(m.label)}</span>
+            ${badgeHtml}
+          </button>
+        `;
+      }).join('');
+      mountCardsEl.querySelectorAll('[data-mount-id]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const id = btn.getAttribute('data-mount-id');
+          const m = validMounts.find(x => x.id === id);
+          if (m) {
+            syncMountFromObj(m);
+            state.customImage = null;
+            renderProductPage();
+          }
+        });
+      });
     }
 
-    // Re-sync price, live stock badge, and Add to Cart in case auto-select or reset changed toolId
-    const activeStockKey = refreshedCfg ? computeChannelStockKeyForConfig(refreshedCfg, state.mount, state.clampOnly) : '';
-    const activeStock = refreshedCfg ? getChannelStockStatus(activeStockKey) : { status: 'untracked', inStock: true, message: '' };
+    const mountSelect = document.getElementById('db-select-mount');
+    if (mountSelect) {
+      mountSelect.innerHTML = `
+        <option value="" disabled ${!selectedMountObj ? 'selected' : ''}>Select Mount Style</option>
+        ${validMounts.map(m => `
+          <option value="${escapeHtml(m.label)}" ${selectedMountObj && selectedMountObj.id === m.id ? 'selected' : ''}>${escapeHtml(m.label)}</option>
+        `).join('')}
+      `;
+      mountSelect.value = selectedMountObj ? selectedMountObj.label : '';
+    }
+
+    // Re-sync price, fulfillment badge from stock-snapshot.v1.json, and Add to Cart
+    const activeStockKey = refreshedCfg ? resolveStockKeyForSelection(refreshedCfg.variant, selectedMountObj, state.clampOnly) : '';
+    const fulfillment = refreshedCfg ? resolveFulfillmentBadge({
+      product: refreshedCfg.tool,
+      stockKey: activeStockKey,
+      snapshot: stockState.snapshot
+    }) : null;
     const stockBadgeEl = document.getElementById('db-product-stock');
     if (stockBadgeEl) {
-      if (refreshedCfg && !state.clampOnly && state.mount && activeStock.message && (activeStock.status === 'in' || activeStock.status === 'low' || activeStock.status === 'out')) {
-        const cls = activeStock.status === 'out'
-          ? 'is-out'
-          : (activeStock.status === 'low' ? 'is-low' : 'is-in');
-        stockBadgeEl.className = `db-stock-badge ${cls}`;
-        stockBadgeEl.textContent = activeStock.message;
+      if (refreshedCfg && (state.clampOnly || selectedMountObj || refreshedCfg.tool.lifecycleStatus === 'made_to_order_beta')) {
+        const toneCls = fulfillment.tone === 'ok'
+          ? 'is-in'
+          : fulfillment.tone === 'beta'
+            ? 'is-beta'
+            : fulfillment.tone === 'warn'
+              ? 'is-custom'
+              : 'is-pod';
+        stockBadgeEl.className = `db-stock-badge ${toneCls}`;
+        stockBadgeEl.textContent = state.clampOnly
+          ? 'Clamp Only · Printed to Order'
+          : fulfillment.label;
         stockBadgeEl.style.display = 'flex';
       } else {
         stockBadgeEl.style.display = 'none';
@@ -864,7 +1157,7 @@
         priceEl.textContent = formatPrice(getEffectiveProductPrice(refreshedCfg, state.clampOnly));
       } else if (toolsInType.length) {
         const typePrices = toolsInType
-          .map(t => getEffectiveProductPrice(computeUlawConfiguration(t), state.clampOnly))
+          .map(t => getEffectiveProductPrice(getToolDisplayConfig(t), state.clampOnly))
           .filter(n => Number.isFinite(n));
         if (typePrices.length) {
           const minP = Math.min(...typePrices);
@@ -878,18 +1171,16 @@
       }
     }
     if (addBtn) {
-      const ready = Boolean(refreshedCfg && (state.clampOnly || state.mount) && activeStock.inStock);
+      const ready = Boolean(refreshedCfg && (state.clampOnly || selectedMountObj));
       addBtn.disabled = !ready;
-      if (!typeObj) {
+      if (!hasActivePool) {
         addBtn.textContent = 'Select a Tool';
       } else if (!state.brand) {
         addBtn.textContent = 'Select a Brand';
       } else if (!refreshedCfg) {
         addBtn.textContent = 'Select a Model';
-      } else if (!(state.clampOnly || state.mount)) {
+      } else if (!(state.clampOnly || selectedMountObj)) {
         addBtn.textContent = 'Select a Mount Style';
-      } else if (!activeStock.inStock) {
-        addBtn.textContent = 'Channel Out of Stock (Try Clamp Only)';
       } else {
         addBtn.textContent = `Add to Cart · ${formatPrice(getEffectiveProductPrice(refreshedCfg, state.clampOnly))}`;
       }
@@ -910,17 +1201,47 @@
     return state.byo.clampOnly ? getClampOnlyPrice(15) : 15;
   }
 
+  function buildCurrentChallengePayload() {
+    const b = state.byo;
+    const rawNotes = String(b.notes || '').trim();
+    const fallbackModel = rawNotes ? rawNotes.slice(0, 80) : '';
+    const brand = String(b.brand || '').trim() || (fallbackModel ? fallbackModel.split(/\s+/)[0] : '');
+    const model = String(b.model || '').trim() || fallbackModel;
+    return buildDesignChallengeV1({
+      source: b.source || 'customer_byo',
+      brand: brand || 'Unknown',
+      model: model || 'Unknown',
+      sku: b.sku || null,
+      category: b.category || 'Hand Tools',
+      desiredMountId: b.clampOnly ? null : (b.desiredMountId || 'molle-std'),
+      symptoms: Array.isArray(b.symptoms) && b.symptoms.length ? b.symptoms : [b.source === 'customer_fit' ? 'other' : 'missing_tool'],
+      photoUrl: b.photoUrl || null,
+      notes: rawNotes || `${brand} ${model}`.trim()
+    });
+  }
+
   function renderBuildPage() {
+    const sourceEl = document.getElementById('db-byo-source');
+    const brandEl = document.getElementById('db-byo-brand');
+    const modelEl = document.getElementById('db-byo-model');
+    const skuEl = document.getElementById('db-byo-sku');
+    const catEl = document.getElementById('db-byo-category');
+    const photoEl = document.getElementById('db-byo-photo-url');
     const clampOnlyEl = document.getElementById('db-byo-clamp-only');
     const mountFieldEl = document.getElementById('db-byo-mount-field');
     const mountEl = document.getElementById('db-byo-mount');
     const notesEl = document.getElementById('db-byo-notes');
     const priceEl = document.getElementById('db-byo-price');
     const addBtn = document.getElementById('db-byo-add-btn');
+    const chgBtn = document.getElementById('db-byo-submit-challenge-btn');
+    const chgStatus = document.getElementById('db-byo-challenge-status');
 
-    if (state.byo.mount === 'Mag Pouch Insert') {
-      state.byo.mount = '';
-    }
+    if (sourceEl && sourceEl.value !== state.byo.source) sourceEl.value = state.byo.source || 'customer_byo';
+    if (brandEl && document.activeElement !== brandEl) brandEl.value = state.byo.brand || '';
+    if (modelEl && document.activeElement !== modelEl) modelEl.value = state.byo.model || '';
+    if (skuEl && document.activeElement !== skuEl) skuEl.value = state.byo.sku || '';
+    if (catEl && state.byo.category) catEl.value = state.byo.category;
+    if (photoEl && document.activeElement !== photoEl) photoEl.value = state.byo.photoUrl || '';
 
     if (clampOnlyEl) {
       clampOnlyEl.checked = !!state.byo.clampOnly;
@@ -930,8 +1251,18 @@
       mountFieldEl.style.display = state.byo.clampOnly ? 'none' : 'block';
     }
     if (mountEl) {
-      mountEl.value = state.byo.mount;
-      mountEl.classList.toggle('is-placeholder', !state.byo.mount);
+      const mountList = (MOUNTS && MOUNTS.length) ? MOUNTS : [
+        { id: 'molle-std', label: 'MOLLE / Laser-Cut PALS' },
+        { id: 'molle-flush', label: 'Flush-Top MOLLE (Sewn PALS)' },
+        { id: 'belt-clip-std', label: 'Belt Clip (Standard Weaver)' },
+        { id: 'belt-clip-wide', label: 'Belt Clip (Wide Weaver 38mm)' }
+      ];
+      mountEl.innerHTML = `
+        <option value="" disabled ${!state.byo.desiredMountId ? 'selected' : ''}>Select Mount Style</option>
+        ${mountList.map(m => `<option value="${escapeHtml(m.id)}" ${state.byo.desiredMountId === m.id ? 'selected' : ''}>${escapeHtml(m.label)}</option>`).join('')}
+      `;
+      mountEl.value = state.byo.desiredMountId || '';
+      mountEl.classList.toggle('is-placeholder', !state.byo.desiredMountId);
     }
     if (notesEl && document.activeElement !== notesEl) {
       notesEl.value = state.byo.notes;
@@ -939,19 +1270,71 @@
     if (priceEl) {
       priceEl.textContent = formatPrice(getByoUnitPrice());
     }
-    const hasNotes = Boolean(String(state.byo.notes || '').trim());
-    const hasMount = Boolean(state.byo.mount || state.byo.clampOnly);
-    const isReady = hasNotes && hasMount;
+    const hasIdentity = Boolean(
+      String(state.byo.brand || '').trim() ||
+      String(state.byo.model || '').trim() ||
+      String(state.byo.notes || '').trim()
+    );
+    const hasMount = Boolean(state.byo.desiredMountId || state.byo.clampOnly);
+    const isReady = hasIdentity && hasMount;
     if (addBtn) {
       addBtn.disabled = !isReady;
-      if (!hasNotes) {
-        addBtn.textContent = 'Enter Your Tool';
+      if (!hasIdentity) {
+        addBtn.textContent = 'Enter Tool Brand / Model';
       } else if (!hasMount) {
         addBtn.textContent = 'Select a Mount Style';
       } else {
         addBtn.textContent = `${state.byo.clampOnly ? 'Add Custom Clamp Only to Cart' : 'Add Custom Holster to Cart'} · ${formatPrice(getByoUnitPrice())}`;
       }
     }
+    if (chgBtn) {
+      chgBtn.disabled = !hasIdentity;
+    }
+    if (chgStatus) {
+      if (state.byo.challengeStatus) {
+        chgStatus.style.display = 'block';
+        chgStatus.className = `db-challenge-status ${state.byo.challengeStatus.ok ? 'is-ok' : 'is-err'}`;
+        chgStatus.textContent = state.byo.challengeStatus.message;
+      } else {
+        chgStatus.style.display = 'none';
+      }
+    }
+  }
+
+  async function submitDesignChallenge() {
+    const payload = buildCurrentChallengePayload();
+    const url = String(window.ULAW_BUILD_CHALLENGE_URL || '').trim();
+    const chgBtn = document.getElementById('db-byo-submit-challenge-btn');
+    if (chgBtn) chgBtn.disabled = true;
+
+    if (!url) {
+      state.byo.challengeStatus = {
+        ok: true,
+        message: `DesignChallenge.v1 prepared (${payload.challengeId}) — add to cart to attach automatically or configure Build API URL.`
+      };
+      renderBuildPage();
+      return payload;
+    }
+
+    try {
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      state.byo.challengeStatus = {
+        ok: true,
+        message: `Submitted Design Challenge ${payload.challengeId}. Our engineering queue will triage fitment.`
+      };
+    } catch (err) {
+      state.byo.challengeStatus = {
+        ok: false,
+        message: `Could not reach Build API (${err.message}). Challenge ${payload.challengeId} is still saved if you add to cart.`
+      };
+    }
+    renderBuildPage();
+    return payload;
   }
 
   function getShopifyVariantId() {
@@ -1127,7 +1510,8 @@
     loaded: false,
     enabled: false,
     lowThreshold: 5,
-    map: {}
+    map: {},
+    snapshot: { schemaVersion: 'v1', liveStockActive: false, generatedAt: '', byStockKey: {} }
   };
 
   function normalizeMountGroupForStock(mount) {
@@ -1208,7 +1592,7 @@
       if (sm) sizeCode = `${sm[1]}X${sm[2]}`;
     }
     if (!sizeCode && tool) {
-      const cfg = computeUlawConfiguration(tool);
+      const cfg = getToolDisplayConfig(tool);
       sizeCode = getStandardChannelCodeForConfig(cfg) || '';
     }
     if (sizeCode && STANDARD_CHANNEL_SIZES.has(sizeCode) && mountGroup) {
@@ -1336,22 +1720,52 @@
       stockState.map = map;
       stockState.enabled = true;
       stockState.loaded = true;
+      const byStockKey = {};
+      Object.keys(map).forEach(k => {
+        const av = map[k];
+        byStockKey[k] = {
+          available: av,
+          reserved: 0,
+          leadTimeDays: av > 0 ? 1 : 3,
+          status: av > 5 ? 'in_stock' : av > 0 ? 'low_stock' : 'made_to_order'
+        };
+      });
+      stockState.snapshot = { schemaVersion: 'v1', liveStockActive: true, generatedAt: new Date().toISOString(), byStockKey };
       return true;
     }
-    if (typeof payload === 'object' && payload.stock && typeof payload.stock === 'object') {
-      const nextMap = {};
-      Object.keys(payload.stock).forEach(k => {
-        const cleanKey = String(k || '').trim().toUpperCase();
-        if (!cleanKey) return;
-        const val = Number(payload.stock[k]);
-        nextMap[cleanKey] = Number.isFinite(val) && val > 0 ? Math.floor(val) : 0;
-      });
-      stockState.map = nextMap;
-      stockState.enabled = payload.enabled !== false;
-      const parsedLow = parseInt(payload.lowStockThreshold, 10);
-      stockState.lowThreshold = Number.isFinite(parsedLow) && parsedLow >= 0 ? parsedLow : 5;
-      stockState.loaded = true;
-      return true;
+    if (typeof payload === 'object') {
+      if (payload.schemaVersion === 'v1' && payload.byStockKey && typeof payload.byStockKey === 'object') {
+        const snap = normalizeStockSnapshot(payload);
+        stockState.snapshot = snap;
+        const nextMap = {};
+        Object.keys(snap.byStockKey).forEach(k => {
+          const entry = snap.byStockKey[k];
+          nextMap[String(k).toUpperCase()] = Math.max(0, Math.floor(Number(entry.available) || 0));
+        });
+        stockState.map = nextMap;
+        stockState.enabled = Boolean(snap.liveStockActive);
+        stockState.loaded = true;
+        return true;
+      }
+      if (payload.stock && typeof payload.stock === 'object') {
+        const nextMap = {};
+        Object.keys(payload.stock).forEach(k => {
+          const cleanKey = String(k || '').trim().toUpperCase();
+          if (!cleanKey) return;
+          const val = Number(payload.stock[k]);
+          nextMap[cleanKey] = Number.isFinite(val) && val > 0 ? Math.floor(val) : 0;
+        });
+        stockState.map = nextMap;
+        stockState.enabled = payload.enabled !== false;
+        const parsedLow = parseInt(payload.lowStockThreshold, 10);
+        stockState.lowThreshold = Number.isFinite(parsedLow) && parsedLow >= 0 ? parsedLow : 5;
+        stockState.loaded = true;
+        stockState.snapshot = normalizeStockSnapshot({
+          enabled: stockState.enabled,
+          rows: Object.keys(nextMap).map(k => ({ channelKey: k, available: nextMap[k] }))
+        });
+        return true;
+      }
     }
     return false;
   }
@@ -1394,7 +1808,7 @@
   }
 
   async function loadLiveChannelStock() {
-    const rawUrl = String(window.ULAW_STOCK_URL || '').trim();
+    const rawUrl = String(window.ULAW_STOCK_SNAPSHOT_URL || window.ULAW_STOCK_URL || '').trim();
     if (!rawUrl || typeof fetch !== 'function') return;
     const sep = rawUrl.includes('?') ? '&' : '?';
     const url = `${rawUrl}${sep}t=${Date.now()}`;
@@ -1522,7 +1936,14 @@
     }
 
     // Hidden property (underscore prefix) read by Shopify Flow / Apps Script to subtract ONLY stocked standard channels
-    props['_Channel Stock Key'] = computeChannelStockKeyForCartItem(item);
+    const resolvedStockKey = computeChannelStockKeyForCartItem(item);
+    props['_Channel Stock Key'] = resolvedStockKey;
+    if (!props['_ulaw_schema']) props['_ulaw_schema'] = 'v1';
+    if (!Object.prototype.hasOwnProperty.call(props, '_tool_id')) props['_tool_id'] = (item && item.toolId) || null;
+    if (!Object.prototype.hasOwnProperty.call(props, '_variant_key')) props['_variant_key'] = (item && item.variantKey) || null;
+    if (!Object.prototype.hasOwnProperty.call(props, '_mount_id')) props['_mount_id'] = (item && item.mountId) || null;
+    if (!Object.prototype.hasOwnProperty.call(props, '_clamp_only')) props['_clamp_only'] = isClampOnlyCartItem(item);
+    if (!props['_stock_key']) props['_stock_key'] = resolvedStockKey;
 
     return props;
   }
@@ -1593,53 +2014,66 @@
   }
 
   function addByoToCart() {
-    const { clampOnly, mount, notes } = state.byo;
+    const { clampOnly, desiredMountId, brand, model, notes } = state.byo;
     const cleanNotes = String(notes || '').trim();
-    if ((!mount && !clampOnly) || !cleanNotes) return;
+    const displayTool = [brand, model].filter(Boolean).join(' ').trim() || cleanNotes;
+    if ((!desiredMountId && !clampOnly) || !displayTool) return;
+    const mountObj = (typeof getMountById === 'function' && desiredMountId) ? getMountById(desiredMountId) : null;
+    const mountLabel = clampOnly ? 'Clamp Only' : (mountObj ? mountObj.label : (state.byo.mount || 'MOLLE / Laser-Cut PALS'));
     const configLabel = clampOnly ? 'Clamp Only' : 'Full Holster';
-    const mountLabel = clampOnly ? 'Clamp Only' : mount;
     const title = clampOnly ? 'Custom ULAW Clamp Only' : 'Custom ULAW Holster';
     const price = getByoUnitPrice();
-    const key = `byo-${clampOnly ? 'clamp' : 'full'}-${mountLabel.toLowerCase()}-${cleanNotes.toLowerCase()}`;
+    const challenge = buildCurrentChallengePayload();
+    const key = `byo-${clampOnly ? 'clamp' : 'full'}-${(desiredMountId || 'none')}-${displayTool.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
     const existing = state.cart.find(i => i.key === key);
     const stockKey = clampOnly ? 'PRINT_ON_DEMAND_CLAMP' : 'PRINT_ON_DEMAND_CUSTOM';
-    const shopifyProperties = {
+    const canonicalProps = buildCanonicalCartProperties({
+      product: null,
+      variant: null,
+      mount: clampOnly ? null : (mountObj || { id: desiredMountId || 'molle-std', stockMountKey: 'MOLLE' }),
+      clampOnly,
+      challenge
+    });
+    const shopifyProperties = Object.assign({
       'Custom Tool Request': 'Yes',
-      'Build Source': "Can't Find Your Tool",
+      'Build Source': "Can't Find Your Tool / Fit Issue",
       'Configuration': configLabel,
       'Mount Style': mountLabel,
-      'Tool (Brand / Model / Part #)': cleanNotes,
+      'Tool (Brand / Model / Part #)': displayTool,
       '_Channel Stock Key': stockKey
-    };
+    }, canonicalProps);
 
     let cartEntry = existing;
     if (existing) {
       existing.qty += 1;
       existing.isCustomTool = true;
-      existing.customToolInput = cleanNotes;
+      existing.mountId = clampOnly ? null : (desiredMountId || 'molle-std');
+      existing.customToolInput = displayTool;
       existing.customConfig = configLabel;
       existing.customMount = mountLabel;
-      existing.customBuildSource = "Can't Find Your Tool";
+      existing.customBuildSource = "Can't Find Your Tool / Fit Issue";
       existing.channelStockKey = stockKey;
       existing.shopifyProperties = shopifyProperties;
     } else {
       cartEntry = {
         key,
         toolId: null,
+        variantKey: null,
+        mountId: clampOnly ? null : (desiredMountId || 'molle-std'),
         title,
         brand: configLabel,
-        model: `· ${cleanNotes}`,
-        mpn: '',
+        model: `· ${displayTool}`,
+        mpn: challenge.sku || '',
         pouch: mountLabel,
         stamp: `BYO · ${configLabel} · ${mountLabel}`,
         price,
         qty: 1,
         isUlawHolster: true,
         isCustomTool: true,
-        customToolInput: cleanNotes,
+        customToolInput: displayTool,
         customConfig: configLabel,
         customMount: mountLabel,
-        customBuildSource: "Can't Find Your Tool",
+        customBuildSource: "Can't Find Your Tool / Fit Issue",
         channelStockKey: stockKey,
         shopifyProperties,
         image: DEFAULT_HOLSTER_IMAGE
@@ -1722,13 +2156,46 @@
   function openCatalogProduct(prod, fallbackQuery) {
     if (!prod) return;
     if (prod.action === 'product') {
+      const queryText = String(fallbackQuery !== undefined ? fallbackQuery : state.catalogQuery || '').trim();
       state.productReturnView = 'catalog';
+      state.activeCategoryChip = 'all';
       state.toolTypeName = prod.presetToolType || '';
       state.brand = '';
       state.toolId = '';
+      state.variantKey = '';
       state.clampOnly = false;
       state.mount = '';
+      state.mountId = '';
       state.customImage = null;
+
+      const typeObj = state.toolTypeName ? (TOOL_TYPES.find(t => t.name === state.toolTypeName) || null) : null;
+      const scopedPool = typeObj ? getToolsForType(typeObj) : TOOLS;
+      const pre = inferPreselectionFromQuery(queryText, {
+        searchTools,
+        scopedTools: scopedPool,
+        allTools: TOOLS,
+      });
+
+      if (pre.tool) {
+        state.toolTypeName = getToolTypeForTool(pre.tool).name;
+        state.activeCategoryChip = pre.tool.category || 'all';
+        state.brand = pre.tool.brand;
+        state.toolId = pre.tool.id;
+        state.variantKey = (pre.tool.variants && pre.tool.variants[0]) ? pre.tool.variants[0].variantKey : '';
+        state.pouchId = getDefaultPouchId(pre.tool);
+        state.heightOverride = 'auto';
+        state.customWidthMm = pre.tool.defaultChannelWidth || 45;
+      } else {
+        if (pre.brand) state.brand = pre.brand;
+        if (!state.toolTypeName && pre.category) state.activeCategoryChip = pre.category;
+      }
+
+      const prodSearchInput = document.getElementById('db-product-search-v1');
+      const prodSearchClear = document.getElementById('db-product-search-clear');
+      const displayQuery = pre.tool ? (pre.tool.displayName || `${pre.tool.brand} ${pre.tool.model}`) : queryText;
+      if (prodSearchInput) prodSearchInput.value = displayQuery;
+      if (prodSearchClear) prodSearchClear.classList.toggle('is-visible', Boolean(displayQuery));
+
       showView('product');
     } else if (prod.action === 'build') {
       state.productReturnView = 'catalog';
@@ -1843,7 +2310,7 @@
       card.addEventListener('click', () => {
         const id = card.getAttribute('data-catalog-id');
         const prod = CATALOG_PRODUCTS.find(p => p.id === id);
-        openCatalogProduct(prod, isFallbackCard ? trimmedQuery : '');
+        openCatalogProduct(prod, trimmedQuery);
       });
     });
   }
@@ -2180,35 +2647,41 @@
 
   function addToCart() {
     const cfg = getActiveConfig();
-    if (!cfg || (!state.clampOnly && !state.mount)) return;
+    if (!cfg) return;
     const { tool } = cfg;
     const isClampOnly = !!state.clampOnly;
-    const stockKey = computeChannelStockKeyForConfig(cfg, state.mount, isClampOnly);
-    const stockInfo = getChannelStockStatus(stockKey);
-    if (!stockInfo.inStock) {
-      renderProductPage();
-      return;
-    }
+    const mountObj = isClampOnly ? null : resolveMountObjFromState(tool);
+    if (!isClampOnly && !mountObj) return;
+
+    const stockKey = resolveStockKeyForSelection(cfg.variant, mountObj, isClampOnly);
     const unitPrice = getEffectiveProductPrice(cfg, isClampOnly);
-    const mountLabel = isClampOnly ? 'Clamp Only' : state.mount;
-    const key = `${cfg.sku}-${state.pouchId}-${isClampOnly ? 'clamp-only' : mountLabel.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
-    const activeImgSrc = state.customImage || getToolImageForMount(tool, isClampOnly ? '' : state.mount);
+    const mountLabel = isClampOnly ? 'Clamp Only' : mountObj.label;
+    const key = `${cfg.sku}-${cfg.variantKey}-${isClampOnly ? 'clamp-only' : mountObj.id}`;
+    const activeImgSrc = state.customImage || getToolImageForMount(tool, isClampOnly ? '' : mountObj.label);
     const existing = state.cart.find(i => i.key === key);
-    const shopifyProperties = {
+    const canonicalProps = buildCanonicalCartProperties({
+      product: tool,
+      variant: cfg.variant,
+      mount: mountObj,
+      clampOnly: isClampOnly
+    });
+    const shopifyProperties = Object.assign({
       'Configuration': isClampOnly ? 'Clamp Only (No Outer Channel)' : 'Full Holster (Clamp + Channel)',
       'Mount Style': mountLabel,
       'Tool Brand': tool.brand,
       'Tool Model': tool.model,
-      'Part Number': tool.mpn,
+      'Part Number': tool.mpn || '',
       'Channel': isClampOnly ? 'None (Clamp Only)' : cfg.pouch.name,
       'Holster Spec': isClampOnly ? `ULAW ${cfg.clampMark} (Clamp Only)` : `ULAW ${cfg.clampMark} · ${cfg.channelMark}`,
       '_Channel Stock Key': stockKey
-    };
+    }, canonicalProps);
 
     let cartEntry = existing;
     if (existing) {
       existing.qty += 1;
       existing.toolId = tool.id;
+      existing.variantKey = cfg.variantKey;
+      existing.mountId = mountObj ? mountObj.id : null;
       existing.price = unitPrice;
       existing.image = activeImgSrc;
       existing.channelStockKey = stockKey;
@@ -2217,6 +2690,8 @@
       cartEntry = {
         key,
         toolId: tool.id,
+        variantKey: cfg.variantKey,
+        mountId: mountObj ? mountObj.id : null,
         title: isClampOnly ? 'ULAW Clamp Only' : 'ULAW Holster',
         brand: tool.brand,
         model: tool.model,
@@ -2589,7 +3064,7 @@
           openBuildForQuery(trimmed, 'catalog');
         } else if (matches.length === 1) {
           e.preventDefault();
-          openCatalogProduct(matches[0], '');
+          openCatalogProduct(matches[0], trimmed);
         }
       }
     });
@@ -2644,8 +3119,48 @@
       renderBuildPage();
     });
 
+    document.getElementById('db-byo-source')?.addEventListener('change', (e) => {
+      state.byo.source = e.target.value || 'customer_byo';
+      state.byo.challengeStatus = null;
+      renderBuildPage();
+    });
+
+    document.getElementById('db-byo-brand')?.addEventListener('input', (e) => {
+      state.byo.brand = e.target.value;
+      state.byo.challengeStatus = null;
+      renderBuildPage();
+    });
+
+    document.getElementById('db-byo-model')?.addEventListener('input', (e) => {
+      state.byo.model = e.target.value;
+      state.byo.challengeStatus = null;
+      renderBuildPage();
+    });
+
+    document.getElementById('db-byo-sku')?.addEventListener('input', (e) => {
+      state.byo.sku = e.target.value;
+      state.byo.challengeStatus = null;
+    });
+
+    document.getElementById('db-byo-category')?.addEventListener('change', (e) => {
+      state.byo.category = e.target.value || 'Hand Tools';
+      state.byo.challengeStatus = null;
+    });
+
+    document.getElementById('db-byo-photo-url')?.addEventListener('input', (e) => {
+      state.byo.photoUrl = e.target.value;
+    });
+
+    document.getElementById('db-byo-symptoms')?.addEventListener('change', () => {
+      const checked = Array.from(document.querySelectorAll('#db-byo-symptoms input[type="checkbox"]:checked'))
+        .map(el => el.value);
+      state.byo.symptoms = checked;
+    });
+
     document.getElementById('db-byo-mount')?.addEventListener('change', (e) => {
-      state.byo.mount = e.target.value;
+      state.byo.desiredMountId = e.target.value;
+      const m = (typeof getMountById === 'function') ? getMountById(e.target.value) : null;
+      state.byo.mount = m ? m.label : e.target.value;
       renderBuildPage();
     });
 
@@ -2655,6 +3170,45 @@
     });
 
     document.getElementById('db-byo-add-btn')?.addEventListener('click', addByoToCart);
+    document.getElementById('db-byo-submit-challenge-btn')?.addEventListener('click', submitDesignChallenge);
+
+    const prodSearchInput = document.getElementById('db-product-search-v1');
+    const prodSearchClear = document.getElementById('db-product-search-clear');
+    if (prodSearchInput) {
+      prodSearchInput.addEventListener('input', (e) => updateProductAutocomplete(e.target.value));
+      prodSearchInput.addEventListener('focus', (e) => {
+        if (String(e.target.value || '').trim().length > 0) updateProductAutocomplete(e.target.value);
+      });
+      prodSearchInput.addEventListener('keydown', (e) => {
+        const len = state.productResults.length;
+        if (e.key === 'ArrowDown' && len) {
+          e.preventDefault();
+          state.productActiveIndex = (state.productActiveIndex + 1) % len;
+          refreshProductActiveItem();
+        } else if (e.key === 'ArrowUp' && len) {
+          e.preventDefault();
+          state.productActiveIndex = (state.productActiveIndex - 1 + len) % len;
+          refreshProductActiveItem();
+        } else if (e.key === 'Enter' && len) {
+          e.preventDefault();
+          const chosen = state.productResults[state.productActiveIndex] || state.productResults[0];
+          if (chosen) applyToolByIdOnProductPage(chosen.id);
+        } else if (e.key === 'Escape') {
+          closeProductAutocomplete();
+        }
+      });
+    }
+    if (prodSearchClear && prodSearchInput) {
+      prodSearchClear.addEventListener('click', () => {
+        prodSearchInput.value = '';
+        updateProductAutocomplete('');
+        prodSearchInput.focus();
+      });
+    }
+    document.addEventListener('click', (e) => {
+      const wrap = document.getElementById('db-product-search-wrap');
+      if (wrap && !wrap.contains(e.target)) closeProductAutocomplete();
+    });
 
     const searchInput = document.getElementById('db-search-input');
     const searchForm = document.getElementById('db-search-form');
@@ -2792,6 +3346,7 @@
     });
 
     document.getElementById('db-select-tool')?.addEventListener('change', (e) => {
+      state.activeCategoryChip = 'all';
       state.toolTypeName = e.target.value;
       state.brand = '';
       state.toolId = '';
@@ -2810,6 +3365,8 @@
       state.toolId = e.target.value;
       const match = TOOLS.find(t => t.id === state.toolId);
       if (match) {
+        state.brand = match.brand;
+        state.variantKey = (match.variants && match.variants[0]) ? match.variants[0].variantKey : '';
         state.pouchId = getDefaultPouchId(match);
         state.heightOverride = 'auto';
         state.customWidthMm = match.defaultChannelWidth || 45;
@@ -2820,6 +3377,8 @@
 
     document.getElementById('db-select-mount')?.addEventListener('change', (e) => {
       state.mount = e.target.value;
+      const m = MOUNTS.find(x => x.label === e.target.value || x.id === e.target.value);
+      state.mountId = m ? m.id : '';
       state.customImage = null;
       renderProductPage();
     });

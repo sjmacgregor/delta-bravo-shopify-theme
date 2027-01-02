@@ -1,0 +1,81 @@
+{
+  "schemaVersion": "v1",
+  "description": "Canonical ULAW Unified Mount Taxonomy shared across Build, Produce, and Sell.",
+  "mounts": [
+    {
+      "id": "mag-pouch",
+      "label": "Mag Pouch Insert",
+      "shortLabel": "Mag Pouch",
+      "description": "Friction-fit insert for standard 30/45/60 mm magazine pouches.",
+      "stockMountKey": "MAG_POUCH",
+      "inventoryMountSlug": "mag-pouch",
+      "legacyLabels": ["Mag Pouch Insert", "Mag Pouch"],
+      "molleWeave": 0,
+      "beltClipStyle": null,
+      "compatibleEnvelopes": [
+        "30x100",
+        "30x125",
+        "30x150",
+        "45x100",
+        "45x125",
+        "45x150",
+        "60x100",
+        "60x125",
+        "60x150",
+        "60x100_split-30-30",
+        "60x125_split-30-30",
+        "60x150_split-30-30"
+      ],
+      "standardOnly": true
+    },
+    {
+      "id": "molle-std",
+      "label": "MOLLE / Laser-Cut PALS",
+      "shortLabel": "MOLLE",
+      "description": "Standard HSGI 4-port 60-degree LCS/high-ride PALS weave (Molle_Weave=1).",
+      "stockMountKey": "MOLLE",
+      "inventoryMountSlug": "molle",
+      "legacyLabels": ["MOLLE", "Laser Cut MOLLE", "Micro MOLLE"],
+      "molleWeave": 1,
+      "beltClipStyle": null,
+      "standardOnly": false
+    },
+    {
+      "id": "molle-flush",
+      "label": "Flush-Top MOLLE (Sewn PALS)",
+      "shortLabel": "Flush MOLLE",
+      "description": "Flush-top fold-over 2-port weave for sewn PALS webbing (Molle_Weave=2).",
+      "stockMountKey": "MOLLE_FLUSH",
+      "inventoryMountSlug": "molle-flush",
+      "legacyLabels": ["Flush-Top MOLLE", "MOLLE Flush"],
+      "molleWeave": 2,
+      "beltClipStyle": null,
+      "standardOnly": false
+    },
+    {
+      "id": "belt-clip-std",
+      "label": "Belt Clip (Standard Weaver)",
+      "shortLabel": "Belt Clip",
+      "description": "Integral back-wall slot for Weaver C-1087-BLK spring-steel clip (max 1.5\" belt).",
+      "stockMountKey": "BELT_CLIP",
+      "inventoryMountSlug": "weaver-std",
+      "legacyLabels": ["Belt Clip", "Standard Belt Clip"],
+      "molleWeave": 0,
+      "beltClipStyle": "standard",
+      "standardOnly": false
+    },
+    {
+      "id": "belt-clip-wide",
+      "label": "Belt Clip (Wide Weaver 38mm)",
+      "shortLabel": "Wide Clip",
+      "description": "Integral slot for Wide Weaver 38.2 mm spring-steel clip (>= 48 mm outer width).",
+      "stockMountKey": "BELT_CLIP_WIDE",
+      "inventoryMountSlug": "weaver-wide",
+      "legacyLabels": ["Wide Belt Clip", "Belt Clip (Wide)"],
+      "molleWeave": 0,
+      "beltClipStyle": "wide",
+      "minOuterWidthMm": 48,
+      "standardOnly": false
+    }
+  ]
+}
