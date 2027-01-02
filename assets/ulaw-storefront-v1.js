@@ -134,6 +134,43 @@
     return props;
   }
 
+  function inferPreselectionFromQuery(query, opts) {
+    const q = String(query || '').trim();
+    const empty = { matched: false, hits: [], tool: null, brand: '', category: '' };
+    if (!q) return empty;
+
+    const allTools = (opts && Array.isArray(opts.allTools)) ? opts.allTools : [];
+    const scopedTools = (opts && Array.isArray(opts.scopedTools)) ? opts.scopedTools : [];
+    const searchFn = (opts && typeof opts.searchTools === 'function') ? opts.searchTools : null;
+
+    let hits = searchFn
+      ? searchFn(q)
+      : allTools.filter(function (t) {
+          const hay = [
+            t.brand, t.model, t.displayName, t.mpn, t.category, t.toolType,
+            (t.aliases || []).join(' '), (t.searchTokens || []).join(' ')
+          ].join(' ').toLowerCase();
+          return q.toLowerCase().split(/\s+/).filter(Boolean).every(function (tk) { return hay.includes(tk); });
+        });
+
+    if (scopedTools.length > 0 && hits.length > 0) {
+      const scopedIds = new Set(scopedTools.map(function (t) { return t.id; }));
+      const scopedHits = hits.filter(function (t) { return scopedIds.has(t.id); });
+      if (scopedHits.length > 0) hits = scopedHits;
+    }
+
+    if (!hits.length) return empty;
+    const uniqueBrands = Array.from(new Set(hits.map(function (t) { return t.brand; }).filter(Boolean)));
+    const uniqueCategories = Array.from(new Set(hits.map(function (t) { return t.category; }).filter(Boolean)));
+    return {
+      matched: true,
+      hits: hits,
+      tool: hits.length === 1 ? hits[0] : null,
+      brand: uniqueBrands.length === 1 ? uniqueBrands[0] : '',
+      category: uniqueCategories.length === 1 ? uniqueCategories[0] : '',
+    };
+  }
+
   return {
     getPairedLaneVariants,
     resolveStockKeyForSelection,
@@ -141,5 +178,6 @@
     resolveFulfillmentBadge,
     buildDesignChallengeV1,
     buildCanonicalCartProperties,
+    inferPreselectionFromQuery,
   };
 });

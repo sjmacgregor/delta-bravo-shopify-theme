@@ -30,6 +30,7 @@
   const resolveFulfillmentBadge = SF_V1.resolveFulfillmentBadge || (() => ({ code: 'made_to_order', label: 'Made to Order', tone: 'neutral', inStock: true }));
   const buildDesignChallengeV1 = SF_V1.buildDesignChallengeV1 || ((i) => Object.assign({ schemaVersion: 'v1' }, i));
   const buildCanonicalCartProperties = SF_V1.buildCanonicalCartProperties || (() => ({ _ulaw_schema: 'v1' }));
+  const inferPreselectionFromQuery = SF_V1.inferPreselectionFromQuery || (() => ({ matched: false, hits: [], tool: null, brand: '', category: '' }));
 
   function isCustomChannelTool(tool) {
     if (typeof catalogIsCustomChannelTool === 'function') {
@@ -586,6 +587,34 @@
     }
     state.productResults = matches;
     state.productActiveIndex = matches.length ? 0 : -1;
+
+    // Auto-populate unambiguous Tool/Brand/Category menus live as the user types
+    if (matches.length > 0) {
+      const pre = inferPreselectionFromQuery(state.productQuery, {
+        searchTools: () => matches,
+        scopedTools: matches,
+        allTools: matches,
+      });
+      if (pre.tool) {
+        const typeObj = getToolTypeForTool(pre.tool);
+        state.activeCategoryChip = pre.tool.category || 'all';
+        state.toolTypeName = typeObj.name;
+        state.brand = pre.tool.brand;
+        state.toolId = pre.tool.id;
+        state.variantKey = (pre.tool.variants && pre.tool.variants[0]) ? pre.tool.variants[0].variantKey : '';
+        state.pouchId = getDefaultPouchId(pre.tool);
+        state.heightOverride = 'auto';
+        state.customWidthMm = pre.tool.defaultChannelWidth || 45;
+        state.customImage = null;
+        renderProductPage();
+      } else if (pre.brand) {
+        state.brand = pre.brand;
+        if (pre.category) state.activeCategoryChip = pre.category;
+        const uniqueTypes = Array.from(new Set(matches.map(t => getToolTypeForTool(t).name)));
+        if (uniqueTypes.length === 1) state.toolTypeName = uniqueTypes[0];
+        renderProductPage();
+      }
+    }
 
     if (!matches.length) {
       listEl.innerHTML = `
@@ -2124,13 +2153,46 @@
   function openCatalogProduct(prod, fallbackQuery) {
     if (!prod) return;
     if (prod.action === 'product') {
+      const queryText = String(fallbackQuery !== undefined ? fallbackQuery : state.catalogQuery || '').trim();
       state.productReturnView = 'catalog';
+      state.activeCategoryChip = 'all';
       state.toolTypeName = prod.presetToolType || '';
       state.brand = '';
       state.toolId = '';
+      state.variantKey = '';
       state.clampOnly = false;
       state.mount = '';
+      state.mountId = '';
       state.customImage = null;
+
+      const typeObj = state.toolTypeName ? (TOOL_TYPES.find(t => t.name === state.toolTypeName) || null) : null;
+      const scopedPool = typeObj ? getToolsForType(typeObj) : TOOLS;
+      const pre = inferPreselectionFromQuery(queryText, {
+        searchTools,
+        scopedTools: scopedPool,
+        allTools: TOOLS,
+      });
+
+      if (pre.tool) {
+        state.toolTypeName = getToolTypeForTool(pre.tool).name;
+        state.activeCategoryChip = pre.tool.category || 'all';
+        state.brand = pre.tool.brand;
+        state.toolId = pre.tool.id;
+        state.variantKey = (pre.tool.variants && pre.tool.variants[0]) ? pre.tool.variants[0].variantKey : '';
+        state.pouchId = getDefaultPouchId(pre.tool);
+        state.heightOverride = 'auto';
+        state.customWidthMm = pre.tool.defaultChannelWidth || 45;
+      } else {
+        if (pre.brand) state.brand = pre.brand;
+        if (!state.toolTypeName && pre.category) state.activeCategoryChip = pre.category;
+      }
+
+      const prodSearchInput = document.getElementById('db-product-search-v1');
+      const prodSearchClear = document.getElementById('db-product-search-clear');
+      const displayQuery = pre.tool ? (pre.tool.displayName || `${pre.tool.brand} ${pre.tool.model}`) : queryText;
+      if (prodSearchInput) prodSearchInput.value = displayQuery;
+      if (prodSearchClear) prodSearchClear.classList.toggle('is-visible', Boolean(displayQuery));
+
       showView('product');
     } else if (prod.action === 'build') {
       state.productReturnView = 'catalog';
@@ -2245,7 +2307,7 @@
       card.addEventListener('click', () => {
         const id = card.getAttribute('data-catalog-id');
         const prod = CATALOG_PRODUCTS.find(p => p.id === id);
-        openCatalogProduct(prod, isFallbackCard ? trimmedQuery : '');
+        openCatalogProduct(prod, trimmedQuery);
       });
     });
   }
@@ -2999,7 +3061,7 @@
           openBuildForQuery(trimmed, 'catalog');
         } else if (matches.length === 1) {
           e.preventDefault();
-          openCatalogProduct(matches[0], '');
+          openCatalogProduct(matches[0], trimmed);
         }
       }
     });

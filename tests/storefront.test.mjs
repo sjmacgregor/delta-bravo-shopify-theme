@@ -222,3 +222,41 @@ test('all catalog tools map cleanly into TOOL_TYPES and autocomplete uses click 
   assert.match(appSrc, /el\.addEventListener\('click',\s*\(e\)\s*=>\s*\{\s*e\.preventDefault\(\);\s*e\.stopPropagation\(\);\s*applyToolByIdOnProductPage/);
   assert.match(appSrc, /modelSelect\.value = state\.toolId \|\| '';/);
 });
+
+test('inferPreselectionFromQuery auto-populates unambiguous tool/brand/category and Capacity is independent of mount', () => {
+  const prePicaDry = sf.inferPreselectionFromQuery('pica dry', {
+    searchTools: catalog.searchTools,
+    allTools: catalog.TOOLS,
+  });
+  assert.equal(prePicaDry.tool?.id, 'pencil/pica/3030_dry_longlife');
+  assert.equal(prePicaDry.brand, 'Pica');
+  assert.equal(prePicaDry.category, 'Markers & Pencils');
+
+  const prePica = sf.inferPreselectionFromQuery('pica', {
+    searchTools: catalog.searchTools,
+    allTools: catalog.TOOLS,
+  });
+  assert.equal(prePica.tool, null);
+  assert.equal(prePica.brand, 'Pica');
+  assert.equal(prePica.category, 'Markers & Pencils');
+
+  const preFastback = sf.inferPreselectionFromQuery('fastback', {
+    searchTools: catalog.searchTools,
+    allTools: catalog.TOOLS,
+  });
+  assert.equal(preFastback.tool, null);
+  assert.equal(preFastback.brand, 'Milwaukee');
+  assert.equal(preFastback.category, 'Utility & Folding Knives');
+
+  const preCobra = sf.inferPreselectionFromQuery('cobra 180', {
+    searchTools: catalog.searchTools,
+    allTools: catalog.TOOLS,
+  });
+  assert.equal(preCobra.tool?.id, 'beta/knipex-cobra-180');
+  assert.equal(preCobra.brand, 'Knipex');
+
+  const appSrc = fs.readFileSync(path.join(ROOT, 'assets/ulaw-app.js'), 'utf8');
+  assert.match(appSrc, /openCatalogProduct\(prod,\s*trimmedQuery\);/);
+  assert.match(appSrc, /openCatalogProduct\(matches\[0\],\s*trimmed\);/);
+  assert.match(appSrc, /const paired = getPairedLaneVariants\(activeTool\);\s*if \(laneField && laneToggle\)\s*\{\s*if \(paired\.hasPair\)\s*\{/);
+});
