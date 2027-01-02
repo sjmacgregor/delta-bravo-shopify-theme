@@ -115,11 +115,27 @@
       name: 'Wood Chisel',
       category: 'Woodworking & Chisels',
       keywords: ['chisel', 'chisels', 'wood chisel', 'bevel-edge', 'buck bros', 'narex']
+    },
+    {
+      name: 'Fastener Dispenser',
+      category: 'Fastener Dispensers',
+      keywords: ['fastener', 'dispenser', 'screw', 'screws', 'nail', 'nails', 'pez', 'elevator', 'clamshell', 'flex-jaw']
+    },
+    {
+      name: 'Accessory',
+      category: 'Accessories',
+      keywords: ['accessory', 'accessories', 'release button', 'button', 'bushing', 'clip']
     }
   ];
 
   function getToolTypeForTool(tool) {
     if (!tool) return TOOL_TYPES[0];
+    if (tool.category === 'Fastener Dispensers' || tool.toolType === 'dispenser') {
+      return TOOL_TYPES.find(t => t.name === 'Fastener Dispenser') || TOOL_TYPES[0];
+    }
+    if (tool.category === 'Accessories' || tool.toolType === 'accessory') {
+      return TOOL_TYPES.find(t => t.name === 'Accessory') || TOOL_TYPES[0];
+    }
     const m = (tool.model || '').toLowerCase();
     if (tool.category === 'Hammers' || tool.isHammer || m.includes('hammer')) {
       return TOOL_TYPES.find(t => t.name === 'Hammer') || TOOL_TYPES[0];
@@ -555,7 +571,7 @@
     const listEl = document.getElementById('db-product-autocomplete');
     if (!wrap || !listEl) return;
 
-    if (!hasText && state.activeCategoryChip === 'all') {
+    if (!hasText) {
       wrap.classList.remove('is-open');
       state.productResults = [];
       state.productActiveIndex = -1;
@@ -580,8 +596,13 @@
         </div>
       `;
       wrap.classList.add('is-open');
-      listEl.querySelector('[data-action="byo"]')?.addEventListener('mousedown', (e) => {
+      const byoItem = listEl.querySelector('[data-action="byo"]');
+      byoItem?.addEventListener('mousedown', (e) => {
         e.preventDefault();
+      });
+      byoItem?.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
         openBuildForQuery(state.productQuery, 'product');
       });
       return;
@@ -608,6 +629,10 @@
     listEl.querySelectorAll('.db-ac-item[data-tool-id]').forEach(el => {
       el.addEventListener('mousedown', (e) => {
         e.preventDefault();
+      });
+      el.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
         applyToolByIdOnProductPage(el.getAttribute('data-tool-id'));
       });
       el.addEventListener('mouseenter', () => {
@@ -621,6 +646,7 @@
     const tool = TOOLS.find(t => t.id === toolId);
     if (!tool) return;
     const typeObj = getToolTypeForTool(tool);
+    state.activeCategoryChip = tool.category || 'all';
     state.toolTypeName = typeObj.name;
     state.brand = tool.brand;
     state.toolId = tool.id;
@@ -764,14 +790,46 @@
   // ULAW PRODUCT PAGE (TOOL SEARCH + BRAND POP-DOWN + MODEL POP-DOWN ONLY)
   // ==========================================================================
   function renderProductPage() {
-    const cfg = getActiveConfig();
-    const selectedTypeObj = state.toolTypeName ? (TOOL_TYPES.find(t => t.name === state.toolTypeName) || null) : null;
+    // Resolve active type/category pool and auto-selection FIRST so image, title, price, and selects stay synced
+    const typeObj = state.toolTypeName ? (TOOL_TYPES.find(t => t.name === state.toolTypeName) || null) : null;
+    if (!typeObj) {
+      state.toolTypeName = '';
+    }
+    const selectedTypeObj = typeObj;
     const hasCategoryChip = Boolean(state.activeCategoryChip && state.activeCategoryChip !== 'all');
-    const selectedTypeTools = selectedTypeObj
-      ? getToolsForType(selectedTypeObj)
+    const hasActivePool = Boolean(typeObj || hasCategoryChip);
+    const toolsInType = typeObj
+      ? getToolsForType(typeObj)
       : hasCategoryChip
         ? TOOLS.filter(t => t.category === state.activeCategoryChip)
         : [];
+    const selectedTypeTools = toolsInType;
+    const availableBrands = hasActivePool ? Array.from(new Set(toolsInType.map(t => t.brand))) : [];
+    if (!hasActivePool || (state.brand && !availableBrands.includes(state.brand))) {
+      state.brand = '';
+      state.toolId = '';
+    }
+    if (hasActivePool && !state.brand && availableBrands.length === 1) {
+      state.brand = availableBrands[0];
+    }
+    if (hasActivePool && state.brand) {
+      const brandToolsEarly = toolsInType.filter(t => t.brand === state.brand);
+      if (state.toolId && !brandToolsEarly.some(t => t.id === state.toolId)) {
+        state.toolId = '';
+      }
+      if (!state.toolId && brandToolsEarly.length === 1) {
+        const singleTool = brandToolsEarly[0];
+        state.toolId = singleTool.id;
+        state.variantKey = (singleTool.variants && singleTool.variants[0]) ? singleTool.variants[0].variantKey : '';
+        state.pouchId = getDefaultPouchId(singleTool);
+        state.heightOverride = 'auto';
+        state.customWidthMm = singleTool.defaultChannelWidth || 45;
+      }
+    } else if (!hasActivePool) {
+      state.toolId = '';
+    }
+
+    const cfg = getActiveConfig();
     const typePreviewTool = selectedTypeTools[0] || null;
     const previewTool = cfg ? cfg.tool : typePreviewTool;
     const disallowMagPouchEarly = previewTool
@@ -874,10 +932,6 @@
     }
 
     // Tool Pop-Down
-    const typeObj = state.toolTypeName ? (TOOL_TYPES.find(t => t.name === state.toolTypeName) || null) : null;
-    if (!typeObj) {
-      state.toolTypeName = '';
-    }
     const toolSelect = document.getElementById('db-select-tool');
     if (toolSelect) {
       toolSelect.innerHTML = `
@@ -886,28 +940,16 @@
           <option value="${escapeHtml(t.name)}" ${typeObj && t.name === typeObj.name ? 'selected' : ''}>${escapeHtml(t.name)}</option>
         `).join('')}
       `;
+      toolSelect.value = typeObj ? typeObj.name : '';
       toolSelect.classList.toggle('is-placeholder', !typeObj);
     }
 
     // Brand Pop-Down (filtered by Tool Type or selected Category Chip)
-    const hasActivePool = Boolean(typeObj || hasCategoryChip);
-    const toolsInType = typeObj
-      ? getToolsForType(typeObj)
-      : hasCategoryChip
-        ? TOOLS.filter(t => t.category === state.activeCategoryChip)
-        : [];
-    const availableBrands = hasActivePool ? Array.from(new Set(toolsInType.map(t => t.brand))) : [];
-    if (!hasActivePool || (state.brand && !availableBrands.includes(state.brand))) {
-      state.brand = '';
-      state.toolId = '';
-    }
-    if (hasActivePool && !state.brand && availableBrands.length === 1) {
-      state.brand = availableBrands[0];
-    }
     const brandSelect = document.getElementById('db-select-brand');
     if (brandSelect) {
       if (!hasActivePool) {
         brandSelect.innerHTML = `<option value="" disabled selected>Select Brand</option>`;
+        brandSelect.value = '';
         brandSelect.disabled = true;
         brandSelect.classList.add('is-placeholder');
       } else {
@@ -917,42 +959,37 @@
             <option value="${escapeHtml(b)}" ${b === state.brand ? 'selected' : ''}>${escapeHtml(b)}</option>
           `).join('')}
         `;
+        brandSelect.value = state.brand || '';
         brandSelect.disabled = false;
         brandSelect.classList.toggle('is-placeholder', !state.brand);
       }
     }
 
-    // Model Pop-Down (filtered by Tool Type/Category + Brand)
+    // Model Pop-Down (enabled whenever a Tool Type or Category Chip is active)
     const modelSelect = document.getElementById('db-select-model');
     if (modelSelect) {
-      if (!hasActivePool || !state.brand) {
+      if (!hasActivePool) {
         state.toolId = '';
         modelSelect.innerHTML = `<option value="" disabled selected>Select Model</option>`;
+        modelSelect.value = '';
         modelSelect.disabled = true;
         modelSelect.classList.add('is-placeholder');
       } else {
-        let brandTools = toolsInType.filter(t => t.brand === state.brand);
-        if (!brandTools.length) {
-          brandTools = TOOLS.filter(t => t.brand === state.brand);
-        }
-        if (state.toolId && !brandTools.some(t => t.id === state.toolId)) {
+        const modelPool = state.brand
+          ? toolsInType.filter(t => t.brand === state.brand)
+          : toolsInType;
+        if (state.toolId && !modelPool.some(t => t.id === state.toolId)) {
           state.toolId = '';
-        }
-        if (!state.toolId && brandTools.length === 1) {
-          const singleTool = brandTools[0];
-          state.toolId = singleTool.id;
-          state.pouchId = getDefaultPouchId(singleTool);
-          state.heightOverride = 'auto';
-          state.customWidthMm = singleTool.defaultChannelWidth || 45;
         }
         modelSelect.innerHTML = `
           <option value="" disabled ${!state.toolId ? 'selected' : ''}>Select Model</option>
-          ${brandTools.map(t => `
+          ${modelPool.map(t => `
             <option value="${t.id}" ${t.id === state.toolId ? 'selected' : ''}>
-              ${escapeHtml(t.model)}
+              ${escapeHtml(state.brand ? t.model : `${t.brand} — ${t.model}`)}
             </option>
           `).join('')}
         `;
+        modelSelect.value = state.toolId || '';
         modelSelect.disabled = false;
         modelSelect.classList.toggle('is-placeholder', !state.toolId);
       }
@@ -3075,7 +3112,7 @@
     if (prodSearchInput) {
       prodSearchInput.addEventListener('input', (e) => updateProductAutocomplete(e.target.value));
       prodSearchInput.addEventListener('focus', (e) => {
-        if (e.target.value || state.activeCategoryChip !== 'all') updateProductAutocomplete(e.target.value);
+        if (String(e.target.value || '').trim().length > 0) updateProductAutocomplete(e.target.value);
       });
       prodSearchInput.addEventListener('keydown', (e) => {
         const len = state.productResults.length;
@@ -3263,6 +3300,7 @@
       state.toolId = e.target.value;
       const match = TOOLS.find(t => t.id === state.toolId);
       if (match) {
+        state.brand = match.brand;
         state.variantKey = (match.variants && match.variants[0]) ? match.variants[0].variantKey : '';
         state.pouchId = getDefaultPouchId(match);
         state.heightOverride = 'auto';

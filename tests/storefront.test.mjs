@@ -205,3 +205,20 @@ test('product search dropdown is visible when open and Markers & Pencils / Pica 
   assert.ok(picaModels.includes('marker/pica/990_visor_permanent'), 'Expected Pica Visor');
   assert.ok(picaModels.includes('pencil/pica/3030_dry_longlife'), 'Expected Pica Dry under Markers & Pencils');
 });
+
+test('all catalog tools map cleanly into TOOL_TYPES and autocomplete uses click (no mousedown click-through)', () => {
+  const appSrc = fs.readFileSync(path.join(ROOT, 'assets/ulaw-app.js'), 'utf8');
+  const fnBlock = appSrc.slice(appSrc.indexOf('const TOOL_TYPES = ['), appSrc.indexOf('function matchesSearchToken'));
+  const helper = new Function('TOOLS', `${fnBlock}; return { TOOL_TYPES, getToolTypeForTool, getToolsForType };`)(catalog.TOOLS);
+
+  const missing = catalog.TOOLS.filter(t => {
+    const tt = helper.getToolTypeForTool(t);
+    const pool = helper.getToolsForType(tt);
+    return !pool.some(x => x.id === t.id);
+  });
+  assert.equal(missing.length, 0, `Tools missing from TOOL_TYPES pool: ${missing.map(m => m.id).join(', ')}`);
+
+  assert.match(appSrc, /if \(!hasText\)\s*\{\s*wrap\.classList\.remove\('is-open'\);/);
+  assert.match(appSrc, /el\.addEventListener\('click',\s*\(e\)\s*=>\s*\{\s*e\.preventDefault\(\);\s*e\.stopPropagation\(\);\s*applyToolByIdOnProductPage/);
+  assert.match(appSrc, /modelSelect\.value = state\.toolId \|\| '';/);
+});
