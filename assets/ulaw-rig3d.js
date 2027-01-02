@@ -342,8 +342,8 @@ window.ULAW_RIG_BUILDER = (function () {
         const isWide = w >= 45;
         const fallbackPrice = isWide ? (h >= 125 ? 11 : 10) : (h >= 125 ? 9 : 8);
         const shape = inferToolShape(`${tool.category} ${tool.model} ${tool.presetName || ''}`);
-        const cfg = (typeof cat.computeUlawConfiguration === 'function')
-          ? cat.computeUlawConfiguration(tool)
+        const cfg = (typeof cat.getToolDisplayConfig === 'function')
+          ? cat.getToolDisplayConfig(tool)
           : null;
         const price = cfg ? cfg.unitPrice : ((shape === 'tape' || shape === 'hammer' || shape === 'pipecutter') ? 15 : fallbackPrice);
         const effW = cfg ? cfg.channelWidth : w;

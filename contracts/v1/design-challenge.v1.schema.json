@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ulaw.local/contracts/v1/design-challenge.v1.schema.json",
+  "title": "ULAW Design Challenge v1 (Sell/Produce -> Build)",
+  "type": "object",
+  "required": [
+    "schemaVersion",
+    "challengeId",
+    "source",
+    "brand",
+    "model",
+    "category",
+    "symptoms",
+    "notes"
+  ],
+  "properties": {
+    "schemaVersion": { "const": "v1" },
+    "challengeId": { "type": "string" },
+    "source": {
+      "enum": ["customer_byo", "customer_fit", "shop_floor_print", "backlog"]
+    },
+    "brand": { "type": "string" },
+    "model": { "type": "string" },
+    "sku": { "type": ["string", "null"] },
+    "category": { "type": "string" },
+    "desiredMountId": {
+      "type": ["string", "null"],
+      "enum": [
+        "mag-pouch",
+        "molle-std",
+        "molle-flush",
+        "belt-clip-std",
+        "belt-clip-wide",
+        null
+      ]
+    },
+    "symptoms": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "photoUrl": { "type": ["string", "null"] },
+    "orderId": { "type": ["string", "null"] },
+    "notes": { "type": "string" },
+    "createdAt": { "type": ["string", "null"] }
+  }
+}

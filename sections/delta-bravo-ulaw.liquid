@@ -24,6 +24,8 @@
     assign contact_email = 'ulawtools@gmail.com'
   endif
   assign channel_stock_url = section.settings.channel_stock_url | strip
+  assign stock_snapshot_url = section.settings.stock_snapshot_url | strip
+  assign build_challenge_url = section.settings.build_challenge_url | strip
 %}
 
 <div class="db-shopify-wrapper is-home-view{% unless show_product_images %} db-no-images{% endunless %}" data-shopify-variant-id="{{ active_variant_id }}" data-show-images="{{ show_product_images }}">
@@ -157,29 +159,61 @@
           </div>
 
           <div class="db-field">
-            <label class="db-label" for="db-select-tool">Tool</label>
-            <select id="db-select-tool" class="db-select"></select>
+            <label class="db-label" for="db-product-search-v1">Find Your Tool</label>
+            <div class="db-search-v1-wrap" id="db-product-search-wrap">
+              <input
+                type="search"
+                id="db-product-search-v1"
+                class="db-input"
+                placeholder="Search brand, model, MPN, alias, or tool type..."
+                autocomplete="off"
+                aria-label="Search tools"
+              />
+              <button type="button" class="db-search-v1-clear" id="db-product-search-clear" aria-label="Clear search">&times;</button>
+              <div class="db-autocomplete" id="db-product-autocomplete" role="listbox" aria-label="Matching tools"></div>
+            </div>
           </div>
 
-          <div class="db-field">
-            <label class="db-label" for="db-select-brand">Brand</label>
-            <select id="db-select-brand" class="db-select"></select>
-          </div>
+          <div class="db-cat-chips" id="db-category-chips" role="group" aria-label="Filter by tool category"></div>
 
-          <div class="db-field">
-            <label class="db-label" for="db-select-model">Model</label>
-            <select id="db-select-model" class="db-select"></select>
+          <details class="db-secondary-filters" id="db-secondary-filters" open>
+            <summary class="db-secondary-filters__summary">Browse by Type / Brand / Model</summary>
+            <div class="db-secondary-filters__body">
+              <div class="db-field">
+                <label class="db-label" for="db-select-tool">Tool</label>
+                <select id="db-select-tool" class="db-select"></select>
+              </div>
+
+              <div class="db-field">
+                <label class="db-label" for="db-select-brand">Brand</label>
+                <select id="db-select-brand" class="db-select"></select>
+              </div>
+
+              <div class="db-field">
+                <label class="db-label" for="db-select-model">Model</label>
+                <select id="db-select-model" class="db-select"></select>
+              </div>
+            </div>
+          </details>
+
+          <div class="db-field" id="db-lane-field" style="display:none;">
+            <span class="db-label">Capacity</span>
+            <div class="db-lane-toggle" id="db-lane-toggle" role="group" aria-label="Tool capacity">
+              <button type="button" class="db-lane-toggle__btn is-active" data-lane="1" aria-pressed="true">1-Tool (1L)</button>
+              <button type="button" class="db-lane-toggle__btn" data-lane="2" aria-pressed="false">2-Tool (2L)</button>
+            </div>
           </div>
 
           <div class="db-field" id="db-mount-field">
             <label class="db-label" for="db-select-mount">Mount Style</label>
-            <select id="db-select-mount" class="db-select">
+            <div class="db-mount-cards" id="db-mount-cards" role="radiogroup" aria-label="Mount style"></div>
+            <select id="db-select-mount" class="db-select db-mount-select-sync" aria-hidden="true" tabindex="-1">
               <option value="" disabled selected>Select Mount Style</option>
               <option value="Mag Pouch Insert">Mag Pouch Insert</option>
-              <option value="Laser Cut MOLLE">Laser Cut MOLLE</option>
-              <option value="Micro MOLLE">Micro MOLLE</option>
-              <option value="MOLLE">MOLLE</option>
-              <option value="Belt Clip">Belt Clip</option>
+              <option value="MOLLE / Laser-Cut PALS">MOLLE / Laser-Cut PALS</option>
+              <option value="Flush-Top MOLLE (Sewn PALS)">Flush-Top MOLLE (Sewn PALS)</option>
+              <option value="Belt Clip (Standard Weaver)">Belt Clip (Standard Weaver)</option>
+              <option value="Belt Clip (Wide Weaver 38mm)">Belt Clip (Wide Weaver 38mm)</option>
             </select>
           </div>
 
@@ -239,8 +273,8 @@
         <div class="db-config-card">
           <div class="db-product-header">
             <div>
-              <h1 class="db-product-title">Can't Find Your Tool?</h1>
-              <p class="db-build-subtitle">Enter your tool details below and we'll custom-fit a ULAW holster for it.</p>
+              <h1 class="db-product-title">Can't Find Your Tool / Fit Issue</h1>
+              <p class="db-build-subtitle">Submit a structured Design Challenge — we'll triage fitment and engineer a custom ULAW holster.</p>
             </div>
             <span class="db-product-price" id="db-byo-price">$15</span>
           </div>
@@ -250,19 +284,73 @@
           </div>
 
           <div class="db-field">
-            <label class="db-label" for="db-byo-notes">Tool</label>
-            <input type="text" id="db-byo-notes" class="db-input" placeholder="Brand + Model or Part #" />
+            <label class="db-label" for="db-byo-source">Request Type</label>
+            <select id="db-byo-source" class="db-select">
+              <option value="customer_byo" selected>Tool Not Listed (New Fit Request)</option>
+              <option value="customer_fit">Existing Holster Fit Issue</option>
+            </select>
+          </div>
+
+          <div class="db-byo-grid">
+            <div class="db-field">
+              <label class="db-label" for="db-byo-brand">Brand</label>
+              <input type="text" id="db-byo-brand" class="db-input" placeholder="e.g. Milwaukee, Knipex" />
+            </div>
+            <div class="db-field">
+              <label class="db-label" for="db-byo-model">Model</label>
+              <input type="text" id="db-byo-model" class="db-input" placeholder="e.g. Fastback 1505" />
+            </div>
+          </div>
+
+          <div class="db-byo-grid">
+            <div class="db-field">
+              <label class="db-label" for="db-byo-sku">SKU / Part # (optional)</label>
+              <input type="text" id="db-byo-sku" class="db-input" placeholder="e.g. 48-22-1505" />
+            </div>
+            <div class="db-field">
+              <label class="db-label" for="db-byo-category">Category</label>
+              <select id="db-byo-category" class="db-select">
+                <option value="Screwdrivers">Screwdrivers</option>
+                <option value="Pliers & Wrenches">Pliers &amp; Wrenches</option>
+                <option value="Utility & Folding Knives">Utility &amp; Folding Knives</option>
+                <option value="Markers & Pencils">Markers &amp; Pencils</option>
+                <option value="Multi-Tools">Multi-Tools</option>
+                <option value="Tape Measures & Levels">Tape Measures &amp; Levels</option>
+                <option value="Hammers">Hammers</option>
+                <option value="Pipe Cutters">Pipe Cutters</option>
+                <option value="Fastener Dispensers">Fastener Dispensers</option>
+                <option value="Hand Tools" selected>Other Hand Tools</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="db-field">
+            <label class="db-label" for="db-byo-notes">Notes / Measurements</label>
+            <input type="text" id="db-byo-notes" class="db-input" placeholder="Handle width, depth, belt style, or fit issue details..." />
           </div>
 
           <div class="db-field" id="db-byo-mount-field">
-            <label class="db-label" for="db-byo-mount">Mount Style</label>
+            <label class="db-label" for="db-byo-mount">Desired Mount Style</label>
             <select id="db-byo-mount" class="db-select">
               <option value="" disabled selected>Select Mount Style</option>
-              <option value="Laser Cut MOLLE">Laser Cut MOLLE</option>
-              <option value="Micro MOLLE">Micro MOLLE</option>
-              <option value="MOLLE">MOLLE</option>
-              <option value="Belt Clip">Belt Clip</option>
             </select>
+          </div>
+
+          <div class="db-field">
+            <span class="db-label">Symptoms</span>
+            <div class="db-symptom-grid" id="db-byo-symptoms">
+              <label class="db-symptom-chip"><input type="checkbox" value="missing_tool" checked /> Missing tool</label>
+              <label class="db-symptom-chip"><input type="checkbox" value="too_tight" /> Too tight</label>
+              <label class="db-symptom-chip"><input type="checkbox" value="too_loose" /> Too loose</label>
+              <label class="db-symptom-chip"><input type="checkbox" value="jam" /> Jams on draw</label>
+              <label class="db-symptom-chip"><input type="checkbox" value="interference" /> Mount interference</label>
+              <label class="db-symptom-chip"><input type="checkbox" value="other" /> Other</label>
+            </div>
+          </div>
+
+          <div class="db-field">
+            <label class="db-label" for="db-byo-photo-url">Photo URL (optional)</label>
+            <input type="url" id="db-byo-photo-url" class="db-input" placeholder="https://..." />
           </div>
 
           <div class="db-field">
@@ -278,6 +366,13 @@
           <button type="button" class="db-add-btn" id="db-byo-add-btn" disabled>
             Add Custom Holster to Cart
           </button>
+
+          <button type="button" class="db-byo-btn db-challenge-btn" id="db-byo-submit-challenge-btn" disabled>
+            <span>Submit Design Challenge Only</span>
+            <span aria-hidden="true">&rarr;</span>
+          </button>
+
+          <div class="db-challenge-status" id="db-byo-challenge-status" role="status" aria-live="polite" style="display:none;"></div>
         </div>
       </div>
     </div>
@@ -746,6 +841,8 @@
 <script>
   window.SHOPIFY_VARIANT_ID = {{ active_variant_id | json }};
   window.ULAW_STOCK_URL = {{ channel_stock_url | json }};
+  window.ULAW_STOCK_SNAPSHOT_URL = {{ stock_snapshot_url | json }};
+  window.ULAW_BUILD_CHALLENGE_URL = {{ build_challenge_url | json }};
   window.SHOPIFY_VARIANT_MAP = (function() {
     var byHandle = {
       {%- assign db_first_handle = true -%}
@@ -1051,7 +1148,9 @@
     "ulaw-vest-hero-workshop.jpg": {{ "ulaw-vest-hero-workshop.jpg" | asset_url | json }}
   };
 </script>
+<script src="{{ 'ulaw-catalog-data.js' | asset_url }}" defer></script>
 <script src="{{ 'ulaw-catalog.js' | asset_url }}" defer></script>
+<script src="{{ 'ulaw-storefront-v1.js' | asset_url }}" defer></script>
 <script src="{{ 'ulaw-rig3d.js' | asset_url }}" defer></script>
 <script src="{{ 'ulaw-app.js' | asset_url }}" defer></script>
 
@@ -1123,8 +1222,20 @@
     {
       "type": "text",
       "id": "channel_stock_url",
-      "label": "Google Sheet Stock Web App URL",
-      "info": "Paste your deployed Google Apps Script Web App URL (https://script.google.com/macros/s/.../exec) to sync live standard channel stock from Google Sheets. Clamps and custom channels always stay available."
+      "label": "Google Sheet Stock Web App URL (Phase 1)",
+      "info": "Optional Phase 1 fallback URL (https://script.google.com/macros/s/.../exec) to sync live standard channel stock."
+    },
+    {
+      "type": "text",
+      "id": "stock_snapshot_url",
+      "label": "Stock Snapshot v1 JSON URL (Phase 2)",
+      "info": "Optional URL pointing to Produce's stock-snapshot.v1.json feed. Takes priority over the Phase 1 Google Sheet URL."
+    },
+    {
+      "type": "text",
+      "id": "build_challenge_url",
+      "label": "Build Design Challenge API URL",
+      "info": "Optional endpoint URL for standalone DesignChallenge.v1 submissions (e.g. https://build.example/api/v1/challenges)."
     }
   ],
   "presets": [
