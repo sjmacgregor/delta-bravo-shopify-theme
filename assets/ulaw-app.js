@@ -253,7 +253,10 @@
     const h = hRaw <= 100 ? 100 : (hRaw >= 150 ? 150 : 125);
     const prefix = tool.defaultChannelWidth >= 60 ? 'single_60' : (tool.defaultChannelWidth >= 45 ? 'single_45' : 'single_30');
     const id = `${prefix}_${h}`;
-    return MAG_POUCH_OPTIONS.some(p => p.id === id) ? id : MAG_POUCH_OPTIONS[0].id;
+    if (Array.isArray(MAG_POUCH_OPTIONS) && MAG_POUCH_OPTIONS.length > 0) {
+      return MAG_POUCH_OPTIONS.some(p => p.id === id) ? id : MAG_POUCH_OPTIONS[0].id;
+    }
+    return id;
   }
 
   const state = {

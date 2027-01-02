@@ -260,3 +260,17 @@ test('inferPreselectionFromQuery auto-populates unambiguous tool/brand/category 
   assert.match(appSrc, /openCatalogProduct\(matches\[0\],\s*trimmed\);/);
   assert.match(appSrc, /const paired = getPairedLaneVariants\(activeTool\);\s*if \(laneField && laneToggle\)\s*\{\s*if \(paired\.hasPair\)\s*\{/);
 });
+
+test('getDefaultPouchId never throws when MAG_POUCH_OPTIONS is empty across all 99 tools', () => {
+  const appSrc = fs.readFileSync(path.join(ROOT, 'assets/ulaw-app.js'), 'utf8');
+  const fnMatch = appSrc.match(/function getDefaultPouchId\(tool\)\s*\{[\s\S]*?\n  \}/);
+  assert.ok(fnMatch, 'Expected getDefaultPouchId definition');
+  const getDefaultPouchId = new Function('MAG_POUCH_OPTIONS', 'getRecommendedChannelId', `${fnMatch[0]}; return getDefaultPouchId;`)(
+    [],
+    undefined,
+  );
+  for (const t of catalog.TOOLS) {
+    const id = getDefaultPouchId(t);
+    assert.ok(typeof id === 'string' && id.length > 0, `Invalid default pouch id for ${t.id}: ${id}`);
+  }
+});
